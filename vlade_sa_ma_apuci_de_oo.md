@@ -1,5 +1,10 @@
-# VLAD SA MA APUCI DE OO
+# ECHIPA FRATII AM BMW CAUT SHAORMA
 -----
-## vlad doar taci odataaa
+## Radu taci
 
-### taci.
+### Gepetto la putere smr franta. 
+
+## Unu - "I have B2 in English."
+## Altu - "I have C2 in German" 
+## Bogdi - "I have C2 in your server"
+## Radu - "I have BMW, suche Shaorma"
