@@ -10,11 +10,12 @@ from __future__ import annotations
 
 import time
 from collections import defaultdict
+from collections.abc import Iterable, Mapping
 
 from ortools.sat.python import cp_model
 
 from optimizer.baseline import greedy
-from optimizer.candidates import build_candidates
+from optimizer.candidates import Candidate, build_candidates
 from optimizer.problem import PriorityMode, RecoveryProblem
 from optimizer.solution import Assignment, Solution
 
@@ -41,10 +42,23 @@ def _solver(problem: RecoveryProblem) -> cp_model.CpSolver:
     return solver
 
 
-def solve(problem: RecoveryProblem) -> Solution:
+def solve(
+    problem: RecoveryProblem,
+    *,
+    candidates: tuple[Candidate, ...] | None = None,
+    extra_limits: Iterable[tuple[Mapping[Candidate, int], int]] = (),
+    fixed: tuple[Candidate, ...] = (),
+    allow_fallback: bool = True,
+) -> Solution:
+    """Solve with optional caller-measured eligibility, shared limits, and fixed assignments."""
     started = time.perf_counter()
-    candidates = build_candidates(problem).candidates
+    limits = tuple(extra_limits)
+    customized = candidates is not None or bool(limits) or bool(fixed)
+    if candidates is None:
+        candidates = build_candidates(problem).candidates
     if not candidates:
+        if fixed:
+            raise ValueError("A fixed assignment must be present in the candidate set")
         return Solution("optimizer", [], "OPTIMAL", (time.perf_counter() - started) * 1000)
 
     model = cp_model.CpModel()
@@ -65,6 +79,11 @@ def solve(problem: RecoveryProblem) -> Solution:
     for gid, terms in per_gw.items():
         model.add(sum(b * v for b, v in terms) <= problem.gateway_capacity[gid])
 
+    for terms, maximum in limits:
+        model.add(sum(weight * x[candidate] for candidate, weight in terms.items()) <= maximum)
+    for candidate in fixed:
+        model.add(x[candidate] == 1)
+
     weights = priority_weights(problem)
     restored = sum(weights[c.client_id] * v for c, v in x.items())
 
@@ -72,6 +91,9 @@ def solve(problem: RecoveryProblem) -> Solution:
     solver = _solver(problem)
     status = solver.solve(model)
     if status not in OK:
+        if customized or not allow_fallback:
+            # The stock greedy strategy cannot enforce caller-supplied constraints.
+            return Solution("optimizer", [], solver.status_name(status), (time.perf_counter() - started) * 1000)
         fallback = greedy(problem)
         fallback.strategy, fallback.solver_status = "optimizer", "SOLVER_FALLBACK"
         fallback.solve_ms = (time.perf_counter() - started) * 1000
@@ -96,11 +118,13 @@ def solve(problem: RecoveryProblem) -> Solution:
             cost += churn_weight
         terms.append(cost * v)
     model.minimize(sum(terms))
-    status = solver.solve(model)
-    if status in OK:
-        picked = [c for c, v in x.items() if solver.value(v)]
+    secondary_status = solver.solve(model)
+    if secondary_status in OK:
+        picked, status = [c for c, v in x.items() if solver.value(v)], secondary_status
     else:  # keep the phase-1 answer rather than failing
         picked, status = phase1, phase1_status
+    if customized and (phase1_status != cp_model.OPTIMAL or secondary_status != cp_model.OPTIMAL):
+        status = cp_model.FEASIBLE
 
     assignments = [Assignment(c.client_id, c.route.id, c.source) for c in picked]
     assignments.sort(key=lambda a: a.client_id)

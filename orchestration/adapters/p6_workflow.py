@@ -20,10 +20,12 @@ from lab.models import (
 )
 from models.operations import (
     Finding, Incident, IncidentType, LabObservation, RecoveryPlan, RecoveryReceipt, Report, RunReference,
-    RunStage, RunStatus, TestResult, TestVerdict,
+    RunStage, RunState, RunStatus, TestResult, TestVerdict,
 )
 from models.topology import EncryptionType, KeyProvider, KeySource, ResourceStatus, Topology
 from orchestration.adapters.lab_planning import demo_topology, graph_risks, make_report, plan_recovery
+from orchestration.adapters.p6_optimizer import plan_optimized_recovery
+from orchestration.adapters.pqc import native_liboqs_present
 from orchestration.integrations import DependencyUnavailable, Integrations, LabContext
 from orchestration.storage import StateStore
 from orchestration.workflow import Workflow
@@ -34,6 +36,7 @@ from validation.observer import DeliveryEvidence, observe_delivery
 
 _TO_LAB = {KeySource.QKD_EMULATED: LabSource.QKD_EMULATED, KeySource.PQC: LabSource.PQC}
 _FROM_LAB = {value: key for key, value in _TO_LAB.items()}
+_CONFIGURED_PROVIDER = {ResourceStatus.AVAILABLE, ResourceStatus.UNKNOWN}
 _EVENT_NAMES = {FrameObservation: "frame_observed", ReceiverVerdict: "receiver_verdict", IncidentEvent: "incident"}
 _RECOVERY_PAYLOAD = b"C3-ORBIT fictional recovery telemetry"
 _DEMO_TARGETS = {IncidentType.GATEWAY_QUARANTINED: "gw-primary", IncidentType.SATELLITE_LOSS: "sat-primary",
@@ -54,7 +57,7 @@ def _provider_by_gateway(topology: Topology) -> dict[str, str]:
     return matches
 
 
-def _lab_topology(topology: Topology) -> tuple[LabTopology, dict[tuple[ComponentKind, str], str]]:
+def _lab_topology(topology: Topology, pqc_ready: bool) -> tuple[LabTopology, dict[tuple[ComponentKind, str], str]]:
     components = []
     names = {}
     groups = {ComponentKind.SATELLITE: topology.satellites, ComponentKind.GATEWAY: topology.gateways,
@@ -75,8 +78,6 @@ def _lab_topology(topology: Topology) -> tuple[LabTopology, dict[tuple[Component
             if item.status == ResourceStatus.AVAILABLE:
                 eligible_nodes.add(component_id)
 
-    pqc_ready = any(provider.source == KeySource.PQC and provider.status == ResourceStatus.AVAILABLE
-                    for provider in topology.key_providers)
     clients = tuple(Client(
         client.id, client.bandwidth_mbps, client.priority, client.rto_seconds,
         SecurityPolicy(tuple(dict.fromkeys(
@@ -127,14 +128,16 @@ class _RunLab:
         self.started = monotonic()
         self.resources = ExitStack()
         topology = context.topology
-        lab_topology, self.names = _lab_topology(topology)
+        self.providers = tuple(topology.key_providers)
+        self.pqc_ready = any(provider.source == KeySource.PQC and provider.status in _CONFIGURED_PROVIDER
+                             for provider in self.providers) and native_liboqs_present()
+        lab_topology, self.names = _lab_topology(topology, self.pqc_ready)
         self.routes = {route.id: route for route in lab_topology.routes}
         self.qkd_links = _provider_by_gateway(topology)
-        self.providers = tuple(topology.key_providers)
         self.qkd = P5LabQkd(
             {self.names[ComponentKind.GATEWAY, gateway]: provider for gateway, provider in self.qkd_links.items()},
             (provider.id for provider in self.providers if provider.source == KeySource.QKD_EMULATED
-             and provider.status == ResourceStatus.AVAILABLE),
+             and provider.status in _CONFIGURED_PROVIDER),
         )
         primary: dict[str, str] = {}
         for route in topology.routes:
@@ -152,10 +155,18 @@ class _RunLab:
         self.scan_refs: dict[str, str] = {}
 
     def key_status(self) -> list[KeyProvider]:
-        return [provider.model_copy(update={
-            "status": ResourceStatus.AVAILABLE if self.qkd.online(provider.id) and self.qkd.available_keys(provider.id) > 0
-            else ResourceStatus.UNAVAILABLE,
-        }) if provider.source == KeySource.QKD_EMULATED else provider for provider in self.providers]
+        providers = []
+        for provider in self.providers:
+            if provider.status not in _CONFIGURED_PROVIDER:
+                providers.append(provider)
+                continue
+            if provider.source == KeySource.QKD_EMULATED:
+                available = self.qkd.online(provider.id) and self.qkd.available_keys(provider.id) > 0
+            else:
+                available = self.pqc_ready
+            status = ResourceStatus.AVAILABLE if available else ResourceStatus.UNAVAILABLE
+            providers.append(provider.model_copy(update={"status": status}))
+        return providers
 
     def evidence(
         self, frame: Frame, payload: bytes | None, outcome: ReceiverOutcome = ReceiverOutcome.ACCEPTED,
@@ -303,6 +314,14 @@ class LabAdapters:
         lab = self.runs[next(reversed(self.runs))]
         return lab.key_status()
 
+    def run_key_status(self, run: RunState) -> list[KeyProvider]:
+        lab = self.runs.get(run.run_id)
+        if lab is not None:
+            return lab.key_status()
+        topology = Topology.model_validate(self.store.get_topology(run.topology_version))
+        return [provider.model_copy(update={"status": ResourceStatus.UNKNOWN})
+                if provider.status in _CONFIGURED_PROVIDER else provider for provider in topology.key_providers]
+
     async def apply_incident(self, context: LabContext, incident: Incident) -> None:
         lab = self._lab(context)
         if lab.incident is not None:
@@ -350,9 +369,10 @@ class LabAdapters:
 
     async def optimize(self, context: LabContext) -> RecoveryPlan:
         lab = self._lab(context)
-        eligibility, budgets = self._allocation_inputs(context, lab)
+        eligibility, _ = self._allocation_inputs(context, lab)
         retained = {route.client_id: route.route_id for route in lab.engine.crypto_map().routes if route.session_id}
-        return plan_recovery(context, eligibility, budgets, retained_routes=retained)
+        budgets = {provider: lab.qkd.available_keys(provider) for provider in lab.qkd_links.values()}
+        return plan_optimized_recovery(context, eligibility, budgets, lab.qkd_links, retained_routes=retained)
 
     async def execute(self, context: LabContext) -> RecoveryReceipt:
         lab = self._lab(context)

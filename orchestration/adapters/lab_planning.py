@@ -29,6 +29,7 @@ from space.pipeline import DEFAULT_GALILEO_DIR
 
 _DOWN = {ResourceStatus.UNAVAILABLE, ResourceStatus.QUARANTINED}
 _BASELINE_VERSION = "baseline-v1"
+OPTIMIZER_VERSION_PREFIX = "p3-cp-sat-v1:"
 _PROJECT_ROOT = Path(__file__).resolve().parents[2]
 _GALILEO_DIR = _PROJECT_ROOT / DEFAULT_GALILEO_DIR
 
@@ -170,6 +171,48 @@ async def graph_risks(topology: Topology) -> list[TopologyRisk]:
     return risks
 
 
+def terminal_capacities(topology: Topology) -> dict[str, float]:
+    """Match the lab engine's derived capacity for a shared terminal."""
+    capacities = {item.id: 0.0 for item in topology.terminals}
+    for route in topology.routes:
+        capacities[route.terminal_id] = max(capacities[route.terminal_id], route.capacity_mbps)
+    return capacities
+
+
+def resolve_route_sources(
+    context: LabContext, eligible_sources: Mapping[str, tuple[KeySource, ...]],
+) -> tuple[dict[str, frozenset[KeySource]], dict[str, str]]:
+    """Apply P2 path and timing restrictions to P6's measured route sources."""
+    topology = context.topology
+    paths = _physical_paths(topology)
+    incident = context.incident
+    graph_sources = graph_rejections = None
+    matched = _matching_graph(topology)
+    if matched is not None:
+        sidecar, _, _ = matched
+        evaluation = eligibility_for_p1(
+            topology, sidecar, incidents=(incident,) if incident else (), galileo_dir=_GALILEO_DIR,
+        )
+        graph_sources = {row["route_id"]: frozenset(map(KeySource, row["key_sources"])) for row in evaluation["eligible"]}
+        graph_rejections = {row["route_id"]: ", ".join(row["reasons"]) for row in evaluation["rejected"]}
+
+    available = {}
+    rejected = {}
+    for route in topology.routes:
+        incident_blocks_route = incident is not None and (
+            (incident.type == IncidentType.SATELLITE_LOSS and route.satellite_id == incident.target_id)
+            or (incident.type == IncidentType.GATEWAY_QUARANTINED and route.gateway_id == incident.target_id)
+        )
+        if route.id not in paths or incident_blocks_route:
+            rejected[route.id] = "ROUTE_UNAVAILABLE"
+        elif graph_rejections is not None and route.id in graph_rejections:
+            rejected[route.id] = graph_rejections[route.id]
+        else:
+            sources = frozenset(eligible_sources.get(route.id, ()))
+            available[route.id] = sources if graph_sources is None else sources & graph_sources.get(route.id, frozenset())
+    return available, rejected
+
+
 def plan_recovery(
     context: LabContext,
     eligible_sources: Mapping[str, tuple[KeySource, ...]],
@@ -180,29 +223,18 @@ def plan_recovery(
 ) -> RecoveryPlan:
     """Reserve retained routes, then allocate full demands by priority and RTO."""
     topology = context.topology
-    paths = _physical_paths(topology)
     satellite_left = {item.id: Decimal(str(item.capacity_mbps)) for item in topology.satellites}
     gateway_left = {item.id: Decimal(str(item.capacity_mbps)) for item in topology.gateways}
-    terminal_left = {item.id: Decimal(0) for item in topology.terminals}
+    terminal_left = {key: Decimal(str(capacity)) for key, capacity in terminal_capacities(topology).items()}
     route_capacity = {route.id: Decimal(str(route.capacity_mbps)) for route in topology.routes}
     keys_left = dict(qkd_budgets)
     allocations = []
     rejections = {}
-    incident = context.incident
     retained = retained_routes or {}
-    graph_sources = graph_rejections = None
-    matched = _matching_graph(topology)
-    if matched is not None:
-        sidecar, _, _ = matched
-        evaluation = eligibility_for_p1(
-            topology, sidecar, incidents=(incident,) if incident else (), galileo_dir=_GALILEO_DIR,
-        )
-        graph_sources = {row["route_id"]: frozenset(map(KeySource, row["key_sources"])) for row in evaluation["eligible"]}
-        graph_rejections = {row["route_id"]: ", ".join(row["reasons"]) for row in evaluation["rejected"]}
+    route_sources, physical_rejections = resolve_route_sources(context, eligible_sources)
     routes_by_client: dict[str, list[Route]] = {client.id: [] for client in topology.clients}
     for route in topology.routes:
         routes_by_client[route.client_id].append(route)
-        terminal_left[route.terminal_id] = max(terminal_left[route.terminal_id], route_capacity[route.id])
     clients = sorted(topology.clients, key=lambda item: (
         item.id not in retained, -item.priority, item.rto_seconds, item.id,
     ))
@@ -215,23 +247,14 @@ def plan_recovery(
             if retained_id is not None and route.id != retained_id:
                 rejections[route.id] = "ALTERNATE_NOT_SELECTED"
                 continue
-            incident_blocks_route = incident is not None and (
-                (incident.type == IncidentType.SATELLITE_LOSS and route.satellite_id == incident.target_id)
-                or (incident.type == IncidentType.GATEWAY_QUARANTINED and route.gateway_id == incident.target_id)
-            )
-            if route.id not in paths or incident_blocks_route:
-                rejections[route.id] = "ROUTE_UNAVAILABLE"
-                continue
-            if graph_rejections is not None and route.id in graph_rejections:
-                rejections[route.id] = graph_rejections[route.id]
+            if route.id in physical_rejections:
+                rejections[route.id] = physical_rejections[route.id]
                 continue
             if demand > min(route_capacity[route.id], satellite_left[route.satellite_id],
                             gateway_left[route.gateway_id], terminal_left[route.terminal_id]):
                 rejections[route.id] = "CAPACITY_EXCEEDED"
                 continue
-            available = frozenset(eligible_sources.get(route.id, ()))
-            if graph_sources is not None:
-                available &= graph_sources.get(route.id, frozenset())
+            available = route_sources[route.id]
             source = next((item for item in allowed if item in available and (
                 item != KeySource.QKD_EMULATED or keys_left.get(route.gateway_id, 0) > 0
             )), None)
@@ -289,9 +312,14 @@ def make_report(context: LabContext, restore_times: Mapping[str, float]) -> Repo
             sla_met=duration <= client.rto_seconds if duration is not None else None,
         ))
     reporting_notes = json.loads((_PROJECT_ROOT / "reports/disclaimers.json").read_text(encoding="utf-8"))
+    strategy = (
+        "Recovery uses the P3 CP-SAT optimizer with live P6 constraints."
+        if plan is not None and plan.version.startswith(OPTIMIZER_VERSION_PREFIX)
+        else "Recovery uses the deterministic priority baseline."
+    )
     limitations = [
         *reporting_notes["disclaimers"],
-        "Recovery uses the deterministic priority baseline.",
+        strategy,
         "Durations measure in-process fictional lab probes. QKD key material is emulated.",
         "Cost estimates require the separate P8 pricing model.",
     ]

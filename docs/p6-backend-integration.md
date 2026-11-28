@@ -8,11 +8,11 @@ The team's FastAPI backend runs the P6 simulation through its persisted workflow
 | --- | --- |
 | P1 backend and orchestration | P6 implements the existing scan, protect, retest, incident, execution, and validation adapters. P1 owns the topology version, step order, run ID, retry ID, and SQLite results. |
 | P2 topology and Galileo | The lab preserves imported route IDs, route and component capacities, and shared failure domains. Matching P2 topologies use the upstream sidecar and cached Galileo assessment when evaluating recovery routes. The bundled small scenario uses its configured fictional failure domains. |
-| P3 recovery planning | The fallback `baseline-v1` adapter uses route eligibility, full client demand, per-resource capacity, priority, and P5 key budgets. It reserves live sessions before placing replacements. P6 rechecks and executes the selected routes. The optimizer hook accepts the same plan contract for P3's solver. |
+| P3 recovery planning | The initial protection step uses `baseline-v1`. After an incident, the P3 CP-SAT optimizer uses P2 and P6 route eligibility, exact shared capacity, retained sessions, and fresh P5 key budgets by provider. It prioritizes service restoration and uses shorter RTOs to break otherwise equal choices. P6 rechecks the plan during execution. |
 | P4 authenticated PQC | P4 completes ML-KEM-768 and ML-DSA-65 authentication and key confirmation. P6 uses the directional session keys for the data plane, with per-session sequence numbers and AES-GCM nonces. |
 | P5 QKD and key management | Each new QKD session consumes matching one-time P5 endpoint keys. The engine checks source availability and client policy before key acquisition. P5 outages affect their corresponding gateway pools. Provider metadata stays public and the key material stays in the lab. |
 | P6 simulation and validation | Each probe carries a unique delivery ID. The independent observer checks the path, session, receiver, expected outcome, and payload digest. The retest verifies rejection of a modified synthetic frame and a replay. |
-| P7 dashboard | The console starts a real backend run and renders topology, wire previews, key-provider state, incident, allocations, and verified recovery. It replays observed hops and links to the evidence for the same run. |
+| P7 dashboard | The console supports a one-click P6 scenario and a staged workflow with the recorded civilian fixture. It renders topology, wire previews, key-provider state, incident, allocations, verified recovery, and links to evidence. |
 | P8 results and reporting | Results and sanitized evidence are stored in SQLite. Reports reuse recorded verdicts, source information from the plan, and measured restoration times for affected clients with verified recovery. Cost stays unknown when the fixture supplies no pricing. |
 
 ## Run locally on Windows
@@ -20,8 +20,9 @@ The team's FastAPI backend runs the P6 simulation through its persisted workflow
 From the repository root, install the pinned requirements. Follow the P4 native setup or point `OQS_INSTALL_PATH` to an existing liboqs 0.16.0 installation. This machine has that installation in `.venv/liboqs`.
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt -r requirements.p1.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements.integration.txt
 $env:OQS_INSTALL_PATH = (Resolve-Path .\.venv\liboqs).Path
+$env:ORBITALSHIELD_LAB_MODE = 'p6'
 .\.venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
@@ -33,7 +34,7 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-Select gateway quarantine, satellite loss, or QKD outage and run the demo. The API also supports those same synthetic scenarios directly.
+Select gateway quarantine, satellite loss, or QKD outage and run the lab. Use the staged controls to step through the same workflow with the dashboard's recorded civilian topology. The API also supports the one-click synthetic scenarios directly.
 
 ```powershell
 $demo = Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8000/api/lab/demo?incident_type=gateway_quarantined'
@@ -50,16 +51,28 @@ The other `incident_type` values are `satellite_loss` and `qkd_unavailable`. The
 
 Import `data/topology_demo.p1.json` through `POST /api/topology/import` and pass its returned run reference to the individual workflow endpoints. The lab recognizes QKD provider associations through the gateway's ID, `qkd:<gateway_id>`, or P2's `QKD-<gateway_id>` naming. The scenario endpoint uses a smaller topology for repeatable demonstrations. [Workflow order](../api/WORKFLOW.md) · [P2 fixture](../data/topology_demo.p1.json)
 
+### Run the recorded civilian crypto checks
+
+The team CLI supports two in-process modes. The staged check measures plaintext and then verifies fresh protected delivery over the same route with each key source. These modes stop at Retest. The full recovery cycle uses `p6` mode. [P1 runtime modes](../api/WORKFLOW.md#runtime-modes)
+
+```powershell
+.\.venv\Scripts\python.exe -m orchestration.demo --mode pqc
+.\.venv\Scripts\python.exe -m orchestration.demo --mode qkd_emulated
+.\.venv\Scripts\python.exe -m pytest -q -rs
+```
+
 ## Evidence and scope
 
-`scan_evidence` maps baseline route IDs to their evidence. Each observer result has its own reference. The evidence endpoint returns the expected settings, chronological hop records, receiver verdict, and any validation failures. The run report and evidence remain queryable after a restart. Sessions and the live lab are in-process, so start a fresh demo after restarting an interrupted run. All links and incidents are fictional. Observed restoration time measures the local lab from incident to first accepted payload.
+`scan_evidence` maps baseline route IDs to their evidence. Staged scans and observer results carry `evidence_ref` and an inline `observation`. The evidence endpoint returns the expected settings, chronological hop records, receiver verdict, and any validation failures. The run report and evidence remain queryable after a restart. Sessions and the live lab are in-process, so start a fresh demo after restarting an interrupted run. All links and incidents are fictional. Observed restoration time measures the local lab from incident to first accepted payload.
 
 Run the end-to-end API checks with `python -m pytest -q tests/backend/test_live_lab.py`. Those tests cover all three incidents and retrieve the stored evidence after reconnecting. [Live lab regression tests](../tests/backend/test_live_lab.py)
 
 ## Local verification
 
-- The full pytest suite passed 675 cases on Windows with native liboqs 0.16.0 and NetworkX 3.6.1. Pytest reported one Starlette HTTPX test client deprecation warning.
+- The full pytest suite reported `721 passed, 1 warning in 50.68s` on Windows with native liboqs 0.16.0, OR-Tools 9.15.6755, and NetworkX 3.6.1. The warning concerns Starlette's HTTPX test client.
 - Seven P8 contract tests passed using actual `/api/results` and `/api/reports` responses from the native run. [P8 reporting contract](api_reporting_contract.md)
 - Native Uvicorn and Vite completed all three scenarios through the dashboard proxy. Each scenario saved five passing observer checks and returned a matching PQC delivery proof.
+- The dashboard's 10-route civilian fixture completed every staged API step. After gateway quarantine, CP-SAT returned three allocations and the receiver confirmed three deliveries.
 - The imported P2 fixture contained 13 routes. After gateway quarantine, the backend verified four retained allocations and the report cited 11 evidence records. The emergency client lacked residual capacity on its eligible backup paths.
+- The recorded Galileo civilian CLI observed plaintext and then accepted a protected delivery in both `pqc` and `qkd_emulated` modes.
 - The production dashboard build and Compose configuration check passed. The Windows Docker daemon was unavailable for the image build on this machine.

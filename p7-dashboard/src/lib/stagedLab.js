@@ -26,6 +26,7 @@ async function verifiedPath(session) {
   const recovered = run.stage !== 'retested'
   for (const result of results.slice().reverse()) {
     if (result.verdict !== 'pass' || !result.evidence_ref) continue
+    if (recovered && !result.test_name.startsWith('recovery:')) continue
     let observation = result.observation
     if (!observation && result.evidence_ref.startsWith('p6-')) {
       const proof = await api.evidence(run.run_id, result.evidence_ref).catch(() => null)
@@ -40,7 +41,9 @@ async function verifiedPath(session) {
     const route = topology.routes.find((item) => item.id === observation.route_id)
     if (!route || (recovered && !plan?.allocations.some((item) => item.route_id === route.id))) continue
     const expectedHops = [route.satellite_id, route.gateway_id, route.terminal_id]
-    if (JSON.stringify(observation.observed_hops) === JSON.stringify(expectedHops)) return routePath(route)
+    const path = routePath(route)
+    const hops = JSON.stringify(observation.observed_hops)
+    if (hops === JSON.stringify(expectedHops) || hops === JSON.stringify(path.slice(0, -1))) return path
   }
   return []
 }

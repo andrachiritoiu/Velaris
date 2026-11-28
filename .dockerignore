@@ -2,6 +2,7 @@
 !requirements.p1.txt
 !requirements.txt
 !requirements.integration.txt
+!requirements.p3.txt
 !main.py
 !api/
 !api/**
@@ -9,6 +10,8 @@
 !models/**
 !orchestration/
 !orchestration/**
+!optimizer/
+!optimizer/**
 !lab/
 !lab/**
 !validation/
@@ -26,6 +29,10 @@
 !data/galileo/**
 !reports/
 !reports/disclaimers.json
+!reports/examples/
+!reports/examples/**
+!benchmarks/
+!benchmarks/**
 !backend/
 !backend/app/
 !backend/app/**

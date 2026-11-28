@@ -121,8 +121,15 @@ async def retest_security(request: Request, body: RunReference) -> ResultsRespon
 
 
 @router.get("/keys/status", response_model=KeysStatusResponse, operation_id="getKeyStatus", tags=["keys"])
-async def get_key_status(request: Request) -> KeysStatusResponse:
-    return KeysStatusResponse(providers=await request.app.state.workflow.key_status())
+async def get_key_status(request: Request, run_id: Identifier | None = None) -> KeysStatusResponse:
+    workflow = request.app.state.workflow
+    lab = request.app.state.lab
+    if run_id is not None and lab is not None:
+        state = workflow.state(run_id)
+        providers = lab.run_key_status(state)
+    else:
+        providers = await workflow.key_status()
+    return KeysStatusResponse(providers=providers)
 
 
 @router.post(

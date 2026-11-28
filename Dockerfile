@@ -46,9 +46,10 @@ ENV OQS_INSTALL_PATH=/opt/liboqs LD_LIBRARY_PATH=/opt/liboqs/lib \
     PYTHONPATH=/app/backend:/app ORBITALSHIELD_LAB_MODE=p6
 COPY --from=liboqs-build /opt/liboqs/lib/liboqs.so* /opt/liboqs/lib/
 COPY --from=liboqs-build /opt/liboqs/share/LICENSE.txt /opt/liboqs/share/LICENSE.txt
-COPY requirements.txt requirements.integration.txt ./
+COPY requirements.txt requirements.integration.txt requirements.p3.txt ./
 RUN python -m pip install --no-cache-dir -r requirements.integration.txt
 COPY backend/app/ backend/app/
+COPY optimizer/ optimizer/
 COPY graph/ graph/
 COPY space/ space/
 COPY lab/ lab/
@@ -60,9 +61,11 @@ RUN --network=none python -c "import main, oqs; assert oqs.oqs_version() == '0.1
 
 FROM p1-lab AS p1-tests
 COPY backend/tests/ backend/tests/
+COPY benchmarks/ benchmarks/
 COPY tests/ tests/
 COPY scripts/ scripts/
 COPY fixtures/ fixtures/
+COPY reports/examples/ reports/examples/
 CMD ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider"]
 
 FROM p1-lab AS backend

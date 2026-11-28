@@ -14,10 +14,12 @@ function EvidenceLink({ basePath, reference, children }) {
 }
 
 export function LabResults({ run }) {
-  const { run: runState, incident, findings, plan, results, report, events } = run
+  const { run: runState, incident, findings = [], plan, results = [], report, events = [] } = run
   const evidencePath = `/api/runs/${encodeURIComponent(runState.run_id)}/evidence/`
   const crypto = run.crypto_map
   const keyProviders = run.key_providers || []
+  const cost = report?.estimated_cost
+  if (!incident && !findings.length && !results.length && !plan && !report && !keyProviders.length) return null
   const previews = [
     ['Plaintext before protection', 'PLAINTEXT_CANARY'], ['Encrypted frame after protection', 'ACCEPTED'],
   ].flatMap(([title, outcome]) => {
@@ -30,15 +32,18 @@ export function LabResults({ run }) {
         <h2 className="font-display text-lg text-space-text">Findings and incident</h2>
         {incident && <p className="mt-2 text-sm text-space-gold">{label(incident.type)} · {incident.target_id}</p>}
         <ul className="mt-4 space-y-2 text-xs leading-5 text-space-muted">
-          {findings.map((finding, index) => (
+          {findings.map((finding, index) => {
+            const reference = run.scan_evidence?.[finding.route_id] || finding.evidence_ref
+            return (
             <li key={`${finding.route_id}-${index}`}>
               <span className="mr-2 font-mono text-space-text">{finding.route_id}</span>
               {finding.finding} · {label(finding.observed_encryption)}
-              {run.scan_evidence?.[finding.route_id] && (
-                <EvidenceLink basePath={evidencePath} reference={run.scan_evidence[finding.route_id]}>Scan evidence</EvidenceLink>
+              {reference?.startsWith('p6-') && (
+                <EvidenceLink basePath={evidencePath} reference={reference}>Scan evidence</EvidenceLink>
               )}
             </li>
-          ))}
+            )
+          })}
         </ul>
         {previews.length > 0 && (
           <dl className="mt-4 space-y-2 text-xs text-space-muted">
@@ -50,31 +55,35 @@ export function LabResults({ run }) {
             ))}
           </dl>
         )}
-        <h3 className="mt-5 font-display text-sm text-space-text">Receiver evidence</h3>
-        <ul className="mt-2 max-h-52 space-y-2 overflow-auto text-xs text-space-muted">
+        {results.length > 0 && <>
+          <h3 className="mt-5 font-display text-sm text-space-text">Receiver evidence</h3>
+          <ul className="mt-2 max-h-52 space-y-2 overflow-auto text-xs text-space-muted">
           {results.map((result, index) => (
             <li key={result.evidence_ref || `${result.test_name}-${index}`} className="break-words">
               <span className={result.verdict === 'pass' ? 'mr-2 text-space-teal' : 'mr-2 text-space-gold'}>{label(result.verdict)}</span>
               {result.test_name}
-              {result.evidence_ref && (
+              {result.evidence_ref?.startsWith('p6-') && (
                 <EvidenceLink basePath={evidencePath} reference={result.evidence_ref}>Evidence</EvidenceLink>
               )}
               {result.observed != null && <span className="block text-space-dim">Observed {String(result.observed)}</span>}
+              {result.observation && <span className="block text-space-dim">{label(result.observation.receiver_outcome)} · {result.observation.observed_hops.join(' → ')}</span>}
             </li>
           ))}
-        </ul>
+          </ul>
+        </>}
       </div>
 
+      {(plan || report || crypto || keyProviders.length > 0) && (
       <div className="panel panel--notch min-w-0 p-5 sm:p-6">
-        <h2 className="font-display text-lg text-space-text">Recovery outcomes</h2>
-        <div className="mt-3 overflow-x-auto">
+        <h2 className="font-display text-lg text-space-text">{report ? 'Recovery outcomes' : plan ? 'Recovery plan' : 'Cryptography'}</h2>
+        {report && <div className="mt-3 overflow-x-auto">
           <table className="w-full border-collapse text-left text-xs text-space-muted">
             <thead className="border-b border-space-line/80 text-space-text">
               <tr><th className="py-2 pr-3">Client</th><th className="pr-3">Key source</th><th className="pr-3">Observed</th><th className="pr-3">RTO</th><th>SLA</th></tr>
             </thead>
             <tbody>
               {report.restorations.map((row) => {
-                const allocation = plan.allocations.find((item) => item.client_id === row.client_id)
+                const allocation = plan?.allocations.find((item) => item.client_id === row.client_id)
                 return (
                   <tr key={row.client_id} className="border-b border-space-line/50">
                     <td className="py-2 pr-3 font-mono text-space-text">{row.client_id}</td>
@@ -87,8 +96,16 @@ export function LabResults({ run }) {
               })}
             </tbody>
           </table>
-        </div>
-        {plan.rejected_routes.length > 0 && (
+        </div>}
+        {cost && <p className="mt-3 text-xs text-space-muted">Estimated cost {cost.amount} {cost.currency}</p>}
+        {!report && plan && (
+          <ul className="mt-3 space-y-1 text-xs leading-5 text-space-muted" aria-label="Planned allocations">
+            {plan.allocations.map((allocation) => (
+              <li key={allocation.client_id}><code className="mr-2 text-space-text">{allocation.client_id}</code>{allocation.route_id} · {label(allocation.key_source)}</li>
+            ))}
+          </ul>
+        )}
+        {plan?.rejected_routes.length > 0 && (
           <ul className="mt-4 max-h-28 space-y-1 overflow-auto text-xs leading-5 text-space-muted" aria-label="Rejected routes">
             {plan.rejected_routes.map((route, index) => (
               <li key={`${route.route_id}-${index}`}><code className="mr-2 text-space-gold">{route.route_id}</code>{route.reason}</li>
@@ -106,8 +123,9 @@ export function LabResults({ run }) {
             </ul>
           </section>
         )}
-        {report.limitations.length > 0 && <p className="mt-4 text-xs leading-5 text-space-muted">{report.limitations.join(' ')}</p>}
+        {report?.limitations.length > 0 && <p className="mt-4 text-xs leading-5 text-space-muted">{report.limitations.join(' ')}</p>}
       </div>
+      )}
     </section>
   )
 }

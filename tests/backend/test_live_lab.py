@@ -18,6 +18,47 @@ async def live_client(database):
             yield client
 
 
+def test_dashboard_fixture_runs_every_stage_with_measured_key_availability(tmp_path):
+    path = Path(__file__).resolve().parents[2] / "fixtures" / "topology_p1_demo.json"
+    topology = json.loads(path.read_text(encoding="utf-8"))
+    assert {item["status"] for item in topology["key_providers"]} == {"unknown"}
+
+    async def check():
+        async with live_client(tmp_path / "dashboard.sqlite3") as client:
+            async def advance(path, body, status=200):
+                response = await client.post(f"/api/{path}", json=body)
+                assert response.status_code == status, response.text
+                return response.json()
+
+            imported = await advance("topology/import", {"topology": topology}, 201)
+            run = {key: imported[key] for key in ("run_id", "topology_version")}
+            scoped_keys = await client.get("/api/keys/status", params={"run_id": run["run_id"]})
+            assert {item["status"] for item in scoped_keys.json()["providers"]} == {"unknown"}
+            scan = await advance("security/scan", run)
+            finding, = scan["findings"]
+            assert finding["observation"]["plaintext_canary_seen"] is True
+            assert finding["evidence_ref"].startswith("p6-")
+            protected = await advance("security/protect", run)
+            assert protected["status"] == "completed"
+            retest = await advance("security/retest", run)
+            assert any(result["observation"]["receiver_outcome"] == "ACCEPTED" for result in retest["results"])
+            await advance("incidents", {**run, "type": "gateway_quarantined", "target_id": "GW-BUC"}, 201)
+            plan = await advance("recovery/optimize", run)
+            assert plan["allocations"]
+            assert plan["version"].startswith("p3-cp-sat-v1:")
+            await advance("recovery/execute", {**run, "plan_id": plan["plan_id"], "plan_version": plan["version"]}, 202)
+            await advance("recovery/validate", run)
+            await advance("reports/generate", run, 201)
+            assert (await client.get(f"/api/runs/{run['run_id']}")).json()["stage"] == "reported"
+            assert (await client.post("/api/lab/demo")).status_code == 201
+            scoped_keys = await client.get("/api/keys/status", params={"run_id": run["run_id"]})
+            assert {item["id"] for item in scoped_keys.json()["providers"]} == {
+                item["id"] for item in topology["key_providers"]
+            }
+
+    asyncio.run(check())
+
+
 def test_imported_p2_topology_keeps_live_capacity_while_recovering(tmp_path):
     topology_path = Path(__file__).resolve().parents[2] / "data" / "topology_demo.p1.json"
     topology = json.loads(topology_path.read_text(encoding="utf-8"))
@@ -68,6 +109,7 @@ def test_live_demo_protects_and_recovers_with_persisted_observer_evidence(tmp_pa
             demo = response.json()
             run = demo["run"]
             assert (run["stage"], run["status"]) == ("reported", "completed")
+            assert demo["plan"]["version"].startswith("p3-cp-sat-v1:")
             route_findings = {row["route_id"]: row for row in demo["findings"]}
             assert route_findings["emergency-primary"]["observed_encryption"] == "plaintext"
             assert demo["incident"]["target_id"] == "gw-primary"
@@ -89,6 +131,9 @@ def test_live_demo_protects_and_recovers_with_persisted_observer_evidence(tmp_pa
 
             proofs = []
             scan_ref = quote(demo["scan_evidence"]["emergency-primary"], safe="")
+            finding = route_findings["emergency-primary"]
+            assert finding["evidence_ref"] == demo["scan_evidence"]["emergency-primary"]
+            assert finding["observation"]["plaintext_canary_seen"] is True
             scan_url = f"/api/runs/{run['run_id']}/evidence/{scan_ref}"
             scan_response = await client.get(scan_url)
             assert scan_response.status_code == 200, scan_response.text
@@ -163,6 +208,10 @@ def test_live_demo_records_selected_incident_and_verifies_pqc(tmp_path, incident
             assert (route["active_source"], route["data_cipher"]) == ("PQC", "AES-256-GCM")
             result = next(item for item in demo["results"] if item["test_name"] == f"recovery:{route_id}")
             assert (result["verdict"], result["observed"]) == ("pass", True)
+            summary = result["observation"]
+            assert (summary["key_source"], summary["receiver_outcome"], summary["payload_matches"]) == (
+                "pqc", "ACCEPTED", True,
+            )
             reference = quote(result["evidence_ref"], safe="")
             proof_response = await client.get(f"/api/runs/{demo['run']['run_id']}/evidence/{reference}")
             assert proof_response.status_code == 200, proof_response.text

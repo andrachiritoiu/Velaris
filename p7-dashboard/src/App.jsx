@@ -142,8 +142,8 @@ function App() {
   const combinedError = manual ? workflow.error : error
   const modeControls = (
     <div className="flex flex-wrap gap-1" role="group" aria-label="Lab mode">
-      <button className={`btn ${!manual ? 'btn--active' : ''}`} type="button" aria-pressed={!manual} onClick={() => changeMode('demo')}>Full demo</button>
-      <button className={`btn ${manual ? 'btn--active' : ''}`} type="button" aria-pressed={manual} onClick={() => changeMode('manual')}>Step by step</button>
+      <button className={`btn ${!manual ? 'btn--active' : ''}`} type="button" aria-pressed={!manual} disabled={workflow.busy} onClick={() => changeMode('demo')}>Full demo</button>
+      <button className={`btn ${manual ? 'btn--active' : ''}`} type="button" aria-pressed={manual} disabled={busy} onClick={() => changeMode('manual')}>Step by step</button>
     </div>
   )
 
