@@ -23,6 +23,16 @@ values (e.g. the PA seed), so keys are not unpredictable in principle. With no
 finite-key analysis, a round at a true QBER of about 0.10 can still deliver a
 key when the sampled QBER comes out low.
 
+Optional decoy mode (QKDLinkConfig.decoy, needs a channel model): an asymptotic
+weak-coherent-pulse source with vacuum + weak decoy states; counts are drawn
+pseudo-randomly, there is no finite-key analysis. estimator "decoy" bounds the
+single-photon yield/error (Ma-Qi-Zhao-Lo 2005) and aborts with
+"decoy_estimate_failed" when a photon-number-splitting (PNS) attack makes the
+bound fail. estimator "naive" is DELIBERATELY INSECURE (ideal-source key
+formula on a multi-photon source): it exists only to demonstrate that the PNS
+attack (QKDLink.pns_attack, a lab toggle) is invisible without decoys. With
+decoy=None the module behaves exactly as without this mode.
+
 The six module-level step functions are the upgrade points; signatures are fixed.
 """
 from __future__ import annotations
@@ -39,7 +49,7 @@ from typing import Any, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from security.qkd_channel import ChannelModel, link_budget
+from security.qkd_channel import ChannelModel, DecoyConfig, link_budget
 
 EC_EFFICIENCY = 1.16  # analytic lite reference; no longer used by EC (real Cascade)
 CASCADE_PASSES = 4
@@ -81,11 +91,14 @@ class QKDLinkConfig(BaseModel):
     key_size_bytes: int = Field(default=32, ge=1)
     seed: Optional[int] = None
     channel: Optional[ChannelModel] = None  # None: legacy fixed channel_error_rate
+    decoy: Optional[DecoyConfig] = None  # None: ideal single-photon source
 
     @model_validator(mode="after")
     def _endpoints_differ(self) -> "QKDLinkConfig":
         if self.endpoint_a == self.endpoint_b:
             raise ValueError("endpoint_a and endpoint_b must differ")
+        if self.decoy is not None and self.channel is None:
+            raise ValueError("decoy states require a channel model")
         return self
 
 
@@ -109,6 +122,14 @@ class RoundResult:
     simulated_detections: int = 0
     eta_db: Optional[float] = None
     projected_key_bits: int = 0
+    gain_signal: Optional[float] = None
+    gain_decoy: Optional[float] = None
+    gain_vacuum: Optional[float] = None
+    error_decoy: Optional[float] = None
+    y1_lower: Optional[float] = None
+    q1_lower: Optional[float] = None
+    e1_upper: Optional[float] = None
+    pns_tagged_fraction: Optional[float] = None  # lab ground truth, unknown to A/B
 
     def __repr__(self) -> str:
         return (
@@ -117,7 +138,8 @@ class RoundResult:
             f"sample_bits={self.sample_bits}, qber_estimate={self.qber_estimate!r}, "
             f"leak_ec_bits={self.leak_ec_bits}, final_key_bits={self.final_key_bits}, "
             f"aborted={self.aborted}, abort_reason={self.abort_reason!r}, "
-            f"n_keys={len(self.keys_a)}, projected_key_bits={self.projected_key_bits})"
+            f"n_keys={len(self.keys_a)}, projected_key_bits={self.projected_key_bits}, "
+            f"q1_lower={self.q1_lower!r}, e1_upper={self.e1_upper!r})"
         )
 
     __str__ = __repr__
@@ -349,6 +371,78 @@ def _secret_key_length(n_kept: int, qber: float, leak_ec: int, margin: int) -> i
     return math.floor(n_kept * (1 - _h(qber)) - leak_ec - margin)
 
 
+def _draw(rng: random.Random, n: int, p: float) -> int:
+    """_draw_detections, but n <= 0 returns 0 and consumes no rng."""
+    return _draw_detections(rng, n, p) if n > 0 else 0
+
+
+def _pns_s(lam: float, eta_b: float) -> float:
+    """S(lam) = sum_n Poisson(lam; n) (1 - (1-eta_b)^(n-1)) for n >= 1 (n = 0 adds 0)."""
+    if lam <= 0.0:
+        return 0.0
+    extra = lam if eta_b >= 1.0 else math.expm1(lam * (1 - eta_b)) / (1 - eta_b)
+    return -math.expm1(-lam) - math.exp(-lam) * extra
+
+
+def _decoy_gain(
+    lam: float, eta: float, y0: float, e_d: float, pns_t: Optional[float], eta_b: float
+) -> tuple[float, float]:
+    """Gain Q and error rate E at intensity lam; pns_t is Eve's forwarding prob (None: honest)."""
+    if pns_t is None:
+        hit = -math.expm1(-eta * lam)
+    else:
+        hit = pns_t * _pns_s(lam, eta_b)
+    q = y0 + (1 - y0) * hit
+    eq = 0.5 * y0 + e_d * (1 - y0) * hit
+    return q, (eq / q if q > 0 else 0.5)
+
+
+def _pns_tuning(mu: float, eta: float, eta_b: float) -> float:
+    """Eve's forwarding probability t so that Q_mu with PNS equals the honest Q_mu."""
+    s = _pns_s(mu, eta_b)
+    if s <= 0.0:
+        return 0.0
+    return min(1.0, max(0.0, -math.expm1(-eta * mu) / s))
+
+
+@dataclass(frozen=True)
+class _DecoyRound:
+    """Counts of one decoy round (steps 0-2 of the spec)."""
+
+    n_mu: int
+    n_nu: int
+    n_0: int
+    d_mu: int
+    d_nu: int
+    d_0: int
+    m_nu: int
+    err_nu: int
+    n_sim: int
+    e_mu: float
+    tagged: Optional[float]
+
+
+def _decoy_estimate(
+    dec: DecoyConfig, q_mu: float, q_nu: float, q_0: float, e_nu: float
+) -> tuple[float, float, float]:
+    """Vacuum + weak decoy bounds (Ma-Qi-Zhao-Lo 2005, Eqs. 34-37): (Y1^L, Q1^L, e1^U).
+
+    Conservative: a non-positive e1 numerator (noise) is a failure, returned as y1 = 0.
+    """
+    mu, nu = dec.mu, dec.nu
+    y1 = mu / (mu * nu - nu * nu) * (
+        q_nu * math.exp(nu) - q_mu * math.exp(mu) * nu * nu / (mu * mu)
+        - (mu * mu - nu * nu) / (mu * mu) * q_0
+    )
+    if y1 <= 0.0:
+        return y1, 0.0, 0.5
+    num = e_nu * q_nu * math.exp(nu) - 0.5 * q_0
+    if num <= 0.0:
+        return 0.0, 0.0, 0.5
+    e1 = num / (nu * y1)
+    return y1, mu * math.exp(-mu) * y1, min(0.5, max(0.0, e1))
+
+
 def _authenticate_classical(
     transcript_a: bytes, transcript_b: bytes, key_a: bytes, key_b: bytes
 ) -> None:
@@ -366,6 +460,7 @@ def _build_transcript(
     link_id: str, round_id: int, endpoint_a: str, endpoint_b: str,
     a_bases: list[int], b_bases: list[int], sample: list[tuple[int, int, int]],
     qber: float, leak: int, ec_digest: bytes, pa_seed: bytes,
+    decoy_stats: Optional[bytes] = None,
 ) -> bytearray:
     """Length-prefixed concatenation of the round's public classical messages."""
     out = bytearray(TRANSCRIPT_DOMAIN)
@@ -390,10 +485,13 @@ def _build_transcript(
     field_(leak.to_bytes(8, "big"))
     field_(ec_digest)
     field_(pa_seed)
+    if decoy_stats is not None:
+        field_(decoy_stats)
     return out
 
 
-MITM_FIELDS = ("a_bases", "b_bases", "sample", "qber", "leak", "ec_digest", "pa_seed")
+MITM_FIELDS = ("a_bases", "b_bases", "sample", "qber", "leak", "ec_digest", "pa_seed",
+              "decoy_stats")
 
 
 def _pack_bits(bits: list[int]) -> bytes:
@@ -440,6 +538,8 @@ class QKDLink:
         self.config = config
         self.online: bool = True
         self.eavesdropper: bool = False
+        self.pns_attack: bool = False  # lab toggle; ignored when config.decoy is None
+        self._extra: dict[str, Any] = {}
         self._round_counter = 0
         self._seed: int = config.seed if config.seed is not None else secrets.randbits(64)
         psk = secrets.token_bytes(AUTH_KEY_BYTES) if auth_psk is None else _check_psk(auth_psk)
@@ -480,8 +580,9 @@ class QKDLink:
             view["qber"] += 0.001
         elif f == "leak":
             view["leak"] += 1
-        elif f in ("ec_digest", "pa_seed"):
-            v = bytearray(view[f])
+        elif f in ("ec_digest", "pa_seed", "decoy_stats"):
+            # without decoy mode Bob receives an unexpected extra message
+            v = bytearray(view.get(f, bytes(64)))
             v[0] ^= 1
             view[f] = bytes(v)
         else:
@@ -516,11 +617,13 @@ class QKDLink:
             keys_a=ka,
             keys_b=kb,
             projected_key_bits=len(ka) * 8 * self.config.key_size_bytes,
+            **self._extra,
         )
 
     def run_round(self) -> RoundResult:
         """Run one round of the BB84-lite pipeline."""
         self._round_counter += 1
+        self._extra = {}
         rid = self._round_counter
         ch = self.config.channel
         budget = link_budget(ch, self.elevation_deg, self.daylight) if ch else None
@@ -543,6 +646,51 @@ class QKDLink:
             for lst in scratch:  # best-effort wipe of all intermediate bit lists
                 lst.clear()
 
+    def _decoy_round(
+        self, rng: random.Random, dec: DecoyConfig, ch: ChannelModel, budget: Any
+    ) -> _DecoyRound:
+        """Steps 0-2: pulse intensity counts, clicks and decoy statistics."""
+        n_pulses = round(ch.source_rate_hz * ch.round_duration_s)
+        eta, y0, e_d = budget.eta, budget.p_dark, ch.misalignment_e_d
+        eta_b = ch.detector_efficiency * 10 ** (-ch.rx_optics_loss_db / 10)
+        t = _pns_tuning(dec.mu, eta, eta_b)
+        pns_t = t if self.pns_attack else None
+        if dec.estimator == "decoy":
+            n_nu = _draw(rng, n_pulses, dec.p_nu)
+            n_0 = _draw(rng, n_pulses - n_nu, dec.p_vac / (1 - dec.p_nu))
+        else:
+            n_nu = n_0 = 0
+        n_mu = n_pulses - n_nu - n_0
+        q_mu, e_mu = _decoy_gain(dec.mu, eta, y0, e_d, pns_t, eta_b)
+        d_mu = _draw(rng, n_mu, q_mu)
+        d_nu = d_0 = m_nu = err = 0
+        if dec.estimator == "decoy":
+            q_nu, e_nu = _decoy_gain(dec.nu, eta, y0, e_d, pns_t, eta_b)
+            if self.eavesdropper:
+                e_nu += 0.25 * (1 - 2 * e_nu)
+            d_nu = _draw(rng, n_nu, q_nu)
+            d_0 = _draw(rng, n_0, y0)
+            m_nu = _draw(rng, d_nu, 0.5)
+            err = _draw(rng, m_nu, e_nu)
+        tagged = (
+            1 - y0 * math.exp(-dec.mu) * (1 + dec.mu) / q_mu
+            if self.pns_attack and q_mu > 0 else None
+        )
+        return _DecoyRound(n_mu, n_nu, n_0, d_mu, d_nu, d_0, m_nu, err,
+                           min(d_mu, self.config.qubits_per_round), e_mu, tagged)
+
+    def _decoy_extras(self, dec: DecoyConfig, dr: _DecoyRound) -> dict[str, Any]:
+        """Measured gains (steps 4); estimates are added later when step 6 runs."""
+        ex: dict[str, Any] = {
+            "gain_signal": dr.d_mu / dr.n_mu if dr.n_mu else None,
+            "pns_tagged_fraction": dr.tagged,
+        }
+        if dec.estimator == "decoy":
+            ex["gain_decoy"] = dr.d_nu / dr.n_nu if dr.n_nu else None
+            ex["gain_vacuum"] = dr.d_0 / dr.n_0 if dr.n_0 else None
+            ex["error_decoy"] = dr.err_nu / dr.m_nu if dr.m_nu else None
+        return ex
+
     def _pipeline(
         self, rid: int, scratch: list[list[Any]], budget: Any = None
     ) -> RoundResult:
@@ -552,7 +700,15 @@ class QKDLink:
         n = cfg.qubits_per_round
         n_sim = n
         n_pulses = 0
-        if budget is not None and cfg.channel is not None:
+        dec = cfg.decoy
+        dr: Optional[_DecoyRound] = None
+        if dec is not None and budget is not None and cfg.channel is not None:
+            dr = self._decoy_round(rng, dec, cfg.channel, budget)
+            n_sim = dr.n_sim
+            n = dr.n_mu + dr.n_nu + dr.n_0
+            self._meta = (dr.d_mu, n_sim)
+            self._extra = self._decoy_extras(dec, dr)
+        elif budget is not None and cfg.channel is not None:
             n_pulses = round(cfg.channel.source_rate_hz * cfg.channel.round_duration_s)
             if n_pulses > n:
                 d = _draw_detections(rng, n_pulses, budget.p_det)
@@ -568,7 +724,9 @@ class QKDLink:
             scratch.extend((bits, bases))
         else:
             bits, bases = a_bits, a_bases
-        if budget is None:
+        if dr is not None:
+            states = _channel(rng, bits, bases, dr.e_mu)
+        elif budget is None:
             states = _channel(rng, bits, bases, cfg.channel_error_rate)
         elif n_pulses > cfg.qubits_per_round:
             states = _channel(rng, bits, bases, budget.qber_model)
@@ -589,6 +747,25 @@ class QKDLink:
             return self._result(
                 rid, raw=n, sifted=sifted, sample=k, qber=qber, reason="qber_above_threshold"
             )
+        q1_frac = e1 = 0.0
+        if dr is not None and dec is not None and dec.estimator == "decoy":
+            ex = self._extra
+            if dr.n_nu == 0 or dr.n_0 == 0 or dr.m_nu == 0:
+                y1 = 0.0
+            else:
+                y1, q1, e1 = _decoy_estimate(
+                    dec, ex["gain_signal"], ex["gain_decoy"], ex["gain_vacuum"],
+                    ex["error_decoy"],
+                )
+                ex["y1_lower"] = y1
+                if y1 > 0.0:
+                    ex.update(q1_lower=q1, e1_upper=e1)
+                q1_frac = min(1.0, q1 / ex["gain_signal"]) if ex["gain_signal"] else 0.0
+            if y1 <= 0.0:
+                return self._result(
+                    rid, raw=n, sifted=sifted, sample=k, qber=qber,
+                    reason="decoy_estimate_failed",
+                )
         if not a_kept:
             return self._result(
                 rid, raw=n, sifted=sifted, sample=k, qber=qber,
@@ -604,7 +781,12 @@ class QKDLink:
                 reason="ec_verification_failed",
             )
         scratch.append(b_corr)
-        n_final = _secret_key_length(len(a_kept), qber, leak, PA_SECURITY_MARGIN_BITS)
+        if dec is not None and dec.estimator == "decoy":
+            n_final = math.floor(
+                len(a_kept) * q1_frac * (1 - _h(e1)) - leak - PA_SECURITY_MARGIN_BITS
+            )
+        else:
+            n_final = _secret_key_length(len(a_kept), qber, leak, PA_SECURITY_MARGIN_BITS)
         ks = cfg.key_size_bytes
         # one extra block of PA output becomes the next authentication key
         n_keys = (max(n_final, 0) - 8 * AUTH_KEY_BYTES) // (8 * ks)
@@ -622,16 +804,23 @@ class QKDLink:
             "a_bases": list(a_bases), "b_bases": list(b_bases), "sample": list(sample),
             "qber": qber, "leak": leak, "ec_digest": ec_digest, "pa_seed": pa_seed,
         }
+        stats: Optional[bytes] = None
+        if dr is not None:
+            stats = struct.pack(
+                ">8Q", dr.n_mu, dr.n_nu, dr.n_0, dr.d_mu, dr.d_nu, dr.d_0, dr.m_nu, dr.err_nu
+            )
+            bob["decoy_stats"] = stats
         if self.mitm_classical:
             self._tamper(bob)
         tr_a = _build_transcript(
             cfg.link_id, rid, cfg.endpoint_a, cfg.endpoint_b,
-            a_bases, b_bases, sample, qber, leak, ec_digest, pa_seed,
+            a_bases, b_bases, sample, qber, leak, ec_digest, pa_seed, stats,
         )
         tr_b = _build_transcript(
             cfg.link_id, rid, cfg.endpoint_a, cfg.endpoint_b,
             bob["a_bases"], bob["b_bases"], bob["sample"], bob["qber"],
             bob["leak"], bob["ec_digest"], bob["pa_seed"],
+            bob.get("decoy_stats"),
         )
         try:
             _authenticate_classical(bytes(tr_a), bytes(tr_b), self._auth_key_a, self._auth_key_b)
