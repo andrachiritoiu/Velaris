@@ -28,7 +28,7 @@ Try it: `python scripts/qkd_demo.py [--seed N] [--no-color]` (under 1 s).
    |
    +--> KeyProvider contract ......... P6 (via request_key / peer_key), P4 implements the PQC side
    +--> qkd_eligibility .............. P3 (route_eligibility, key_budgets)
-   +--> qkd_api  /api/keys/* ......... P1 (router), P7 (UI)
+   +--> qkd_api  /api/keys/qkd/* ..... P1 (router), P7 (UI)
    +--> qkd_scenarios ................ P1 (/api/incidents), demo script
 ```
 
@@ -141,7 +141,8 @@ from security.qkd_scenarios import build_demo_manager, run_qkd_loss_scenario
 from security.qkd_api import create_qkd_router
 
 km = build_demo_manager(pqc_provider)           # pqc_provider: P4's KeyProvider or None
-app.include_router(create_qkd_router(lambda: km))   # GET /api/keys/status, /api/keys/audit
+app.include_router(create_qkd_router(lambda: km))   # GET /api/keys/qkd/{status,audit,metrics}
+# P1 keeps the public GET /api/keys/status (orchestration/adapters/qkd.py reads km.status()).
 report = run_qkd_loss_scenario(km)              # report.steps[i].step / .outcomes / .link_status
 # map each step to an incident, e.g. "qkd_offline_reserve_drained", "eavesdropper"
 ```

@@ -48,7 +48,8 @@ def _redact(details: dict[str, Any]) -> dict[str, Any]:
 
 def create_qkd_router(get_manager: Callable[[], KeyManager]) -> APIRouter:
     """Build the read-only router; ``get_manager`` is a FastAPI dependency."""
-    router = APIRouter(prefix="/api/keys", tags=["keys"])
+    # P1 owns the public GET /api/keys/status; P5 detail routes live under /api/keys/qkd.
+    router = APIRouter(prefix="/api/keys/qkd", tags=["qkd"])
 
     @router.get("/status", response_model=KeysStatusResponse)
     def keys_status(mgr: KeyManager = Depends(get_manager)) -> KeysStatusResponse:  # noqa: B008
