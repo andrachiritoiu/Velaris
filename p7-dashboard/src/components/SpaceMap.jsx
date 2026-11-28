@@ -1,37 +1,42 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { latLonToVector3, siteFor } from '../data/geoSites'
+import { CITIES, assignStations, latLonToVector3 } from '../data/geoSites'
 
-// A stylised 3D Earth (globe) rendering of the topology, replacing the former
-// Canvas 2D map. Ground nodes sit on the surface at demo capital-city
-// coordinates (see src/data/geoSites.js — display-only, not real hardware
-// positions); satellites float on a schematic orbit above the links they serve.
+// A 3D Earth (globe) rendering of the topology, replacing the former Canvas 2D
+// map. Continents come from an equirectangular Earth texture (with a stylised
+// dark-globe fallback if it cannot load). Ground/client nodes sit on real
+// European ground-station coordinates (see geoSites.js — a display mapping, not
+// a claim of real hardware location); satellites float on a schematic orbit.
 //
-// Performance guardrails (project spec): devicePixelRatio capped at 2, markers
-// batched in a single InstancedMesh, reusable scratch vectors (no per-frame
-// allocation), positions recomputed only when data changes, rendering paused
-// when the tab is hidden, and full .dispose() on unmount.
+// Performance guardrails: devicePixelRatio capped at 2, markers batched in one
+// InstancedMesh, cities in one Points cloud, reusable scratch vectors (no
+// per-frame allocation), positions rebuilt only on data change, rendering
+// paused when the tab is hidden, and full .dispose() on unmount.
 
-const R = 1 // globe radius
-const SAT_R = 1.52 // schematic satellite orbit radius
+const R = 1
+const SAT_R = 1.52
 const COLORS = {
-  ground: new THREE.Color('#6ea8ff'),
   satellite: new THREE.Color('#4fe3c7'),
   service: new THREE.Color('#ffb15c'),
+  ground: new THREE.Color('#6ea8ff'),
   isolated: new THREE.Color('#ff7a6b'),
   selected: new THREE.Color('#ffffff'),
 }
+// Optional local override (drop a file at p7-dashboard/public/earth-dark.jpg),
+// then a well-known CDN texture; both are static assets (no user data sent).
+const TEXTURE_URLS = ['/earth-dark.jpg', 'https://unpkg.com/three-globe/example/img/earth-dark.jpg']
 
 function colorFor(node) {
   if (node.isolated) return COLORS.isolated
+  if (node.color) return new THREE.Color(node.color)
   if (node.type === 'satellite') return COLORS.satellite
   if (node.type === 'service') return COLORS.service
   return COLORS.ground
 }
 
 function labelTexture(text) {
-  const pad = 8
+  const pad = 10
   const font = '500 26px "IBM Plex Mono", monospace'
   const canvas = document.createElement('canvas')
   const ctx = canvas.getContext('2d')
@@ -41,23 +46,25 @@ function labelTexture(text) {
   canvas.height = 40
   ctx.font = font
   ctx.textBaseline = 'middle'
-  ctx.fillStyle = 'rgba(232,238,251,0.95)'
+  ctx.fillStyle = 'rgba(5,6,14,0.72)'
+  ctx.fillRect(0, 0, width, 40)
+  ctx.fillStyle = 'rgba(232,238,251,0.96)'
   ctx.fillText(text, pad, 21)
   const texture = new THREE.CanvasTexture(canvas)
   texture.anisotropy = 2
-  return { texture, aspect: canvas.width / canvas.height }
+  return { texture, aspect: width / 40 }
 }
 
 export function SpaceMap({ selectedId, affectedId, nodes, links, path, packet, onSelect }) {
   const mountRef = useRef(null)
   const propsRef = useRef({ packet, onSelect })
   const coreRef = useRef(null)
+  const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     propsRef.current = { packet, onSelect }
   }, [packet, onSelect])
 
-  // One-time scene setup.
   useEffect(() => {
     const mount = mountRef.current
     if (!mount) return undefined
@@ -66,20 +73,18 @@ export function SpaceMap({ selectedId, affectedId, nodes, links, path, packet, o
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
     } catch {
-      mount.innerHTML = '<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:12px monospace;color:#8a96b8">WebGL unavailable</div>'
+      setFailed(true)
       return undefined
     }
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
     renderer.setSize(mount.clientWidth || 1, mount.clientHeight || 1)
     mount.appendChild(renderer.domElement)
-    renderer.domElement.style.display = 'block'
-    renderer.domElement.style.width = '100%'
-    renderer.domElement.style.height = '100%'
+    renderer.domElement.style.cssText = 'display:block;width:100%;height:100%'
 
     const scene = new THREE.Scene()
     const camera = new THREE.PerspectiveCamera(42, (mount.clientWidth || 1) / (mount.clientHeight || 1), 0.1, 100)
-    camera.position.set(0, 1.1, 3.3)
+    camera.position.set(0.4, 1.0, 3.3)
 
     const controls = new OrbitControls(camera, renderer.domElement)
     controls.enableDamping = true
@@ -89,42 +94,58 @@ export function SpaceMap({ selectedId, affectedId, nodes, links, path, packet, o
     controls.maxDistance = 6
     controls.rotateSpeed = 0.6
     controls.autoRotate = !reduceMotion
-    controls.autoRotateSpeed = 0.35
+    controls.autoRotateSpeed = 0.3
 
     const root = new THREE.Group()
     scene.add(root)
 
-    // Globe body.
-    const globe = new THREE.Mesh(
-      new THREE.SphereGeometry(R, 64, 48),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color('#0a1430') }),
-    )
+    // Globe: dark fallback colour now; swap in the Earth texture once loaded.
+    const globeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#0a1430') })
+    const globe = new THREE.Mesh(new THREE.SphereGeometry(R, 64, 48), globeMat)
     root.add(globe)
 
-    // Graticule (lat/lon grid) for a readable, stylised Earth.
+    let earthTexture = null
+    const loader = new THREE.TextureLoader()
+    loader.setCrossOrigin('anonymous')
+    const tryTexture = (i) => {
+      if (i >= TEXTURE_URLS.length) return
+      loader.load(
+        TEXTURE_URLS[i],
+        (tex) => {
+          tex.colorSpace = THREE.SRGBColorSpace
+          earthTexture = tex
+          globeMat.map = tex
+          globeMat.color.set('#ffffff')
+          globeMat.needsUpdate = true
+        },
+        undefined,
+        () => tryTexture(i + 1),
+      )
+    }
+    tryTexture(0)
+
+    // Lat/lon graticule (faint) — geographic reference over the texture.
     const gratPts = []
     const pushCircle = (fn) => {
       const seg = 96
-      for (let i = 0; i < seg; i += 1) {
-        gratPts.push(fn((i / seg) * Math.PI * 2), fn(((i + 1) / seg) * Math.PI * 2))
-      }
+      for (let i = 0; i < seg; i += 1) gratPts.push(fn((i / seg) * Math.PI * 2), fn(((i + 1) / seg) * Math.PI * 2))
     }
     for (let lat = -60; lat <= 60; lat += 30) {
-      const rl = Math.cos((lat * Math.PI) / 180) * R * 1.001
-      const y = Math.sin((lat * Math.PI) / 180) * R * 1.001
+      const rl = Math.cos((lat * Math.PI) / 180) * R * 1.002
+      const y = Math.sin((lat * Math.PI) / 180) * R * 1.002
       pushCircle((a) => new THREE.Vector3(Math.cos(a) * rl, y, Math.sin(a) * rl))
     }
     for (let lon = 0; lon < 180; lon += 30) {
       const tt = (lon * Math.PI) / 180
-      pushCircle((a) => new THREE.Vector3(Math.cos(a) * R * 1.001 * Math.cos(tt), Math.sin(a) * R * 1.001, Math.cos(a) * R * 1.001 * Math.sin(tt)))
+      pushCircle((a) => new THREE.Vector3(Math.cos(a) * R * 1.002 * Math.cos(tt), Math.sin(a) * R * 1.002, Math.cos(a) * R * 1.002 * Math.sin(tt)))
     }
     const graticule = new THREE.LineSegments(
       new THREE.BufferGeometry().setFromPoints(gratPts),
-      new THREE.LineBasicMaterial({ color: new THREE.Color('#2a3a66'), transparent: true, opacity: 0.5 }),
+      new THREE.LineBasicMaterial({ color: new THREE.Color('#5b74b0'), transparent: true, opacity: 0.18 }),
     )
     root.add(graticule)
 
-    // Atmosphere halo: a larger back-side sphere, additive and faint.
+    // Atmosphere halo.
     const atmosphere = new THREE.Mesh(
       new THREE.SphereGeometry(R * 1.12, 48, 32),
       new THREE.MeshBasicMaterial({ color: new THREE.Color('#4a74d0'), transparent: true, opacity: 0.12, side: THREE.BackSide, blending: THREE.AdditiveBlending, depthWrite: false }),
@@ -145,28 +166,71 @@ export function SpaceMap({ selectedId, affectedId, nodes, links, path, packet, o
     const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: new THREE.Color('#aebfe6'), size: 0.09, sizeAttenuation: true, transparent: true, opacity: 0.7 }))
     scene.add(stars)
 
-    // Selection reticle (billboarded ring).
+    // Major cities as faint reference dots (one draw call, no labels => no pileup).
+    const cityTmp = new THREE.Vector3()
+    const cityPos = new Float32Array(CITIES.length * 3)
+    CITIES.forEach((c, i) => {
+      latLonToVector3(c.lat, c.lon, R * 1.004, cityTmp)
+      cityPos[i * 3] = cityTmp.x
+      cityPos[i * 3 + 1] = cityTmp.y
+      cityPos[i * 3 + 2] = cityTmp.z
+    })
+    const cityGeo = new THREE.BufferGeometry()
+    cityGeo.setAttribute('position', new THREE.BufferAttribute(cityPos, 3))
+    const cities = new THREE.Points(cityGeo, new THREE.PointsMaterial({ color: new THREE.Color('#8fa6d8'), size: 0.02, sizeAttenuation: true, transparent: true, opacity: 0.55, depthWrite: false }))
+    cities.renderOrder = 1
+    root.add(cities)
+
     const reticle = new THREE.Mesh(
       new THREE.RingGeometry(0.045, 0.058, 32),
-      new THREE.MeshBasicMaterial({ color: COLORS.selected, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthTest: false }),
+      new THREE.MeshBasicMaterial({ color: COLORS.selected, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthTest: true }),
     )
     reticle.visible = false
-    reticle.renderOrder = 3
+    reticle.renderOrder = 4
     root.add(reticle)
 
-    // Packet marker.
-    const packetMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(0.03, 16, 16),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color('#4fe3c7') }),
-    )
+    const packetMesh = new THREE.Mesh(new THREE.SphereGeometry(0.03, 16, 16), new THREE.MeshBasicMaterial({ color: new THREE.Color('#4fe3c7') }))
     packetMesh.visible = false
-    packetMesh.renderOrder = 4
+    packetMesh.renderOrder = 5
     root.add(packetMesh)
 
-    const dynamic = { markers: null, indexToId: [], positions: new Map(), nodeById: new Map(), arcs: [], pathCurves: [], labels: [] }
-    const scratch = { pointer: new THREE.Vector2(), pkt: new THREE.Vector3(), raycaster: new THREE.Raycaster(), down: { x: 0, y: 0 } }
-    const core = { renderer, scene, camera, controls, root, dynamic, scratch, reticle, packetMesh, raf: 0, running: true }
+    const dynamic = { markers: null, indexToId: [], positions: new Map(), nodeById: new Map(), arcs: [], pathCurves: [], pathSet: new Set(), labelById: new Map() }
+    const scratch = { pkt: new THREE.Vector3(), proj: new THREE.Vector3(), n: new THREE.Vector3(), view: new THREE.Vector3(), down: { x: 0, y: 0 } }
+    const core = { renderer, scene, camera, controls, root, globeMat, dynamic, scratch, reticle, packetMesh, raf: 0, running: true, selectedId: null, hovered: null }
     coreRef.current = core
+
+    const updateLabels = () => {
+      dynamic.labelById.forEach((sprite, id) => {
+        sprite.visible = id === core.selectedId || id === core.hovered || dynamic.pathSet.has(id)
+      })
+    }
+    core.updateLabels = updateLabels
+
+    const pickAt = (clientX, clientY) => {
+      if (!dynamic.markers) return null
+      const rect = renderer.domElement.getBoundingClientRect()
+      const px = clientX - rect.left
+      const py = clientY - rect.top
+      let best = 26
+      let bestId = null
+      for (const id of dynamic.indexToId) {
+        const p = dynamic.positions.get(id)
+        if (!p) continue
+        scratch.n.copy(p).normalize()
+        scratch.view.copy(camera.position).sub(p).normalize()
+        if (scratch.n.dot(scratch.view) < -0.05) continue // on the far side of the globe
+        scratch.proj.copy(p).project(camera)
+        if (scratch.proj.z > 1) continue
+        const sx = (scratch.proj.x * 0.5 + 0.5) * rect.width
+        const sy = (-scratch.proj.y * 0.5 + 0.5) * rect.height
+        const d = Math.hypot(sx - px, sy - py)
+        if (d < best) {
+          best = d
+          bestId = id
+        }
+      }
+      return bestId
+    }
 
     const onPointerDown = (e) => {
       scratch.down.x = e.clientX
@@ -174,18 +238,24 @@ export function SpaceMap({ selectedId, affectedId, nodes, links, path, packet, o
     }
     const onPointerUp = (e) => {
       if (Math.hypot(e.clientX - scratch.down.x, e.clientY - scratch.down.y) > 5) return
-      if (!dynamic.markers) return
-      const rect = renderer.domElement.getBoundingClientRect()
-      scratch.pointer.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1)
-      scratch.raycaster.setFromCamera(scratch.pointer, camera)
-      const hit = scratch.raycaster.intersectObject(dynamic.markers, false)[0]
-      if (hit && hit.instanceId != null) {
-        const id = dynamic.indexToId[hit.instanceId]
-        if (id && propsRef.current.onSelect) propsRef.current.onSelect(id)
+      const id = pickAt(e.clientX, e.clientY)
+      if (id && propsRef.current.onSelect) propsRef.current.onSelect(id)
+    }
+    const onPointerMove = (e) => {
+      const id = pickAt(e.clientX, e.clientY)
+      renderer.domElement.style.cursor = id ? 'pointer' : 'grab'
+      if (id !== core.hovered) {
+        core.hovered = id
+        updateLabels()
       }
+    }
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') controls.reset()
     }
     renderer.domElement.addEventListener('pointerdown', onPointerDown)
     renderer.domElement.addEventListener('pointerup', onPointerUp)
+    renderer.domElement.addEventListener('pointermove', onPointerMove)
+    mount.addEventListener('keydown', onKeyDown)
 
     const resize = () => {
       const w = mount.clientWidth || 1
@@ -217,7 +287,6 @@ export function SpaceMap({ selectedId, affectedId, nodes, links, path, packet, o
       renderer.render(scene, camera)
       core.raf = requestAnimationFrame(loop)
     }
-
     const onVisibility = () => {
       if (document.hidden) {
         core.running = false
@@ -228,7 +297,6 @@ export function SpaceMap({ selectedId, affectedId, nodes, links, path, packet, o
       }
     }
     document.addEventListener('visibilitychange', onVisibility)
-
     core.raf = requestAnimationFrame(loop)
 
     return () => {
@@ -238,12 +306,15 @@ export function SpaceMap({ selectedId, affectedId, nodes, links, path, packet, o
       document.removeEventListener('visibilitychange', onVisibility)
       renderer.domElement.removeEventListener('pointerdown', onPointerDown)
       renderer.domElement.removeEventListener('pointerup', onPointerUp)
+      renderer.domElement.removeEventListener('pointermove', onPointerMove)
+      mount.removeEventListener('keydown', onKeyDown)
       controls.dispose()
       disposeDynamic(dynamic)
-      globe.geometry.dispose(); globe.material.dispose()
+      globe.geometry.dispose(); globeMat.dispose(); earthTexture?.dispose()
       graticule.geometry.dispose(); graticule.material.dispose()
       atmosphere.geometry.dispose(); atmosphere.material.dispose()
       starGeo.dispose(); stars.material.dispose()
+      cityGeo.dispose(); cities.material.dispose()
       reticle.geometry.dispose(); reticle.material.dispose()
       packetMesh.geometry.dispose(); packetMesh.material.dispose()
       renderer.dispose()
@@ -252,7 +323,6 @@ export function SpaceMap({ selectedId, affectedId, nodes, links, path, packet, o
     }
   }, [])
 
-  // Rebuild markers / arcs / labels when the topology data changes.
   useEffect(() => {
     const core = coreRef.current
     if (!core) return
@@ -261,17 +331,42 @@ export function SpaceMap({ selectedId, affectedId, nodes, links, path, packet, o
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nodes, links, path])
 
-  // Update highlight without rebuilding geometry.
   useEffect(() => {
     const core = coreRef.current
     if (!core || !core.dynamic.markers) return
     applyHighlight(core, selectedId, affectedId)
   }, [selectedId, affectedId])
 
-  return <div ref={mountRef} className="space-canvas" role="img" aria-label="3D Earth mission map. Drag to orbit, scroll to zoom, click a device to inspect it." />
+  return (
+    <>
+      <div ref={mountRef} className="space-canvas" tabIndex={0} role="img" aria-label="3D Earth mission map. Drag to orbit, scroll to zoom, click a device to inspect it." />
+      <div className="pointer-events-none absolute right-6 top-6 z-[4] flex flex-col items-end gap-1 text-right font-mono text-[9px] leading-[1.5] tracking-[0.12em] text-space-dim">
+        <span title="Aligned with the EU direction to move to quantum-safe cryptography (QKD here is emulated; PQC uses ML-KEM in the lab).">QUANTUM-SAFE TRANSITION</span>
+        <span title="Encryption follows established published standards; no compliance numbers are claimed.">ENCRYPTION · PUBLISHED STANDARDS</span>
+        <span title="Efficient routing and low-overhead rendering reduce compute, supporting carbon-reduction goals.">LOW-CARBON ROUTING</span>
+      </div>
+      {failed && (
+        <div className="absolute inset-0 z-[5] flex flex-col items-center justify-center gap-3 bg-space-void/90 p-6 text-center">
+          <p className="font-mono text-[11px] tracking-[0.1em] text-space-muted">3D MAP UNAVAILABLE — WEBGL NOT SUPPORTED</p>
+          <div className="flex max-w-[520px] flex-wrap justify-center gap-1.5">
+            {(nodes || []).map((node) => (
+              <button
+                key={node.id}
+                type="button"
+                onClick={() => onSelect && onSelect(node.id)}
+                className="border border-space-edge px-2 py-1 font-mono text-[10px] text-space-muted transition-colors hover:text-space-text"
+              >
+                {node.name || node.id}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </>
+  )
 }
 
-// ---- helpers (module scope) -----------------------------------------------
+// ---- helpers --------------------------------------------------------------
 
 function disposeDynamic(dynamic) {
   if (dynamic.markers) {
@@ -280,19 +375,20 @@ function disposeDynamic(dynamic) {
     dynamic.markers.material.dispose()
     dynamic.markers = null
   }
-  dynamic.arcs.forEach((line) => {
+  dynamic.arcs.forEach(({ line }) => {
     line.parent?.remove(line)
     line.geometry.dispose()
     line.material.dispose()
   })
   dynamic.arcs = []
-  dynamic.labels.forEach((sprite) => {
+  dynamic.labelById.forEach((sprite) => {
     sprite.parent?.remove(sprite)
     sprite.material.map?.dispose()
     sprite.material.dispose()
   })
-  dynamic.labels = []
+  dynamic.labelById = new Map()
   dynamic.pathCurves = []
+  dynamic.pathSet = new Set()
   dynamic.indexToId = []
   dynamic.positions = new Map()
   dynamic.nodeById = new Map()
@@ -300,13 +396,12 @@ function disposeDynamic(dynamic) {
 
 function computePositions(nodes, links) {
   const latLon = new Map()
-  nodes.forEach((n) => {
-    if (n.type === 'satellite') return
-    const offset = n.type === 'service' ? 7 : n.type === 'ground' ? 0 : 3
-    const site = siteFor(n.id, offset)
-    latLon.set(n.id, { lat: site.lat, lon: site.lon })
-  })
-  nodes.filter((n) => n.type === 'satellite').forEach((sat, i) => {
+  const grounds = nodes.filter((n) => n.type !== 'satellite')
+  const assigned = assignStations(grounds)
+  assigned.forEach((v, id) => latLon.set(id, { lat: v.lat, lon: v.lon }))
+
+  const sats = nodes.filter((n) => n.type === 'satellite')
+  sats.forEach((sat, i) => {
     let lat = 0
     let lon = 0
     let count = 0
@@ -318,15 +413,15 @@ function computePositions(nodes, links) {
         count += 1
       }
     })
-    if (count) latLon.set(sat.id, { lat: (lat / count) * 0.4, lon: lon / count, sat: true })
+    const spread = (i - (sats.length - 1) / 2) * 16 // keep co-routed satellites apart
+    if (count) latLon.set(sat.id, { lat: (lat / count) * 0.4, lon: lon / count + spread, sat: true })
     else latLon.set(sat.id, { lat: 5, lon: ((i * 61) % 360) - 180, sat: true })
   })
 
   const positions = new Map()
   const tmp = new THREE.Vector3()
   latLon.forEach((v, id) => {
-    const radius = v.sat ? SAT_R : R * 1.004
-    positions.set(id, latLonToVector3(v.lat, v.lon, radius, tmp).clone())
+    positions.set(id, latLonToVector3(v.lat, v.lon, v.sat ? SAT_R : R * 1.006, tmp).clone())
   })
   return positions
 }
@@ -343,13 +438,10 @@ function rebuild(core, nodes, links, path) {
 
   const positions = computePositions(nodes, links)
   dynamic.positions = positions
-
   const drawn = nodes.filter((n) => positions.has(n.id))
   dynamic.nodeById = new Map(drawn.map((n) => [n.id, n]))
 
-  const geo = new THREE.SphereGeometry(0.02, 14, 14)
-  const mat = new THREE.MeshBasicMaterial()
-  const markers = new THREE.InstancedMesh(geo, mat, Math.max(1, drawn.length))
+  const markers = new THREE.InstancedMesh(new THREE.SphereGeometry(0.02, 14, 14), new THREE.MeshBasicMaterial(), Math.max(1, drawn.length))
   markers.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, drawn.length) * 3), 3)
   const m = new THREE.Matrix4()
   const indexToId = []
@@ -369,11 +461,14 @@ function rebuild(core, nodes, links, path) {
   dynamic.markers = markers
   dynamic.indexToId = indexToId
 
+  const pathSet = new Set()
   const pathPairs = new Set()
+  for (let i = 0; i < path.length; i += 1) pathSet.add(path[i])
   for (let i = 0; i < path.length - 1; i += 1) {
     pathPairs.add(`${path[i]}|${path[i + 1]}`)
     pathPairs.add(`${path[i + 1]}|${path[i]}`)
   }
+  dynamic.pathSet = pathSet
 
   links.forEach(([a, b]) => {
     const pa = positions.get(a)
@@ -382,11 +477,11 @@ function rebuild(core, nodes, links, path) {
     const onPath = pathPairs.has(`${a}|${b}`)
     const line = new THREE.Line(
       new THREE.BufferGeometry().setFromPoints(makeArc(pa, pb).getPoints(40)),
-      new THREE.LineBasicMaterial({ color: new THREE.Color(onPath ? '#4fe3c7' : '#2f6c86'), transparent: true, opacity: onPath ? 0.85 : 0.3 }),
+      new THREE.LineBasicMaterial({ transparent: true }),
     )
     line.renderOrder = 1
     root.add(line)
-    dynamic.arcs.push(line)
+    dynamic.arcs.push({ line, a, b, onPath })
   })
 
   dynamic.pathCurves = []
@@ -399,13 +494,14 @@ function rebuild(core, nodes, links, path) {
   drawn.forEach((node) => {
     const p = positions.get(node.id)
     const { texture, aspect } = labelTexture(node.name || node.id)
-    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false }))
-    const h = 0.055
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: true }))
+    const h = 0.05
     sprite.scale.set(h * aspect, h, 1)
     sprite.position.copy(p).multiplyScalar(node.type === 'satellite' ? 1.08 : 1.11)
     sprite.renderOrder = 3
+    sprite.visible = false
     root.add(sprite)
-    dynamic.labels.push(sprite)
+    dynamic.labelById.set(node.id, sprite)
   })
 }
 
@@ -413,6 +509,10 @@ function applyHighlight(core, selectedId, affectedId) {
   const { dynamic, reticle } = core
   const markers = dynamic.markers
   if (!markers) return
+  core.selectedId = selectedId
+
+  const isIso = (id) => dynamic.nodeById.get(id)?.isolated || id === affectedId
+
   dynamic.indexToId.forEach((id, i) => {
     const node = dynamic.nodeById.get(id)
     if (!node) return
@@ -423,6 +523,14 @@ function applyHighlight(core, selectedId, affectedId) {
   })
   if (markers.instanceColor) markers.instanceColor.needsUpdate = true
 
+  // Recolour arcs: compromised (touching an isolated/affected node) in coral,
+  // the active delivery path in teal, everything else faint.
+  dynamic.arcs.forEach(({ line, a, b, onPath }) => {
+    const compromised = isIso(a) || isIso(b)
+    line.material.color.set(compromised ? '#ff7a6b' : onPath ? '#4fe3c7' : '#2f6c86')
+    line.material.opacity = compromised ? 0.8 : onPath ? 0.85 : 0.28
+  })
+
   const pos = selectedId ? dynamic.positions.get(selectedId) : null
   if (pos) {
     reticle.position.copy(pos).multiplyScalar(1.03)
@@ -430,4 +538,5 @@ function applyHighlight(core, selectedId, affectedId) {
   } else {
     reticle.visible = false
   }
+  core.updateLabels?.()
 }
