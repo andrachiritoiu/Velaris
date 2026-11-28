@@ -11,5 +11,5 @@ fastapi==0.165.0
 httpx==0.29.0
 pydantic==2.14.4
 
-# P2 topology graph and tests
-networkx==3.7
+# P2 graph and Galileo (graph/, space/): networkx for topology + max-flow; pydantic above
+networkx==3.6.1
