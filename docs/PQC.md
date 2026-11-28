@@ -1,9 +1,11 @@
 # P4 — Post-Quantum Cryptography (PQC)
 
-> **Status:** P4-01 through P4-04 and P4-06 through P4-08 are complete on
+> **Status:** P4-01 through P4-04 and P4-06 through P4-09 are complete on
 > Windows. P4-05 was folded into P4-06 (`authentication.py`). P4-08
-> implements P5's real `KeyProvider` contract. AES-GCM payload encryption
-> and network transport remain out of scope for P4.
+> implements P5's real `KeyProvider` contract. P4-09 adds only the P4-side
+> TX/RX key adapter: **P6 is not present in this repository**, so its
+> AES-GCM/nonce/AAD/anti-replay side is validated against a
+> contract-compatible test stub, not real P6 code.
 
 ## 1. Purpose of the P4 module
 
@@ -28,7 +30,7 @@ provide physical quantum key distribution.
 
 ## 2. Current repository structure
 
-After P4-08:
+After P4-09:
 
 ```text
 fmi-space-project/
@@ -45,7 +47,8 @@ fmi-space-project/
 │   │       ├── authentication.py     # ML-DSA-65 + trust store
 │   │       ├── handshake.py          # authenticated key establishment
 │   │       ├── session.py            # session lifecycle manager
-│   │       └── pqc_provider.py       # P5 KeyProvider integration
+│   │       ├── pqc_provider.py       # P5 KeyProvider integration
+│   │       └── communication_adapter.py  # P4-side TX/RX key access
 │   └── tests/
 │       ├── conftest.py               # backend import path for pytest
 │       ├── test_ml_kem_smoke.py      # P4-02 library-level tests
@@ -53,7 +56,8 @@ fmi-space-project/
 │       ├── test_key_derivation.py    # P4-04 HKDF tests
 │       ├── test_handshake.py         # P4-06 handshake tests
 │       ├── test_session.py           # P4-07 session tests
-│       └── test_pqc_provider.py      # P4-08 P5 integration tests
+│       ├── test_pqc_provider.py      # P4-08 P5 integration tests
+│       └── test_pqc_communication.py # P4-09 communication stub tests
 ├── docs/
 │   └── PQC.md                        # this document
 └── scripts/
@@ -1282,8 +1286,91 @@ and pin the P5 runtime dependencies; P4 did not modify the shared manifest.
   manifest.
 - No QKD policy, fallback selection, AES-GCM, nonce/AAD, or transport.
 
-## 21. Next task: P4-09
+## 21. P4-09 — P6 Secure Communication Integration
 
-P4-09 is not started. PQC key provision is integrated with P5's real
-contract and KeyManager; P6 can consume the directional extension, and
-P5 retains source selection/fallback policy.
+**Status: P4 side complete; P6 integration incomplete (stub-tested).**
+Adapter at `backend/app/security/communication_adapter.py`.
+
+### 21.1 P6 availability
+
+P6 is **not present** in this repository snapshot and has no remote
+branch. There is no P6 AES-256-GCM, transport, nonce/AAD, or anti-replay
+implementation to integrate with. P4-09 therefore provides only the
+endpoint-local key-access boundary and validates it with a
+contract-compatible AES-GCM test stub. This is **not** a completed P6
+integration.
+
+### 21.2 Adapter interface
+
+| Class / method | Purpose |
+| --- | --- |
+| `CommunicationKeyAdapter(session_manager)` | Endpoint-local factory |
+| `adapter.for_session(session_id)` | `SessionCommunicationKeys` view for a known session |
+| `adapter.tx_key(session_id)` / `rx_key(session_id)` | Convenience local key access |
+| `view.tx_key()` / `view.rx_key()` | 32-byte local directional keys, ACTIVE only |
+| `view.local_keys()` | `(tx_key, rx_key)` |
+| `view.metadata` | Safe `SessionMetadata` (no keys) |
+
+Views store only session ID and role; keys are re-read from the session
+manager on every access. Raw keys are returned only to the local caller
+and must never be transmitted, logged, or persisted.
+
+### 21.3 Role mapping
+
+| Local role | TX key | RX key |
+| --- | --- | --- |
+| Initiator | initiator-to-responder | responder-to-initiator |
+| Responder | responder-to-initiator | initiator-to-responder |
+
+This guarantees initiator TX = responder RX and initiator RX = responder
+TX. Keys exist only for ACTIVE sessions, so encryption is possible only
+after ML-DSA authentication and HMAC key confirmation.
+
+### 21.4 P6 stub validation
+
+The test-only `StubAESGCMChannel` in `test_pqc_communication.py` uses
+`cryptography` AES-256-GCM and models expected P6 invariants:
+
+- unique 12-byte nonces per packet;
+- AAD bound to session ID + sequence number;
+- strict per-direction receive sequence rejecting replays/out-of-order
+  packets.
+
+Real nonce/AAD/anti-replay and transport ownership remains with P6. The
+stub is not production code.
+
+### 21.5 Tests and validation
+
+- Session establishment, both-direction encryption/decryption, key
+  cross-match, tampered ciphertext/nonce, wrong key, pending/expired/
+  closed/unknown sessions, rotation, replay/out-of-order rejection, and
+  metadata/log secrecy.
+- `test_pqc_communication.py`: **7 passed**.
+- Full P4 regression: **124 passed**.
+- Pyright 1.1.414 on `communication_adapter.py` and its tests: **0
+  errors, 0 warnings**.
+- `scripts/check_pqc_environment.py`: READY, exit 0.
+
+### 21.6 Limitations
+
+- **No real P6 integration** and no verified P6 contract.
+- P6 must confirm/replace the stub's nonce, AAD, sequence, and transport
+  expectations; P4 does not implement AES-GCM or transport.
+- Rotation/invalidation retire local sessions only; the peer is not
+  notified.
+- Keys are raw `bytes` at the adapter boundary; P6 must keep them
+  endpoint-local and never log/serialize them.
+- P6's dependency/contract version is unknown; integration may need
+  adapter changes.
+- P5's newly merged `tests/security/test_qkd_p4_integration.py` expects
+  `app.security.pqc_key_provider.PQCKeyProvider(links=...)` for a single
+  provider serving both endpoints. P4-08 exposes
+  `app.security.pqc_provider.PQCKeyProvider` with an endpoint-local
+  constructor, so those 2 tests currently skip. Aligning the module name
+  and constructor requires P4/P5 coordination.
+- P5's `pydantic` dependency remains absent from `requirements.txt`.
+
+## 22. Next task: P4-10
+
+P4-10 is not started. P4-09 is adapter-complete but P6 integration remains
+blocked on P6 providing its communication contract and implementation.

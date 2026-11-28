@@ -1,0 +1,3 @@
+# Standalone P6 lab and tests
+cryptography==50.0.2
+pytest>=8.4,<10

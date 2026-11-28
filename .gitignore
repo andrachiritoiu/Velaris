@@ -26,3 +26,7 @@ env/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Generated P6 lab artifacts
+/demo-run.json
+/artifacts/p6-lab-source.zip

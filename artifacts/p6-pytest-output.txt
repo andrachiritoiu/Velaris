@@ -1,0 +1,31 @@
+============================= test session starts =============================
+platform win32 -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- C:\stuff\cassini\fmi-space-project\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\stuff\cassini\fmi-space-project
+collecting ... collected 23 items
+
+tests/test_lab_demo.py::test_demo_exports_real_scanner_recovery_and_receiver_results PASSED [  4%]
+tests/test_lab_demo.py::test_cli_prints_machine_paths_and_exports_the_same_run PASSED [  8%]
+tests/test_lab_engine.py::test_plaintext_scan_then_protected_receiver_and_map PASSED [ 13%]
+tests/test_lab_engine.py::test_invalid_frame_is_rejected_without_consuming_replay_state[wrong-key] PASSED [ 17%]
+tests/test_lab_engine.py::test_invalid_frame_is_rejected_without_consuming_replay_state[ciphertext] PASSED [ 21%]
+tests/test_lab_engine.py::test_invalid_frame_is_rejected_without_consuming_replay_state[tag] PASSED [ 26%]
+tests/test_lab_engine.py::test_invalid_frame_is_rejected_without_consuming_replay_state[metadata] PASSED [ 30%]
+tests/test_lab_engine.py::test_invalid_frame_is_rejected_without_consuming_replay_state[oversize] PASSED [ 34%]
+tests/test_lab_engine.py::test_invalid_frame_is_rejected_without_consuming_replay_state[sequence] PASSED [ 39%]
+tests/test_lab_engine.py::test_replay_concurrency_and_out_of_order_window_then_rekey PASSED [ 43%]
+tests/test_lab_engine.py::test_satellite_loss_gateway_quarantine_and_shared_ground_domain PASSED [ 47%]
+tests/test_lab_engine.py::test_qkd_link_down_stock_and_policy[True] PASSED [ 52%]
+tests/test_lab_engine.py::test_qkd_link_down_stock_and_policy[False] PASSED [ 56%]
+tests/test_lab_engine.py::test_qkd_expiry_retires_session_and_prunes_remaining_stock PASSED [ 60%]
+tests/test_lab_engine.py::test_qkd_only_rekey_failure_preserves_the_current_valid_session PASSED [ 65%]
+tests/test_lab_engine.py::test_exhaustion_blocks_strict_client_and_qkd_return_rotates_flexible_client PASSED [ 69%]
+tests/test_lab_engine.py::test_pqc_pinned_identity_verification_fails_closed PASSED [ 73%]
+tests/test_lab_engine.py::test_combined_fault_requires_new_delivery_for_each_recovery_claim PASSED [ 78%]
+tests/test_lab_engine.py::test_peer_revocation_retires_live_session_and_prevents_fallback PASSED [ 82%]
+tests/test_lab_engine.py::test_unavailable_pqc_fails_closed PASSED       [ 86%]
+tests/test_lab_engine.py::test_parallel_execution_competes_for_one_key_and_retries_are_idempotent PASSED [ 91%]
+tests/test_lab_engine.py::test_75_mbps_capacity_fixture_separates_policy_and_capacity_exclusions PASSED [ 95%]
+tests/test_lab_engine.py::test_reject_wrong_component_kind_and_duplicate_client_allocations PASSED [100%]
+
+============================= 23 passed in 0.40s ==============================
