@@ -51,6 +51,14 @@ The other `incident_type` values are `satellite_loss` and `qkd_unavailable`. The
 
 Import `data/topology_demo.p1.json` through `POST /api/topology/import` and pass its returned run reference to the individual workflow endpoints. The lab recognizes QKD provider associations through the gateway's ID, `qkd:<gateway_id>`, or P2's `QKD-<gateway_id>` naming. The scenario endpoint uses a smaller topology for repeatable demonstrations. [Workflow order](../api/WORKFLOW.md) · [P2 fixture](../data/topology_demo.p1.json)
 
+### Test your own ground infrastructure
+
+In the dashboard, open **Step by step → Build topology**. Add satellites, ground gateways, terminals, and client services. For each client, choose a key policy and one route with initial traffic. Add extra routes as standby paths. Gateways can share a ground site or use separate emulated QKD links.
+
+Choose **Import and scan traffic**. The lab generates a synthetic test message for each configured initial route. It reports plaintext when the hops observe the known message and reports AES-256-GCM only when the receiver accepts an authenticated frame and the observer matches the payload. If the configured key source is unavailable or disallowed by policy, the scan marks encryption inconclusive. Standby routes have no baseline observation.
+
+For a plaintext finding, review the suggested cipher and the available policy-approved key source. Use **Protect** to apply the lab’s route and key selection, then **Retest** to verify the new traffic. Use **Scan evidence** and **Evidence** to compare the receiver records. You can reopen the builder, adjust a policy or provider, and import the changes as a new run.
+
 ### Run the recorded civilian crypto checks
 
 The team CLI supports two in-process modes. The staged check measures plaintext and then verifies fresh protected delivery over the same route with each key source. These modes stop at Retest. The full recovery cycle uses `p6` mode. [P1 runtime modes](../api/WORKFLOW.md#runtime-modes)

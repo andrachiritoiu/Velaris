@@ -3491,6 +3491,25 @@
     "/api/topology/risks": {
       "get": {
         "operationId": "getTopologyRisks",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "topology_version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Topology Version"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {

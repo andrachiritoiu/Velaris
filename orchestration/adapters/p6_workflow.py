@@ -22,7 +22,7 @@ from models.operations import (
     Finding, Incident, IncidentType, LabObservation, RecoveryPlan, RecoveryReceipt, Report, RunReference,
     RunStage, RunState, RunStatus, TestResult, TestVerdict,
 )
-from models.topology import EncryptionType, KeyProvider, KeySource, ResourceStatus, Topology
+from models.topology import EncryptionType, KeyProvider, KeySource, ResourceStatus, Route as TopologyRoute, Topology
 from orchestration.adapters.lab_planning import demo_topology, graph_risks, make_report, plan_recovery
 from orchestration.adapters.p6_optimizer import plan_optimized_recovery
 from orchestration.adapters.pqc import native_liboqs_present
@@ -139,13 +139,20 @@ class _RunLab:
             (provider.id for provider in self.providers if provider.source == KeySource.QKD_EMULATED
              and provider.status in _CONFIGURED_PROVIDER),
         )
-        primary: dict[str, str] = {}
+        baseline: dict[str, TopologyRoute] = {}
         for route in topology.routes:
-            if route.encryption == EncryptionType.PLAINTEXT and route.id in self.routes:
-                primary.setdefault(route.client_id, route.id)
-        self.primary = primary
+            if route.encryption == EncryptionType.UNKNOWN:
+                continue
+            previous = baseline.get(route.client_id)
+            if previous is None or (previous.id not in self.routes and route.id in self.routes):
+                baseline[route.client_id] = route
+        self.baseline_routes = tuple(baseline.values())
+        self.primary = {route.client_id: route.id for route in self.baseline_routes if route.id in self.routes}
         self.engine = LabEngine(
-            lab_topology, plaintext_routes=primary.values(), run_id=context.run.run_id,
+            lab_topology,
+            plaintext_routes=(route.id for route in self.baseline_routes
+                              if route.id in self.routes and route.encryption == EncryptionType.PLAINTEXT),
+            run_id=context.run.run_id,
             qkd_exchange=self.qkd, pqc_exchange=_P4Exchange(lab_topology, self.resources),
         )
         self.incident: IncidentEvent | None = None
@@ -256,17 +263,45 @@ class LabAdapters:
     async def scan(self, context: LabContext) -> list[Finding]:
         lab = self._lab(context)
         findings = []
-        for route_id in lab.primary.values():
-            frame = lab.engine.prepare_probe(route_id)
-            proof = lab.evidence(frame, PLAINTEXT_CANARY, ReceiverOutcome.PLAINTEXT_CANARY, preview=True)
+        for route in lab.baseline_routes:
+            if route.id not in lab.routes:
+                findings.append(Finding(route_id=route.id, finding="route_unavailable", severity="unknown", status="unknown"))
+                continue
+
+            plaintext = route.encryption == EncryptionType.PLAINTEXT
+            outcome = ReceiverOutcome.PLAINTEXT_CANARY if plaintext else ReceiverOutcome.ACCEPTED
+            if not plaintext:
+                source = _TO_LAB.get(route.key_source)
+                activation = lab.engine.protect(route.id, key_source=source) if source is not None else None
+                if activation is None or activation.session_id is None:
+                    findings.append(Finding(
+                        route_id=route.id, finding="encrypted_probe_unavailable", severity="unknown", status="unknown",
+                    ))
+                    continue
+
+            frame = lab.engine.prepare_probe(route.id)
+            proof = lab.evidence(frame, PLAINTEXT_CANARY, outcome, preview=True)
             self._store_proof(context.run.run_id, proof)
-            lab.scan_refs[route_id] = proof.evidence_ref
-            detected = proof.passed and lab.engine.scan_plaintext(route_id).outcome.value == "PLAINTEXT_DETECTED"
+            lab.scan_refs[route.id] = proof.evidence_ref
+            observed = EncryptionType.UNKNOWN
+            recommended_source = None
+            if plaintext and proof.passed and lab.engine.scan_plaintext(route.id).outcome.value == "PLAINTEXT_DETECTED":
+                observed = EncryptionType.PLAINTEXT
+                active_route = next(item for item in lab.engine.crypto_map().routes if item.route_id == route.id)
+                recommended_source = _FROM_LAB.get(next(iter(active_route.eligible_sources), None))
+            elif not plaintext and proof.passed:
+                observed = EncryptionType.AES_256_GCM
             findings.append(Finding(
-                route_id=route_id, finding="plaintext" if detected else "synthetic_traffic_unconfirmed",
-                severity="high" if detected else "unknown", status="observed" if detected else "unknown",
-                observed_encryption=EncryptionType.PLAINTEXT if detected else EncryptionType.UNKNOWN,
-                recommended_encryption=EncryptionType.AES_256_GCM,
+                route_id=route.id, finding={
+                    EncryptionType.PLAINTEXT: "plaintext",
+                    EncryptionType.AES_256_GCM: "encrypted_probe_verified",
+                    EncryptionType.UNKNOWN: "synthetic_traffic_unconfirmed",
+                }[observed],
+                severity="high" if plaintext and observed == EncryptionType.PLAINTEXT else "unknown",
+                status="unknown" if observed == EncryptionType.UNKNOWN else "observed",
+                observed_encryption=observed,
+                recommended_encryption=EncryptionType.AES_256_GCM if plaintext else EncryptionType.UNKNOWN,
+                recommended_key_source=recommended_source,
                 observation=lab.observation(proof), evidence_ref=proof.evidence_ref,
             ))
         return findings

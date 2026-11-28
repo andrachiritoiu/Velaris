@@ -100,8 +100,8 @@ async def run_lab_demo(
 @router.get(
     "/topology/risks", response_model=TopologyRisksResponse, operation_id="getTopologyRisks", tags=["topology"],
 )
-async def get_topology_risks(request: Request) -> TopologyRisksResponse:
-    return TopologyRisksResponse(findings=await request.app.state.workflow.topology_risks())
+async def get_topology_risks(request: Request, topology_version: Identifier | None = None) -> TopologyRisksResponse:
+    return TopologyRisksResponse(findings=await request.app.state.workflow.topology_risks(topology_version))
 
 
 @router.post("/security/scan", response_model=FindingsResponse, operation_id="scanSecurity", tags=["security"])

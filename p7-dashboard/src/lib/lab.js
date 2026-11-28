@@ -7,6 +7,8 @@ const labels = {
   qkd_emulated: 'Emulated QKD',
   session_mismatch: 'Session mismatch',
   unavailable: 'Unavailable',
+  encrypted_probe_unavailable: 'Encrypted probe could not be established',
+  synthetic_traffic_unconfirmed: 'Probe evidence was inconclusive',
 }
 
 export function label(value) {

@@ -157,8 +157,8 @@ class Workflow:
             state.active_step = None
             self._save(claimed, state)
 
-    async def topology_risks(self) -> list[TopologyRisk]:
-        topology = self.topology()
+    async def topology_risks(self, topology_version: str | None = None) -> list[TopologyRisk]:
+        topology = self.topology(topology_version)
         risks = await _invoke("Graph risk analysis", self.integrations.graph_risks, topology)
         try:
             risks = RISKS.validate_python(risks)

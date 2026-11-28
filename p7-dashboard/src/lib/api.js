@@ -48,7 +48,7 @@ export const api = {
   importTopology: (topology) => request('POST', '/api/topology/import', { topology }),
   topology: (version) => request('GET', `/api/topology?topology_version=${encodeURIComponent(version)}`),
   run: (runId) => request('GET', `/api/runs/${encodeURIComponent(runId)}`),
-  risks: () => request('GET', '/api/topology/risks'),
+  risks: (version) => request('GET', `/api/topology/risks${version ? `?topology_version=${encodeURIComponent(version)}` : ''}`),
   qkdStatus: (signal) => request('GET', '/api/keys/qkd/status', undefined, signal),
   qkdMetrics: (signal) => request('GET', '/api/keys/qkd/metrics?history=20', undefined, signal),
   qkdAudit: (signal) => request('GET', '/api/keys/qkd/audit?limit=8', undefined, signal),
