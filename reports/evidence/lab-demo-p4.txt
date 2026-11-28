@@ -1,0 +1,51 @@
+C3-ORBIT lab run 2dbfe740c7164b21836293341f687a3e
+
+Configured machine routes
+  emergency-primary | sat-primary -> gw-primary -> terminal-emergency -> client:emergency
+  emergency-backup | sat-backup -> gw-backup -> terminal-emergency -> client:emergency
+  command-primary | sat-primary -> gw-primary -> terminal-command -> client:command
+  command-backup | sat-backup -> gw-backup -> terminal-command -> client:command
+
+[before]
+  QKD link up | 3 usable keys
+  Scanner | PLAINTEXT_DETECTED
+  emergency-primary | plaintext_canary | PLAINTEXT_CANARY
+    Observed path | sat-primary -> gw-primary -> terminal-emergency
+    Receiver payload matches | yes
+    Wire preview (utf-8) | C3-ORBIT synthetic plaintext test message
+
+[protected]
+  QKD link up | 1 usable keys
+  Scanner | NO_CANARY_OBSERVED
+  emergency-primary | UNVERIFIED | QKD_EMULATED
+  command-primary | UNVERIFIED | QKD_EMULATED
+  emergency-primary | protected_canary | ACCEPTED
+    Observed path | sat-primary -> gw-primary -> terminal-emergency
+    Receiver payload matches | yes
+    Wire preview (hex) | 78c3d4c0181b6ffb531829042fc7c289db89234785869bab
+  emergency-primary | altered_frame | INVALID_FRAME
+    Observed path | sat-primary -> gw-primary -> terminal-emergency
+  emergency-primary | duplicate_frame | REPLAY_REJECTED
+    Observed path | sat-primary -> gw-primary -> terminal-emergency
+  command-primary | command_before_incident | ACCEPTED
+    Observed path | sat-primary -> gw-primary -> terminal-command
+    Receiver payload matches | yes
+
+[incident]
+  QKD link down | 0 usable keys
+  GATEWAY_QUARANTINE on gw-primary at 3.124 ms
+  QKD_LINK_DOWN at 3.143 ms
+  QKD_KEYS_EXHAUSTED at 3.154 ms
+  emergency-primary | primary_unavailable | ROUTE_UNAVAILABLE
+    Observed path | 0 hops observed
+
+[recovered]
+  QKD link down | 0 usable keys
+  emergency-backup | UNVERIFIED | PQC
+  command-backup | BLOCKED | QKD_KEY_UNAVAILABLE
+  emergency-backup | pqc_recovery | ACCEPTED
+    Observed path | sat-backup -> gw-backup -> terminal-emergency
+    Receiver payload matches | yes
+
+Verified recoveries | 1
+  emergency via emergency-backup in 3.300 ms of lab time

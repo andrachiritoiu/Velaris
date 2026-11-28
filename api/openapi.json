@@ -40,6 +40,52 @@
         "title": "Allocation",
         "type": "object"
       },
+      "AuditEventOut": {
+        "properties": {
+          "details": {
+            "additionalProperties": true,
+            "title": "Details",
+            "type": "object"
+          },
+          "event": {
+            "title": "Event",
+            "type": "string"
+          },
+          "hash": {
+            "title": "Hash",
+            "type": "string"
+          },
+          "link_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link Id"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "ts": {
+            "title": "Ts",
+            "type": "number"
+          }
+        },
+        "required": [
+          "seq",
+          "ts",
+          "event",
+          "link_id",
+          "details",
+          "hash"
+        ],
+        "title": "AuditEventOut",
+        "type": "object"
+      },
       "Client": {
         "additionalProperties": false,
         "properties": {
@@ -177,6 +223,16 @@
             "title": "Finding",
             "type": "string"
           },
+          "observation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LabObservation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "observed_encryption": {
             "$ref": "#/components/schemas/EncryptionType",
             "default": "unknown"
@@ -285,6 +341,19 @@
           "capacity_mbps"
         ],
         "title": "Gateway",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
         "type": "object"
       },
       "HealthCheck": {
@@ -427,21 +496,373 @@
         "title": "KeySource",
         "type": "string"
       },
-      "KeysStatusResponse": {
+      "LabObservation": {
         "additionalProperties": false,
         "properties": {
-          "providers": {
+          "data_cipher": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Cipher"
+          },
+          "delivery_id": {
+            "minLength": 1,
+            "title": "Delivery Id",
+            "type": "string"
+          },
+          "key_source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KeySource"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "observed_hops": {
             "items": {
-              "$ref": "#/components/schemas/KeyProvider"
+              "minLength": 1,
+              "type": "string"
             },
-            "title": "Providers",
+            "title": "Observed Hops",
             "type": "array"
+          },
+          "payload_matches": {
+            "title": "Payload Matches",
+            "type": "boolean"
+          },
+          "plaintext_canary_seen": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plaintext Canary Seen"
+          },
+          "receiver_event_index": {
+            "exclusiveMinimum": 0.0,
+            "title": "Receiver Event Index",
+            "type": "integer"
+          },
+          "receiver_outcome": {
+            "minLength": 1,
+            "title": "Receiver Outcome",
+            "type": "string"
+          },
+          "route_id": {
+            "minLength": 1,
+            "title": "Route Id",
+            "type": "string"
           }
         },
         "required": [
-          "providers"
+          "route_id",
+          "delivery_id",
+          "receiver_event_index",
+          "receiver_outcome",
+          "observed_hops",
+          "plaintext_canary_seen",
+          "payload_matches"
         ],
-        "title": "KeysStatusResponse",
+        "title": "LabObservation",
+        "type": "object"
+      },
+      "LinkMetrics": {
+        "properties": {
+          "abort_reasons": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Abort Reasons",
+            "type": "object"
+          },
+          "auth_failures": {
+            "title": "Auth Failures",
+            "type": "integer"
+          },
+          "blocked": {
+            "title": "Blocked",
+            "type": "integer"
+          },
+          "downgrades": {
+            "title": "Downgrades",
+            "type": "integer"
+          },
+          "eavesdropper_alerts": {
+            "title": "Eavesdropper Alerts",
+            "type": "integer"
+          },
+          "fallbacks": {
+            "title": "Fallbacks",
+            "type": "integer"
+          },
+          "key_bits_generated": {
+            "title": "Key Bits Generated",
+            "type": "integer"
+          },
+          "key_rate_bps": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key Rate Bps"
+          },
+          "keys_fetched": {
+            "title": "Keys Fetched",
+            "type": "integer"
+          },
+          "keys_generated": {
+            "title": "Keys Generated",
+            "type": "integer"
+          },
+          "keys_issued_pqc": {
+            "title": "Keys Issued Pqc",
+            "type": "integer"
+          },
+          "keys_issued_qkd": {
+            "title": "Keys Issued Qkd",
+            "type": "integer"
+          },
+          "link_id": {
+            "title": "Link Id",
+            "type": "string"
+          },
+          "mean_qber_ok": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Qber Ok"
+          },
+          "qber_history": {
+            "items": {
+              "$ref": "#/components/schemas/QberPoint"
+            },
+            "title": "Qber History",
+            "type": "array"
+          },
+          "rounds_aborted": {
+            "title": "Rounds Aborted",
+            "type": "integer"
+          },
+          "rounds_total": {
+            "title": "Rounds Total",
+            "type": "integer"
+          },
+          "time_to_fallback_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time To Fallback S"
+          },
+          "unverified_claims_ignored": {
+            "title": "Unverified Claims Ignored",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "link_id",
+          "rounds_total",
+          "rounds_aborted",
+          "abort_reasons",
+          "qber_history",
+          "mean_qber_ok",
+          "keys_generated",
+          "keys_issued_qkd",
+          "keys_issued_pqc",
+          "keys_fetched",
+          "fallbacks",
+          "downgrades",
+          "blocked",
+          "key_bits_generated",
+          "key_rate_bps",
+          "time_to_fallback_s",
+          "eavesdropper_alerts",
+          "auth_failures",
+          "unverified_claims_ignored"
+        ],
+        "title": "LinkMetrics",
+        "type": "object"
+      },
+      "LinkStatus": {
+        "description": "Per-link view for API/UI. Counters only, no key bytes.",
+        "properties": {
+          "blocked_count": {
+            "title": "Blocked Count",
+            "type": "integer"
+          },
+          "downgrade_count": {
+            "title": "Downgrade Count",
+            "type": "integer"
+          },
+          "eavesdropper_flag": {
+            "title": "Eavesdropper Flag",
+            "type": "boolean"
+          },
+          "endpoint_a": {
+            "title": "Endpoint A",
+            "type": "string"
+          },
+          "endpoint_b": {
+            "title": "Endpoint B",
+            "type": "string"
+          },
+          "fallback_count": {
+            "title": "Fallback Count",
+            "type": "integer"
+          },
+          "keys_generated_total": {
+            "title": "Keys Generated Total",
+            "type": "integer"
+          },
+          "last_abort_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Abort Reason"
+          },
+          "last_qber": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Qber"
+          },
+          "last_round_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Round Id"
+          },
+          "link_id": {
+            "title": "Link Id",
+            "type": "string"
+          },
+          "online": {
+            "title": "Online",
+            "type": "boolean"
+          },
+          "pool": {
+            "$ref": "#/components/schemas/PoolStats"
+          },
+          "rounds_aborted": {
+            "title": "Rounds Aborted",
+            "type": "integer"
+          },
+          "rounds_total": {
+            "title": "Rounds Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "link_id",
+          "endpoint_a",
+          "endpoint_b",
+          "online",
+          "eavesdropper_flag",
+          "last_qber",
+          "last_round_id",
+          "last_abort_reason",
+          "rounds_total",
+          "rounds_aborted",
+          "keys_generated_total",
+          "fallback_count",
+          "blocked_count",
+          "downgrade_count",
+          "pool"
+        ],
+        "title": "LinkStatus",
+        "type": "object"
+      },
+      "PoolStats": {
+        "description": "Counters only; never key bytes.",
+        "properties": {
+          "added_total": {
+            "title": "Added Total",
+            "type": "integer"
+          },
+          "available": {
+            "title": "Available",
+            "type": "integer"
+          },
+          "capacity": {
+            "title": "Capacity",
+            "type": "integer"
+          },
+          "consumed": {
+            "title": "Consumed",
+            "type": "integer"
+          },
+          "endpoint_a": {
+            "title": "Endpoint A",
+            "type": "string"
+          },
+          "endpoint_b": {
+            "title": "Endpoint B",
+            "type": "string"
+          },
+          "expired": {
+            "title": "Expired",
+            "type": "integer"
+          },
+          "link_id": {
+            "title": "Link Id",
+            "type": "string"
+          },
+          "reserved": {
+            "title": "Reserved",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "link_id",
+          "endpoint_a",
+          "endpoint_b",
+          "capacity",
+          "available",
+          "reserved",
+          "consumed",
+          "expired",
+          "added_total"
+        ],
+        "title": "PoolStats",
         "type": "object"
       },
       "ProtectResponse": {
@@ -467,6 +888,84 @@
           "status"
         ],
         "title": "ProtectResponse",
+        "type": "object"
+      },
+      "QKDMetrics": {
+        "properties": {
+          "audit_events": {
+            "title": "Audit Events",
+            "type": "integer"
+          },
+          "audit_valid": {
+            "title": "Audit Valid",
+            "type": "boolean"
+          },
+          "generated_at": {
+            "title": "Generated At",
+            "type": "number"
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/LinkMetrics"
+            },
+            "title": "Links",
+            "type": "array"
+          },
+          "qkd_emulated": {
+            "default": true,
+            "title": "Qkd Emulated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "generated_at",
+          "links",
+          "audit_valid",
+          "audit_events"
+        ],
+        "title": "QKDMetrics",
+        "type": "object"
+      },
+      "QberPoint": {
+        "properties": {
+          "aborted": {
+            "title": "Aborted",
+            "type": "boolean"
+          },
+          "qber": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qber"
+          },
+          "round_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Round Id"
+          },
+          "ts": {
+            "title": "Ts",
+            "type": "number"
+          }
+        },
+        "required": [
+          "ts",
+          "round_id",
+          "qber",
+          "aborted"
+        ],
+        "title": "QberPoint",
         "type": "object"
       },
       "RecoveryExecuteRequest": {
@@ -1102,6 +1601,16 @@
             ],
             "title": "Expected"
           },
+          "observation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LabObservation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "observed": {
             "anyOf": [
               {
@@ -1311,6 +1820,109 @@
         ],
         "title": "TopologyRisksResponse",
         "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "api__contracts__KeysStatusResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/KeyProvider"
+            },
+            "title": "Providers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "providers"
+        ],
+        "title": "KeysStatusResponse",
+        "type": "object"
+      },
+      "security__qkd_api__KeysStatusResponse": {
+        "properties": {
+          "audit_head": {
+            "title": "Audit Head",
+            "type": "string"
+          },
+          "audit_valid": {
+            "title": "Audit Valid",
+            "type": "boolean"
+          },
+          "generated_at": {
+            "title": "Generated At",
+            "type": "number"
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/LinkStatus"
+            },
+            "title": "Links",
+            "type": "array"
+          },
+          "pqc_configured": {
+            "title": "Pqc Configured",
+            "type": "boolean"
+          },
+          "qkd_emulated": {
+            "default": true,
+            "title": "Qkd Emulated",
+            "type": "boolean"
+          },
+          "rekey_pending": {
+            "title": "Rekey Pending",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "generated_at",
+          "links",
+          "pqc_configured",
+          "rekey_pending",
+          "audit_valid",
+          "audit_head"
+        ],
+        "title": "KeysStatusResponse",
+        "type": "object"
       }
     }
   },
@@ -1401,6 +2013,121 @@
         ]
       }
     },
+    "/api/keys/qkd/audit": {
+      "get": {
+        "operationId": "keys_audit_api_keys_qkd_audit_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 1000,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AuditEventOut"
+                  },
+                  "title": "Response Keys Audit Api Keys Qkd Audit Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Keys Audit",
+        "tags": [
+          "qkd"
+        ]
+      }
+    },
+    "/api/keys/qkd/metrics": {
+      "get": {
+        "operationId": "keys_metrics_api_keys_qkd_metrics_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "history",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "History",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QKDMetrics"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Keys Metrics",
+        "tags": [
+          "qkd"
+        ]
+      }
+    },
+    "/api/keys/qkd/status": {
+      "get": {
+        "operationId": "keys_status_api_keys_qkd_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/security__qkd_api__KeysStatusResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Keys Status",
+        "tags": [
+          "qkd"
+        ]
+      }
+    },
     "/api/keys/status": {
       "get": {
         "operationId": "getKeyStatus",
@@ -1409,7 +2136,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/KeysStatusResponse"
+                  "$ref": "#/components/schemas/api__contracts__KeysStatusResponse"
                 }
               }
             },

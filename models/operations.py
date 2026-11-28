@@ -76,6 +76,18 @@ class TopologyRisk(ContractModel):
     message: str = Field(min_length=1)
 
 
+class LabObservation(ContractModel):
+    route_id: Identifier
+    delivery_id: Identifier
+    receiver_event_index: Annotated[int, Field(strict=True, gt=0)]
+    receiver_outcome: Identifier
+    observed_hops: list[Identifier]
+    plaintext_canary_seen: StrictBool | None
+    payload_matches: StrictBool
+    data_cipher: Identifier | None = None
+    key_source: KeySource | None = None
+
+
 class Finding(ContractModel):
     route_id: Identifier
     finding: str = Field(min_length=1)
@@ -84,6 +96,7 @@ class Finding(ContractModel):
     recommended_encryption: EncryptionType = EncryptionType.UNKNOWN
     recommended_key_source: KeySource | None = None
     status: Literal["observed", "resolved", "unknown"]
+    observation: LabObservation | None = None
 
 
 class Allocation(ContractModel):
@@ -120,6 +133,7 @@ class TestResult(RunReference):
     started_at: UtcTimestamp
     completed_at: UtcTimestamp | None = None
     evidence_ref: Identifier | None = None
+    observation: LabObservation | None = None
 
     @model_validator(mode="after")
     def check_evidence(self) -> Self:
