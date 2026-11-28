@@ -178,6 +178,40 @@ Keys are 32 bytes; raise `KeyUnavailable`, `KeyExhausted` or `KeyNotFound`,
 never return `None`; deliver each key at most once; no key bytes in messages.
 Pass the instance as `KeyManager(pqc_provider=...)`.
 
+### Real PQC (P4 integration)
+
+P4's `PQCKeyProvider` (`backend/app/security/pqc_provider.py`) is
+endpoint-local: one provider per endpoint, each with its own `SessionManager`
+and ML-DSA identity. `KeyManager` takes one provider, so `security/pqc_bridge.py`
+adds:
+
+- `InMemoryHandshakeRouter`: P5's lab `SessionTransport`; delivers handshake
+  messages in-process to the `SessionManager` registered per endpoint. No network.
+- `EndpointRoutedPQCProvider`: a `KeyProvider` that dispatches `get_key` /
+  `get_key_by_id` to the provider of `requester_id`. `is_available(link)` needs
+  both endpoints. Holds no key bytes; its repr lists endpoint ids only.
+- `build_lab_pqc(links, ttl_seconds=..., clock=...)`: builds the whole lab from
+  `{link_id: (endpoint_a, endpoint_b)}`. Each endpoint trusts only the public keys
+  of its peers on those links. Use it as a context manager or call `close()`.
+- `pqc_available()`: True if P4 imports and liboqs loads (never raises).
+
+```python
+links = {c.link_id: (c.endpoint_a, c.endpoint_b) for c in DEMO_LINKS}
+with build_lab_pqc(links) as pqc:
+    km = build_demo_manager(pqc)
+```
+
+This needs liboqs (ML-KEM-768, ML-DSA-65) and `liboqs-python`. Without
+OpenSSL:
+
+```
+cmake -DOQS_USE_OPENSSL=OFF -DBUILD_SHARED_LIBS=ON -DOQS_BUILD_ONLY_LIB=ON \
+      -DCMAKE_INSTALL_PREFIX=$HOME/_oqs ..
+```
+
+Without liboqs, `build_lab_pqc` raises `KeyUnavailable("PQC provider unavailable")`,
+the liboqs tests skip and the demo prints the PLACEHOLDER banner.
+
 **P6 (AES-256-GCM)**
 
 ```python
@@ -217,5 +251,6 @@ from repr, `model_dump` and JSON, and cannot be pickled or copied. Check
   builds links, clients and a KeyManager from that format (one `QKD-GW-*` link per
   gateway; a client uses the first gateway with a QKD link on its terminal's satellite).
 - Endpoint ids are trusted identifiers in the lab; endpoint authentication is
-  P4's responsibility. The demo script uses a clearly labelled placeholder PQC
-  provider (random bytes, not ML-KEM) until P4's provider is integrated.
+  P4's responsibility (ML-DSA-65 in the PQC handshake). The demo script uses the
+  real P4 PQC when liboqs is available, else a clearly labelled placeholder
+  (random bytes, not ML-KEM). See "Real PQC (P4 integration)".
