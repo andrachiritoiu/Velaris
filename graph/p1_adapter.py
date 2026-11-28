@@ -1,7 +1,8 @@
 """Adapter between P1's official contract (models.topology / models.operations) and P2's graph.
 
 P1 code is not importable at module import time: P1 objects are accepted as pydantic models or
-dicts. ``models.operations.TopologyRisk`` is imported lazily inside the hook only.
+dicts. P1's ``TopologyRisk`` is imported only inside the hook, so pure functions here
+stay usable without the backend stack.
 
 P1's Topology is authoritative for what exists and for statuses, capacities and policies.
 P2's ``data/topology_demo.json`` is the SIDECAR for P2-only fields (links, timing sites,
@@ -9,10 +10,9 @@ lat/lon, qkd_link_id, supported_key_sources, terminal client_id).
 """
 from __future__ import annotations
 
-import importlib
 from collections.abc import Awaitable, Callable, Iterable, Mapping
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from graph.constants import (
     Encryption, IncidentType, KeySource, NodeStatus, RouteStatus,
@@ -24,6 +24,10 @@ from graph.models import Client, ClientSecurityPolicy, Incident, Topology
 from graph.routes import capacity_summary, enumerate_routes, evaluate_routes
 from graph.views import NetworkState
 from space.pipeline import DEFAULT_GALILEO_DIR, with_real_timing
+
+if TYPE_CHECKING:  # P1 backend contracts (models/ package)
+    from models.operations import TopologyRisk
+    from models.topology import Topology as P1Topology
 
 DEFAULT_SIDECAR_PATH = Path("data/topology_demo.json")
 PQC_PROVIDER_ID = "PQC-ML-KEM-768"
@@ -319,16 +323,15 @@ def eligibility_for_p1(
 
 def graph_risks_hook(
     sidecar_path: Path = DEFAULT_SIDECAR_PATH, galileo_dir: Path | None = DEFAULT_GALILEO_DIR,
-) -> Callable[[Any], Awaitable[list[Any]]]:
+) -> Callable[[P1Topology], Awaitable[list[TopologyRisk]]]:
     """Build P1's ``Integrations.graph_risks``; the sidecar is loaded once, here."""
+    from models.operations import TopologyRisk as _TopologyRisk
+
     sidecar = load_topology(sidecar_path)
 
-    async def graph_risks(topology: Any) -> list[Any]:
-        # lazy: P1 code may not be importable yet
-        topology_risk = importlib.import_module("models.operations").TopologyRisk
-
+    async def graph_risks(topology: P1Topology) -> list[TopologyRisk]:
         return [
-            topology_risk.model_validate(r) for r in risks_for_p1(topology, sidecar, galileo_dir)
+            _TopologyRisk.model_validate(r) for r in risks_for_p1(topology, sidecar, galileo_dir)
         ]
 
     return graph_risks
