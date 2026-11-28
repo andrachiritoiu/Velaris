@@ -7,4 +7,4 @@ from graph.models import Topology
 
 
 def load_topology(path: Path) -> Topology:
-    raise NotImplementedError
+    return Topology.model_validate_json(Path(path).read_text(encoding="utf-8"))
