@@ -1,13 +1,12 @@
 # P4 Brief — OrbitalShield C3-ORBIT
 
 ## Repo / environment
-- Branch: `feature/pqc-security`; remote at `9cda84b` plus uncommitted P4-10 work.
-- PR #25 is open for P4-09.
+- Branch: `feature/pqc-security`; local merge of `origin/master` at `f79f8ce` plus uncommitted P4-10 work.
 - Windows 11 x64, Python 3.12.8 in `.venv`.
 - liboqs-python 0.16.0.2 / native liboqs 0.16.0; cryptography 50.0.2; pytest 9.2.0.
-- pydantic 2.14.4 installed locally for P5; **not in `requirements.txt`**.
+- `requirements.txt` now pins pydantic/fastapi/httpx for P5.
 - Pyright 1.1.414 in `.venv`; use a temporary root config with `extraPaths: ["backend"]`.
-- Baseline before P4-10: 124 tests; after P4-10: 132 tests.
+- Baseline before P4-10: 124; after P4-10 + merge: 134 tests.
 
 ## Implemented (verified)
 - `backend/app/security/pqc.py`: ML-KEM-768 provider.
@@ -15,32 +14,26 @@
 - `authentication.py`: ML-DSA-65 + `TrustStore`.
 - `handshake.py`: authenticated offer/response, transcript binding, HMAC confirmation.
 - `session.py`: PENDING/ACTIVE/EXPIRED/CLOSED/FAILED lifecycle, TTL, rotation.
-- `pqc_provider.py`: P5 `KeyProvider` (`KeySource.PQC`), directional/rotate/invalidate extensions, `PQCKeyEvent` evidence log (session ID, source, duration).
+- `pqc_provider.py`: P5 `KeyProvider` (`KeySource.PQC`), directional/rotate/invalidate extensions, `PQCKeyEvent` evidence log.
 - `communication_adapter.py`: endpoint-local TX/RX key access.
-- Tests: `test_pqc.py` (28), `test_key_derivation.py` (38), `test_ml_kem_smoke.py` (7), `test_handshake.py` (20), `test_session.py` (11), `test_pqc_provider.py` (13), `test_pqc_communication.py` (7), `test_pqc_fallback.py` (8).
+- Tests: `test_pqc.py` (28), `test_key_derivation.py` (38), `test_ml_kem_smoke.py` (7), `test_handshake.py` (20), `test_session.py` (11), `test_pqc_provider.py` (13), `test_pqc_communication.py` (7), `test_pqc_fallback.py` (9).
 - `docs/PQC.md` documents P4-01 through P4-10.
 
-## P4-10 fallback facts
-- P5 real `KeyManager`/policies/emulated QKD drive fallback; P4 never selects sources.
-- QKD unavailable/exhaustion → PQC fallback; `QKD_ONLY` blocks; failed PQC auth blocks.
-- Coordinated retirement done by test/orchestrator across both endpoint providers; no remote-close message.
-- Measured local recovery: median 1.73 ms, max 2.89 ms (5 runs, in-process lab).
-
-## P6 status
-- **P6 is absent**; AES-GCM/nonce/AAD/anti-replay use a test-only `StubAESGCMChannel`. Stub-based, not real integration.
-
-## P5 integration gap
-- P5's `tests/security/test_qkd_p4_integration.py` expects `app.security.pqc_key_provider.PQCKeyProvider(links=...)`; P4 exposes `app.security.pqc_provider.PQCKeyProvider`, so 2 tests skip.
-- `pydantic` missing from `requirements.txt`.
+## Cross-team integration (now present)
+- P5 `security/pqc_bridge.py` routes one KeyManager to endpoint-local P4 providers; bridge/integration/demo tests: 18 passing.
+- P6 real modules: `security/encryption.py` (AES-GCM, replay window) and `backend/app/security/p6_transport.py`; `backend/tests/test_p4_p6_lab.py` passes.
+- P4-10 post-fallback traffic uses real P6 `Traffic`; P4-09 stub remains only in its isolated tests.
+- Measured fallback + P6 frame recovery: median 2.13 ms, max 3.86 ms (5 in-process runs).
 
 ## Not implemented
 - P4-11 is not started.
-- No real P6/AES-GCM/transport, network transport, persistence, QKD policy, or remote session-close.
+- No production network transport, persistence, or remote session-close notification.
 
 ## Conventions
 - Exceptions derive from `PQCError` or P5 `KeyManagementError` at the boundary.
 - Secrets wrapped/redacted; never printed, persisted, or in metadata.
 - Raw keys stay endpoint-local; canonical JSON; fail closed; no custom primitives.
+- Synthetic identities/data only; QKD emulated by P5.
 
 ## Current task rule
 - P4-10 allowed files: `pqc_provider.py`, `session.py`, `communication_adapter.py`, `test_pqc_fallback.py`, `docs/PQC.md`.

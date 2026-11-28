@@ -12,10 +12,9 @@ from __future__ import annotations
 import hmac
 import json
 import logging
-import secrets
 
 import pytest
-from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.exceptions import InvalidTag
 
 from app.security.authentication import MLDSASigningKey, TrustStore
 from app.security.communication_adapter import CommunicationKeyAdapter
@@ -38,6 +37,7 @@ from security.key_provider import (
     KeyUnavailable,
     PolicyViolation,
 )
+from security.encryption import ReplayRejected, Traffic, frame_header
 from security.policies import SecurityPolicy
 from security.qkd_emulator import QKDLinkConfig
 
@@ -83,37 +83,38 @@ class FailingRouter:
         raise AssertionError("confirmation must not be delivered")
 
 
-class StubReplayError(Exception):
-    """Test stub: replayed or out-of-order sequence number."""
+ROUTE_ID = "route-1"
+PROBE_ID = "probe-1"
 
 
-class StubAESGCMChannel:
-    """TEST-ONLY contract-compatible P6 stub; not production P6 code."""
+def _p6_traffic(alice_view, bob_view):
+    """Build P6 traffic in both directions from matching adapter keys."""
+    forward = Traffic.from_traffic_keys(
+        alice_view.tx_key(), bob_view.rx_key()
+    )
+    reverse = Traffic.from_traffic_keys(
+        bob_view.tx_key(), alice_view.rx_key()
+    )
+    return forward, reverse
 
-    def __init__(self, keys) -> None:
-        self._tx_key = keys.tx_key()
-        self._rx_key = keys.rx_key()
-        self._session_id = keys.session_id
-        self._next_rx = 1
 
-    def _aad(self, sequence: int) -> bytes:
-        return f"{self._session_id}:{sequence}".encode("ascii")
+def _p6_seal(traffic: Traffic, payload: bytes, session_id: str):
+    sequence, body = traffic.sender.seal(
+        payload,
+        route_id=ROUTE_ID,
+        probe_id=PROBE_ID,
+        session_id=session_id,
+    )
+    return sequence, body, frame_header(
+        ROUTE_ID, PROBE_ID, session_id, sequence
+    )
 
-    def encrypt(self, plaintext: bytes, sequence: int) -> bytes:
-        nonce = secrets.token_bytes(12)
-        return nonce + AESGCM(self._tx_key).encrypt(
-            nonce, plaintext, self._aad(sequence)
-        )
 
-    def decrypt(self, packet: bytes, sequence: int) -> bytes:
-        if sequence != self._next_rx:
-            raise StubReplayError("replayed or out-of-order packet")
-        nonce, ciphertext = packet[:12], packet[12:]
-        plaintext = AESGCM(self._rx_key).decrypt(
-            nonce, ciphertext, self._aad(sequence)
-        )
-        self._next_rx += 1
-        return plaintext
+def _p6_round_trip(
+    traffic: Traffic, payload: bytes, session_id: str
+) -> bytes:
+    sequence, body, aad = _p6_seal(traffic, payload, session_id)
+    return traffic.receiver.accept(sequence, body, aad)
 
 
 @pytest.fixture()
@@ -305,12 +306,37 @@ def test_fresh_directional_keys_and_encrypted_communication(cluster) -> None:
         alice_view.tx_key(), alice_view.rx_key()
     )
 
-    alice_channel = StubAESGCMChannel(alice_view)
-    bob_channel = StubAESGCMChannel(bob_view)
-    packet = alice_channel.encrypt(b"fallback uplink", 1)
-    assert bob_channel.decrypt(packet, 1) == b"fallback uplink"
-    reply = bob_channel.encrypt(b"fallback downlink", 1)
-    assert alice_channel.decrypt(reply, 1) == b"fallback downlink"
+    forward, reverse = _p6_traffic(alice_view, bob_view)
+    assert _p6_round_trip(
+        forward, b"fallback uplink", key.key_id
+    ) == b"fallback uplink"
+    assert _p6_round_trip(
+        reverse, b"fallback downlink", key.key_id
+    ) == b"fallback downlink"
+
+
+def test_p6_replay_and_tamper_rejected_after_fallback(cluster) -> None:
+    """P6's real AES-GCM/replay window protects post-fallback traffic."""
+    alice_km, _, _, _, _, _, alice_adapter, bob_adapter, _ = cluster
+    key, _ = _fallback_key(alice_km)
+    alice_view = alice_adapter.for_session(key.key_id)
+    bob_view = bob_adapter.for_session(key.key_id)
+    forward, _ = _p6_traffic(alice_view, bob_view)
+
+    sequence, body, aad = _p6_seal(forward, b"once", key.key_id)
+    assert forward.receiver.accept(sequence, body, aad) == b"once"
+    with pytest.raises(ReplayRejected):
+        forward.receiver.accept(sequence, body, aad)
+
+    next_sequence, next_body, next_aad = _p6_seal(
+        forward, b"tamper", key.key_id
+    )
+    tampered = bytearray(next_body)
+    tampered[-1] ^= 0x01
+    with pytest.raises(InvalidTag):
+        forward.receiver.accept(
+            next_sequence, bytes(tampered), next_aad
+        )
 
 
 def test_previous_session_cannot_be_reused_after_replacement(cluster) -> None:
@@ -354,10 +380,13 @@ def test_previous_session_cannot_be_reused_after_replacement(cluster) -> None:
     new_bob_view = bob_adapter.for_session(new_key.key_id)
     assert hmac.compare_digest(new_key.key, new_peer.key)
 
-    alice_channel = StubAESGCMChannel(new_alice_view)
-    bob_channel = StubAESGCMChannel(new_bob_view)
-    packet = alice_channel.encrypt(b"new session", 1)
-    assert bob_channel.decrypt(packet, 1) == b"new session"
+    forward, reverse = _p6_traffic(new_alice_view, new_bob_view)
+    assert _p6_round_trip(
+        forward, b"new session", new_key.key_id
+    ) == b"new session"
+    assert _p6_round_trip(
+        reverse, b"new reply", new_key.key_id
+    ) == b"new reply"
 
 
 def test_repeated_fallback_preserves_consistency(cluster) -> None:
@@ -389,11 +418,12 @@ def test_repeated_fallback_preserves_consistency(cluster) -> None:
 
         alice_view = alice_adapter.for_session(key.key_id)
         bob_view = bob_adapter.for_session(key.key_id)
-        alice_channel = StubAESGCMChannel(alice_view)
-        bob_channel = StubAESGCMChannel(bob_view)
+        forward, reverse = _p6_traffic(alice_view, bob_view)
         payload = f"iteration-{iteration}".encode()
-        packet = alice_channel.encrypt(payload, 1)
-        assert bob_channel.decrypt(packet, 1) == payload
+        assert _p6_round_trip(forward, payload, key.key_id) == payload
+        assert _p6_round_trip(
+            reverse, b"ack", key.key_id
+        ) == b"ack"
 
         if previous_id is not None:
             alice_provider.invalidate_session(LINK_ID, previous_id, "alice")
