@@ -149,6 +149,21 @@ class SignedOffer:
     payload: bytes
     signature: bytes
 
+    @property
+    def session_id(self) -> str:
+        """Session identifier carried by the signed offer payload."""
+        return _require_string(_parse_payload(self.payload), "session_id")
+
+    @property
+    def initiator_id(self) -> str:
+        """Initiator identity carried by the signed offer payload."""
+        return _require_string(_parse_payload(self.payload), "initiator_id")
+
+    @property
+    def responder_id(self) -> str:
+        """Responder identity carried by the signed offer payload."""
+        return _require_string(_parse_payload(self.payload), "responder_id")
+
     def __repr__(self) -> str:
         return (
             "SignedOffer("
@@ -891,6 +906,27 @@ class HandshakeEndpoint:
             keys=state.keys,
             is_initiator=False,
         )
+
+    def cancel_pending(self, session_id: str) -> bool:
+        """Discard pending handshake state for one session, if present.
+
+        Releases the pending ML-KEM receiver when an offer was created but
+        never finalized. Returns True when matching state was discarded.
+        """
+        if (
+            self._pending_offer is not None
+            and self._pending_offer.session_id == session_id
+        ):
+            self._pending_offer.receiver.close()
+            self._pending_offer = None
+            return True
+        if (
+            self._pending_responder is not None
+            and self._pending_responder.session_id == session_id
+        ):
+            self._pending_responder = None
+            return True
+        return False
 
     def close(self) -> None:
         """Release pending receiver resources; signing key is caller-owned."""

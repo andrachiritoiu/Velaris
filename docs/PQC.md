@@ -1,10 +1,9 @@
 # P4 — Post-Quantum Cryptography (PQC)
 
-> **Status:** P4-01 through P4-04 are complete, and P4-06 (authenticated
-> key establishment) is complete on Windows. P4-05 was not implemented
-> separately; its ML-DSA-65 prerequisite is included in
-> `authentication.py`. Session management and AES-GCM payload encryption
-> are **not implemented yet**.
+> **Status:** P4-01 through P4-04 and P4-06 through P4-08 are complete on
+> Windows. P4-05 was folded into P4-06 (`authentication.py`). P4-08
+> implements P5's real `KeyProvider` contract. AES-GCM payload encryption
+> and network transport remain out of scope for P4.
 
 ## 1. Purpose of the P4 module
 
@@ -29,7 +28,7 @@ provide physical quantum key distribution.
 
 ## 2. Current repository structure
 
-After P4-06:
+After P4-08:
 
 ```text
 fmi-space-project/
@@ -44,13 +43,17 @@ fmi-space-project/
 │   │       ├── pqc.py                # reusable ML-KEM-768 provider
 │   │       ├── key_derivation.py     # HKDF-SHA256 session keys
 │   │       ├── authentication.py     # ML-DSA-65 + trust store
-│   │       └── handshake.py          # authenticated key establishment
+│   │       ├── handshake.py          # authenticated key establishment
+│   │       ├── session.py            # session lifecycle manager
+│   │       └── pqc_provider.py       # P5 KeyProvider integration
 │   └── tests/
 │       ├── conftest.py               # backend import path for pytest
 │       ├── test_ml_kem_smoke.py      # P4-02 library-level tests
 │       ├── test_pqc.py               # P4-03 provider tests
 │       ├── test_key_derivation.py    # P4-04 HKDF tests
-│       └── test_handshake.py         # P4-06 handshake tests
+│       ├── test_handshake.py         # P4-06 handshake tests
+│       ├── test_session.py           # P4-07 session tests
+│       └── test_pqc_provider.py      # P4-08 P5 integration tests
 ├── docs/
 │   └── PQC.md                        # this document
 └── scripts/
@@ -61,7 +64,6 @@ fmi-space-project/
 Planned for later P4 tasks (not created yet):
 
 ```text
-backend/app/security/session.py          # later task
 benchmarks/pqc_benchmark.py              # later task
 ```
 
@@ -282,10 +284,9 @@ controls to make an installation succeed.
   NIST-standardized ML-KEM and ML-DSA mechanisms.
 - `cryptography` 50.0.2 does not expose ML-KEM/ML-DSA in this build; PQC
   operations therefore depend on liboqs.
-- ML-DSA-65 signing/verification and an authenticated handshake now exist
-  (P4-06, with the ML-DSA prerequisite in `authentication.py`). Session
-  management, AES-GCM payload encryption, and QKD integration are still
-  pending.
+- ML-DSA-65 signing/verification, an authenticated handshake, and the
+  P4-07 session manager now exist. AES-GCM payload encryption, QKD
+  integration, and network transport are still pending.
 - QKD is emulated by P5. No physical quantum key distribution is present.
 - The project is a hackathon proof of concept, not a production-certified
   cryptographic system.
@@ -1053,13 +1054,236 @@ retry with stale state and no plaintext/classical fallback.
   guaranteed zeroized.
 - Key confirmation proves possession of derived keys; it is not a
   substitute for formal protocol analysis.
-- No session manager, AES-GCM payload encryption, nonce management,
-  anti-replay window, QKD integration, DoS resistance, or clock handling.
+- Session management is provided by P4-07; AES-GCM payload encryption,
+  nonce management, anti-replay window, QKD integration, DoS resistance,
+  and wall-clock handling remain out of scope.
 - QKD remains emulated by P5; no physical QKD is present.
 
-## 19. Next task: P4-07 — Session Management
+## 19. P4-07 — PQC Session Manager
 
-P4-07 will own session identifiers, state transitions, rekey/expiry, and
-lifecycle above `AuthenticatedSession`. It must not add AES-GCM payload
-encryption (P6) or QKD policy (P5). ML-DSA, HKDF, and the authenticated
-handshake are implemented and ready to be consumed.
+**Status: complete (2026-11-28).** Module at
+`backend/app/security/session.py`.
+
+### 19.1 Purpose
+
+Provides reusable lifecycle management above the P4-06 authenticated
+handshake: unique session identifiers, activation only after mutual
+authentication and key confirmation, TTL expiry, directional key access,
+rotation, and invalidation. It does not implement transport, QKD policy,
+or AES-GCM.
+
+### 19.2 State model
+
+```text
+PENDING -> ACTIVE -> EXPIRED
+   |         |  \----> CLOSED
+   |         \-------> CLOSED
+   \------------------> FAILED / EXPIRED / CLOSED
+```
+
+| State | Meaning |
+| --- | --- |
+| `PENDING` | Handshake started; no keys are released |
+| `ACTIVE` | Mutual authentication and confirmation verified |
+| `EXPIRED` | TTL elapsed; keys dropped |
+| `CLOSED` | Locally closed or rotated out; keys dropped |
+| `FAILED` | Handshake/confirmation failed; keys dropped |
+
+### 19.3 Public interface
+
+| Operation | Input | Output |
+| --- | --- | --- |
+| `SessionManager(endpoint, transport, ttl_seconds=300, clock=time.monotonic)` | Handshake endpoint, transport, TTL, injectable clock | Manager |
+| `establish(peer_id)` | Trusted peer ID | `SessionMetadata` (ACTIVE) |
+| `accept_offer(offer)` | Incoming `SignedOffer` | `SignedResponse` |
+| `receive_confirmation(confirmation)` | Initiator confirmation | `SessionMetadata` (ACTIVE) |
+| `get_session(session_id)` | Session ID | `SessionMetadata` |
+| `list_sessions()` | — | Tuple of `SessionMetadata` |
+| `get_key(session_id, direction)` | Session ID, global direction | 32-byte key (ACTIVE only) |
+| `rotate(session_id)` | ACTIVE session ID | New `SessionMetadata` |
+| `close(session_id)` | Session ID | `None` (idempotent) |
+| `expire_sessions()` | — | Number of sessions expired |
+
+`SessionMetadata` exposes only session ID, peer ID, state, monotonic
+timestamps, and local role; it never contains keys or secrets.
+
+### 19.4 Transport abstraction
+
+`SessionTransport` is a two-method protocol:
+
+- `request_handshake(peer_id, offer) -> SignedResponse`
+- `deliver_confirmation(peer_id, confirmation) -> None`
+
+P4-07 provides no network transport. Tests use an in-memory router to
+connect two managers; a future transport can implement the protocol
+without changing session logic.
+
+### 19.5 TTL and clock
+
+TTL is configurable and must be a positive finite number; the default is
+300 seconds. Expiry uses an injectable clock (`time.monotonic` by
+default), so metadata timestamps are monotonic values, not wall-clock
+times. `get_session`, `get_key`, `list_sessions`, `rotate`, and
+`expire_sessions` lazily refresh TTL state. `expire_sessions()` returns
+the number of PENDING/ACTIVE sessions transitioned to EXPIRED.
+
+### 19.6 Rotation
+
+`rotate()` first establishes a fresh authenticated session with the same
+peer, then closes the old session and drops its keys. If the new
+handshake fails, the old ACTIVE session remains usable. Rotation never
+rewraps or copies old key material.
+
+### 19.7 Concurrency and cleanup
+
+Session records are guarded by an RLock. Handshake operations are
+serialized by a separate non-blocking lock: concurrent handshake attempts
+raise `SessionBusyError` instead of corrupting endpoint state. Closing or
+expiring a PENDING session cancels its handshake state and releases the
+pending ML-KEM receiver when the handshake lock is available. Terminal
+states drop key references; Python cannot guarantee secure zeroization.
+
+### 19.8 Security rules
+
+- Keys are released only for ACTIVE sessions and only via `get_key()`.
+- Expired, closed, failed, pending, unknown, and invalid-direction
+  requests are rejected with explicit exceptions.
+- Metadata/repr/logs never include key bytes; tests assert this.
+- No secrets are persisted; all session state is in memory.
+- No QKD policy, AES-GCM, or transport logic is included.
+
+### 19.9 Tests and validation
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest backend\tests\test_session.py -v
+.\.venv\Scripts\python.exe -m pytest backend\tests -q
+```
+
+- `test_session.py`: **11 passed**, 0 failed/skipped/warnings.
+- Full P4 regression: **104 passed**.
+- Pyright 1.1.414 on `session.py`, `handshake.py`, and the test module:
+  **0 errors, 0 warnings**.
+- `scripts/check_pqc_environment.py`: READY, exit 0.
+
+### 19.10 Limitations
+
+- No network transport, remote-close notification, or session resumption.
+- `close()`/rotation retire local state only; the peer is not notified.
+- Rotation does not implement rekey-in-place; it performs a new handshake.
+- Monotonic timestamps are not portable across process restarts, and no
+  persistence is provided.
+- Handshake concurrency is serialized; simultaneous attempts may raise
+  `SessionBusyError`.
+- Python cannot guarantee zeroization of secret bytes.
+- No AES-GCM payload encryption, nonce management, QKD policy, or DoS
+  resistance.
+
+## 20. P4-08 — P5 Key Provider Integration
+
+**Status: complete (2026-11-28).** Module at
+`backend/app/security/pqc_provider.py`, implementing the real contract in
+`security/key_provider.py`.
+
+### 20.1 Purpose
+
+Expose authenticated PQC sessions through P5's common key-provider
+contract so the Key Management Service can use PQC as one key source
+alongside emulated QKD, without P5 or P6 depending on P4 internals.
+
+### 20.2 P5 contract implemented
+
+| Contract element | Implementation |
+| --- | --- |
+| `source` | Always `KeySource.PQC` |
+| `is_available(link_id)` | Advisory; true for a configured link containing this endpoint |
+| `get_key(link_id, requester_id)` | Runs a fresh authenticated handshake and returns the initiator-to-responder key as `KeyMaterial` |
+| `get_key_by_id(link_id, key_id, requester_id, handshake)` | Designated peer retrieves the same key once |
+
+`KeyMaterial` retains P5's one-time, non-copyable, non-picklable
+semantics; its key is excluded from dumps and repr. `KeyMetadata` exposes
+only key ID, source, link, size, timestamps, and public handshake data.
+
+### 20.3 P4 extensions
+
+P5's `KeyMaterial` is single-key, so directional access needs explicit
+extensions that are **not** part of the P5 protocol:
+
+| Extension | Purpose |
+| --- | --- |
+| `get_directional_key(link_id, key_id, requester_id, direction)` | Retrieve either directional key once per requester/direction |
+| `get_session_metadata(...)` | Safe `SessionMetadata` for a participant |
+| `rotate_session(...)` | Fresh authenticated handshake; retire the old local session |
+| `invalidate_session(...)` | Close the local session (idempotent) |
+| `provider_metadata()` | Source, endpoint, TTL, link list (no secrets) |
+
+`get_key` and `get_key_by_id` both expose the initiator-to-responder key;
+the reverse direction is available through `get_directional_key`. The
+single-key P5 contract cannot represent both directions.
+
+### 20.4 Compatibility and one-time delivery
+
+`isinstance(provider, KeyProvider)` is true. Delivery is tracked per
+`(link_id, key_id, requester_id, direction)`; repeated peer retrieval or
+repeated extension access raises `KeyNotFound`. Raw keys are never cached
+in the provider; each `KeyMaterial` is built from an ACTIVE session at
+call time.
+
+### 20.5 Error mapping
+
+| Situation | P5 error |
+| --- | --- |
+| Unknown/non-participating link | `KeyUnavailable` |
+| Wrong requester, unknown/expired/closed/failed session, duplicate delivery | `KeyNotFound` |
+| Handshake/session-manager failure | `KeyUnavailable` |
+| Invalid direction (extension) | `ValueError` |
+
+No error message contains key bytes. No fallback or downgrade is
+implemented; the provider is PQC-only.
+
+### 20.6 Endpoint locality
+
+One provider instance serves one endpoint; `requester_id` must equal the
+provider's `endpoint_id`. P5 should instantiate one provider per endpoint,
+each with its own `SessionManager` and handshake transport. The in-process
+lab transport connects two endpoints; the public `handshake` field is
+`None` because the exchange is already complete.
+
+### 20.7 Dependency note
+
+P5's contract imports `pydantic`. Pydantic 2.14.4 was installed locally to
+run the integration and P5 contract tests, but it is **not currently
+listed in `requirements.txt`** (a shared P4/P5 manifest). P1/P5 should add
+and pin the P5 runtime dependencies; P4 did not modify the shared manifest.
+
+### 20.8 Actual results (2026-11-28)
+
+- `backend/tests/test_pqc_provider.py`: **13 passed**.
+- P5 `tests/security/test_qkd_contracts.py` + `test_qkd_key_manager.py`:
+  **48 passed**.
+- Full P4 regression: **117 passed**.
+- Pyright 1.1.414 on `pqc_provider.py` and its tests: **0 errors, 0
+  warnings**.
+- `scripts/check_pqc_environment.py`: READY, exit 0.
+- The P5 `KeyManager` test uses the real `KeyManager` with our provider:
+  policy fallback to PQC issues a key, and `peer_key` retrieves the same
+  key through `get_key_by_id`.
+
+### 20.9 Limitations
+
+- P5's single-key contract cannot express both directions; P4 extensions
+  fill the gap and P6 must use them.
+- Rotation/invalidation retire local sessions only; the peer is not
+  notified (no session-close transport exists).
+- The provider is endpoint-local; a single provider cannot serve both
+  endpoints of a link.
+- `handshake` is `None` because the lab exchange is in-process; a future
+  network transport must carry the public handshake data.
+- Pydantic is required at import time but missing from the shared
+  manifest.
+- No QKD policy, fallback selection, AES-GCM, nonce/AAD, or transport.
+
+## 21. Next task: P4-09
+
+P4-09 is not started. PQC key provision is integrated with P5's real
+contract and KeyManager; P6 can consume the directional extension, and
+P5 retains source selection/fallback policy.

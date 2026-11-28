@@ -103,8 +103,8 @@ pure function. Availability is measured by the manager.
 | `QKD_PREFERRED` | QKD, PQC   | QKD                 | PQC (fallback)             | BLOCKED   |
 | `PQC_ALLOWED`   | PQC, QKD   | PQC (saves QKD keys)| QKD (fallback)             | BLOCKED   |
 
-The five demo clients (`DEMO_CLIENTS`): military QKD_ONLY, government and
-emergency QKD_PREFERRED, critical infrastructure and commercial PQC_ALLOWED.
+The five demo clients (`DEMO_CLIENTS`): CL-MIL QKD_ONLY, CL-GOV and
+CL-EMS QKD_PREFERRED, CL-CI (critical infrastructure) and CL-COM (commercial) PQC_ALLOWED.
 
 ## Anti-downgrade rules
 
@@ -154,9 +154,9 @@ Lab fault injection (`set_link_offline`, `inject_eavesdropper`, `drain_reserve`,
 
 ```python
 from security.qkd_eligibility import route_eligibility, key_budgets
-e = route_eligibility(km, "QKD-OGS1-GW1", ["QKD", "PQC"], route_id="r1")  # or a SecurityPolicy
+e = route_eligibility(km, "QKD-GW-FRA", ["QKD", "PQC"], route_id="r1")  # or a SecurityPolicy
 if e.eligible: ...                       # e.key_source, e.is_fallback, e.reason
-budget = key_budgets(km)["QKD-OGS1-GW1"]  # .available, .keys_per_round: cap sessions per link
+budget = key_budgets(km)["QKD-GW-FRA"]  # .available, .keys_per_round: cap sessions per link
 ```
 
 `eligible` only says keys exist now; several routes can share one link, so cap
@@ -181,9 +181,9 @@ Pass the instance as `KeyManager(pqc_provider=...)`.
 **P6 (AES-256-GCM)**
 
 ```python
-sid = km.open_session("QKD-OGS1-GW1", "OGS-1", SecurityPolicy.QKD_PREFERRED)
-key, decision = km.request_key(sid, "OGS-1")        # initiator
-peer = km.peer_key("QKD-OGS1-GW1", key.key_id, "GW-1", key.source, key.handshake)
+sid = km.open_session("QKD-GW-FRA", "GW-FRA", SecurityPolicy.QKD_PREFERRED)
+key, decision = km.request_key(sid, "GW-FRA")        # initiator
+peer = km.peer_key("QKD-GW-FRA", key.key_id, "QKD-SAT-LEO1", key.source, key.handshake)
 aes = AESGCM(key.key)                               # 32 bytes; peer.key is identical
 ```
 
@@ -211,8 +211,11 @@ from repr, `model_dump` and JSON, and cannot be pickled or copied. Check
   not a proven universal hash.
 - Channel hardware values (apertures, losses, detector efficiency, dark counts)
   are assumptions, not EAGLE-1 specifications.
-- Link ids and endpoint names (`QKD-OGS1-GW1`, `OGS-1`, `GW-1`, ...) are
-  placeholders until P2 publishes the real topology.
+- Link ids and endpoint names (`QKD-GW-FRA`, `GW-FRA`, `QKD-SAT-LEO1`, ...) are
+  aligned with P2's `topology_demo.json` (v1). `QKD-SAT-LEO1` is the emulated
+  EAGLE-1-like QKD satellite, modelled as a trusted node. `security/qkd_topology.py`
+  builds links, clients and a KeyManager from that format (one `QKD-GW-*` link per
+  gateway; a client uses the first gateway with a QKD link on its terminal's satellite).
 - Endpoint ids are trusted identifiers in the lab; endpoint authentication is
   P4's responsibility. The demo script uses a clearly labelled placeholder PQC
   provider (random bytes, not ML-KEM) until P4's provider is integrated.

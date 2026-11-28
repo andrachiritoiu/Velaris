@@ -124,7 +124,7 @@ class Out:
 
 
 def _cfg(link_id: str, seed: int, **kw: Any) -> QKDLinkConfig:
-    return QKDLinkConfig(link_id=link_id, endpoint_a="OGS-DEMO", endpoint_b="GW-DEMO",
+    return QKDLinkConfig(link_id=link_id, endpoint_a="GW-FRA", endpoint_b="QKD-SAT-LEO1",
                          seed=seed, **kw)
 
 
