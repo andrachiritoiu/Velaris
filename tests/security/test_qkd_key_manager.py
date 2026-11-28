@@ -319,3 +319,9 @@ def test_key_expiry_uses_clock() -> None:
     km.tick()
     clk.t += 4000
     assert not km.qkd_available("L1")
+
+
+def test_public_clock_and_pqc_configured():
+    clock = lambda: 123.0  # noqa: E731
+    assert KeyManager(clock=clock).clock() == 123.0
+    assert KeyManager().pqc_configured is False
