@@ -38,10 +38,11 @@
 :root {
   color-scheme: dark;
   font-family: 'Made Tommy', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  background: #05060e;
+  background: #16115e;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
 }
 
 * {
@@ -52,12 +53,12 @@ html,
 body {
   min-width: 320px;
   margin: 0;
-  background: #05060e;
+  background: #16115e;
 }
 
 body {
   min-height: 100vh;
-  color: #e8ecfb;
+  color: #fff4e6;
   overflow-x: hidden;
 }
 
@@ -72,209 +73,122 @@ button:disabled {
 }
 
 :focus-visible {
-  outline: 1px solid rgba(79, 227, 199, 0.7);
+  outline: 2px solid #ffc85c;
   outline-offset: 3px;
 }
 
 ::selection {
-  background: rgba(157, 123, 255, 0.35);
+  background: rgba(255, 200, 92, 0.32);
+  color: #fff4e6;
 }
 
-/* Thin dark scrollbars so panels don't sprout chunky default bars. */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #2a3156 transparent;
+  scrollbar-color: #3730aa transparent;
 }
 *::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
 *::-webkit-scrollbar-thumb {
-  background: #2a3156;
+  background: #3730aa;
   border-radius: 999px;
 }
 
 @layer components {
-  /* Fixed atmospheric background behind the whole console. */
+  /* The console sits on plain night: no grid, no glow field. */
   .app-bg {
     position: fixed;
     inset: 0;
     z-index: -1;
-    background:
-      radial-gradient(1200px 700px at 18% -8%, rgba(99, 86, 190, 0.3), transparent 60%),
-      radial-gradient(1000px 680px at 88% 8%, rgba(54, 96, 180, 0.22), transparent 58%),
-      radial-gradient(900px 700px at 70% 112%, rgba(176, 104, 64, 0.16), transparent 60%),
-      #05060e;
+    background: #16115e;
   }
 
-  .app-bg::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background-image:
-      linear-gradient(rgba(140, 160, 220, 0.045) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(140, 160, 220, 0.045) 1px, transparent 1px);
-    background-size: 46px 46px;
-    mask-image: radial-gradient(1200px 820px at 50% 30%, #000 20%, transparent 85%);
-    opacity: 0.6;
-  }
-
-  /* Mono micro-label with a leading tick marker. */
   .kicker {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    color: #8a96b8;
-    font-family: 'Made Tommy', ui-sans-serif, sans-serif;
-    font-size: 10px;
-    font-weight: 500;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
+    display: none;
   }
 
-  .kicker::before {
-    content: '';
-    width: 14px;
-    height: 1px;
-    background: linear-gradient(90deg, #4fe3c7, transparent);
-  }
-
-  /* Console switch buttons with a cut-corner bevel. */
+  /* Buttons: one shape across the console. Ember is the action; everything else is quiet. */
   .btn {
     position: relative;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 8px;
     min-height: 38px;
     padding: 0 16px;
-    color: #aeb8d6;
-    background: rgba(17, 21, 43, 0.72);
-    border: 1px solid #262c4c;
-    clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 9px 100%, 0 calc(100% - 9px));
+    color: #fff4e6;
+    background: transparent;
+    border: 1px solid #3730aa;
+    border-radius: 10px;
     font-family: 'Made Tommy', ui-sans-serif, sans-serif;
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 500;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    letter-spacing: 0;
     cursor: pointer;
-    transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease, transform 160ms ease;
+    transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease;
   }
-
   .btn:hover:not(:disabled) {
-    color: #e8ecfb;
-    border-color: #3a4166;
-    background: rgba(28, 34, 62, 0.85);
-    transform: translateY(-1px);
+    border-color: #6a62e0;
+    background: rgba(55, 48, 170, 0.35);
+  }
+  .btn:active:not(:disabled) {
+    background: rgba(55, 48, 170, 0.55);
   }
 
-  .btn--teal {
-    color: #8ff3e0;
-    border-color: rgba(79, 227, 199, 0.5);
-    background: rgba(79, 227, 199, 0.1);
+  .btn--teal,
+  .btn--primary {
+    color: #16115e;
+    font-weight: 700;
+    background: #ff653f;
+    border-color: #ff653f;
   }
-  .btn--teal:hover:not(:disabled) {
-    color: #c7fff2;
-    border-color: rgba(79, 227, 199, 0.85);
-    background: rgba(79, 227, 199, 0.18);
-    box-shadow: 0 0 26px -8px rgba(79, 227, 199, 0.65);
+  .btn--teal:disabled,
+  .btn--primary:disabled {
+    opacity: 1;
+    color: #ffd2c4;
+    background: rgba(255, 101, 63, 0.22);
+    border-color: rgba(255, 101, 63, 0.5);
+  }
+  .btn--teal:hover:not(:disabled),
+  .btn--primary:hover:not(:disabled) {
+    background: #ff7a58;
+    border-color: #ff7a58;
   }
 
   .btn--violet {
-    color: #c3b2ff;
-    border-color: rgba(157, 123, 255, 0.4);
-  }
-  .btn--violet:hover:not(:disabled) {
-    color: #e0d6ff;
-    border-color: rgba(157, 123, 255, 0.8);
-    box-shadow: 0 0 24px -8px rgba(157, 123, 255, 0.6);
+    color: #c9c3ff;
   }
 
   .btn--coral,
   .btn--active {
-    color: #ffb0a6;
-    border-color: rgba(255, 122, 107, 0.55);
-    background: rgba(255, 122, 107, 0.1);
-  }
-  .btn--coral:hover:not(:disabled),
-  .btn--active:hover:not(:disabled) {
-    color: #ffd0c8;
-    border-color: rgba(255, 122, 107, 0.85);
-    box-shadow: 0 0 24px -8px rgba(255, 122, 107, 0.6);
+    color: #fff4e6;
+    background: rgba(55, 48, 170, 0.55);
+    border-color: #6a62e0;
   }
 
-  /* Instrument panels. */
+  /* Panels: a second neutral layer, separated by a rule, never lifted. */
   .panel {
     position: relative;
-    background:
-      linear-gradient(180deg, rgba(27, 33, 62, 0.4), rgba(11, 14, 30, 0.9));
-    border: 1px solid #1d2340;
-    box-shadow: 0 30px 80px -34px rgba(0, 0, 0, 0.85);
+    background: #1c1668;
+    border: 1px solid #2d2788;
+    border-radius: 16px;
   }
-
   .panel--notch {
-    clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%);
+    border-radius: 16px;
   }
 
-  .panel::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(180deg, rgba(160, 180, 255, 0.08), transparent 18%);
-    pointer-events: none;
-  }
-
-  /* The 3D viewport frame + registration brackets. */
   .stage {
     position: relative;
     isolation: isolate;
-    background: #05060e;
-    border: 1px solid #1a2140;
+    background: #16115e;
+    border: 1px solid #2d2788;
+    border-radius: 16px;
     overflow: hidden;
   }
-
-  .stage .corner {
-    position: absolute;
-    width: 20px;
-    height: 20px;
-    border: 1.5px solid rgba(110, 168, 255, 0.4);
-    z-index: 3;
-    pointer-events: none;
-  }
-  .stage .corner--tl {
-    top: 12px;
-    left: 12px;
-    border-right: none;
-    border-bottom: none;
-  }
-  .stage .corner--tr {
-    top: 12px;
-    right: 12px;
-    border-left: none;
-    border-bottom: none;
-  }
-  .stage .corner--bl {
-    bottom: 12px;
-    left: 12px;
-    border-right: none;
-    border-top: none;
-  }
-  .stage .corner--br {
-    bottom: 12px;
-    right: 12px;
-    border-left: none;
-    border-top: none;
-  }
-
-  /* Faint drifting scan line for the viewport. */
+  .stage .corner,
   .stage .scanline {
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    pointer-events: none;
-    background: linear-gradient(rgba(130, 200, 255, 0.05) 1px, transparent 1px);
-    background-size: 100% 4px;
-    opacity: 0.4;
-    mix-blend-mode: screen;
+    display: none;
   }
 
   .space-canvas {
@@ -292,38 +206,34 @@ button:disabled {
   }
 
   .hud-chip {
-    font-family: 'Made Tommy', ui-sans-serif, sans-serif;
-    font-size: 10px;
-    letter-spacing: 0.08em;
-    color: #8a96b8;
+    font-size: 12px;
+    color: #ccc2c8;
   }
   .hud-chip b {
-    color: #c7fff2;
+    color: #fff4e6;
     font-weight: 600;
   }
 
   .legend-dot {
     display: inline-block;
-    width: 7px;
-    height: 7px;
-    border-radius: 2px;
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
   }
   .legend-line {
     display: inline-block;
     width: 16px;
     height: 2px;
+    border-radius: 2px;
   }
 
-  /* Device hologram in the inspector. */
   .hologram-bay {
     position: relative;
     height: 150px;
     overflow: hidden;
-    border: 1px solid #1d2340;
-    background:
-      radial-gradient(120% 90% at 50% 10%, rgba(79, 227, 199, 0.08), transparent 60%),
-      linear-gradient(180deg, rgba(14, 18, 38, 0.6), rgba(5, 6, 14, 0.9));
-    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+    border: 1px solid #2d2788;
+    border-radius: 12px;
+    background: #16115e;
   }
   .hologram-canvas {
     position: absolute;
@@ -339,36 +249,33 @@ button:disabled {
     justify-content: space-between;
     gap: 16px;
     padding: 10px 0;
-    border-bottom: 1px solid rgba(140, 160, 220, 0.08);
+    border-bottom: 1px solid #2d2788;
   }
   .readout-row:last-child {
     border-bottom: none;
   }
   .readout-row dt {
-    font-family: 'Made Tommy', ui-sans-serif, sans-serif;
-    font-size: 10px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: #565f80;
+    font-size: 12px;
+    color: #9a90ad;
   }
   .readout-row dd {
-    font-family: 'Made Tommy', ui-sans-serif, sans-serif;
-    font-size: 12px;
-    color: #e8ecfb;
+    font-size: 13px;
+    color: #fff4e6;
+    text-align: right;
   }
 
   .status-dot {
     display: inline-block;
-    width: 7px;
-    height: 7px;
+    width: 8px;
+    height: 8px;
     border-radius: 999px;
-    box-shadow: 0 0 10px currentColor;
+    background: currentColor;
   }
 
   /* Phase rail (transmission timeline). */
   .phase-node {
     position: relative;
-    color: #565f80;
+    color: #9a90ad;
   }
   .phase-node__dot {
     display: flex;
@@ -376,35 +283,33 @@ button:disabled {
     justify-content: center;
     width: 26px;
     height: 26px;
-    border: 1px solid #262c4c;
-    background: #0b0e1e;
-    font-family: 'Made Tommy', ui-sans-serif, sans-serif;
-    font-size: 10px;
-    clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));
-    transition: all 220ms ease;
+    border: 1px solid #3730aa;
+    border-radius: 999px;
+    background: #16115e;
+    font-size: 11px;
+    transition: background-color 220ms ease, border-color 220ms ease, color 220ms ease;
   }
   .phase-node--done,
   .phase-node--current {
-    color: #e8ecfb;
+    color: #fff4e6;
   }
   .phase-node--done .phase-node__dot {
-    border-color: rgba(79, 227, 199, 0.5);
-    color: #4fe3c7;
+    border-color: #ffc85c;
+    color: #ffc85c;
   }
   .phase-node--current .phase-node__dot {
-    border-color: #4fe3c7;
-    color: #05060e;
-    background: #4fe3c7;
-    box-shadow: 0 0 22px -4px rgba(79, 227, 199, 0.8);
+    border-color: #ffc85c;
+    color: #16115e;
+    background: #ffc85c;
   }
   .phase-track {
     height: 2px;
-    background: rgba(140, 160, 220, 0.12);
+    background: #2d2788;
     overflow: hidden;
   }
   .phase-track__fill {
     height: 100%;
-    background: linear-gradient(90deg, #4fe3c7, #9d7bff);
+    background: #ffc85c;
     transition: width 320ms ease;
   }
 
@@ -416,14 +321,11 @@ button:disabled {
     max-width: calc(100vw - 40px);
     transform: translate(-50%, 14px);
     padding: 11px 18px;
-    color: #c7fff2;
-    background: rgba(11, 14, 30, 0.92);
-    border: 1px solid rgba(79, 227, 199, 0.4);
-    backdrop-filter: blur(8px);
-    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
-    font-family: 'Made Tommy', ui-sans-serif, sans-serif;
-    font-size: 11.5px;
-    letter-spacing: 0.04em;
+    color: #fff4e6;
+    background: #1c1668;
+    border: 1px solid #3730aa;
+    border-radius: 12px;
+    font-size: 13px;
     opacity: 0;
     pointer-events: none;
     transition: opacity 220ms ease, transform 220ms ease;
@@ -436,15 +338,15 @@ button:disabled {
   .divider-v {
     width: 1px;
     align-self: stretch;
-    background: linear-gradient(180deg, transparent, rgba(140, 160, 220, 0.25), transparent);
+    background: #2d2788;
   }
 }
 
 @media (max-width: 639px) {
   .btn {
-    min-height: 34px;
+    min-height: 36px;
     padding: 0 12px;
-    font-size: 10px;
+    font-size: 12px;
   }
 }
 
@@ -459,57 +361,47 @@ button:disabled {
 }
 
 @layer components {
-  /* QKD telemetry panel (rich variant). */
+  /* Status chips (QKD, reports). */
   .chip {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 4px 9px;
-    border: 1px solid #262c4c;
-    background: rgba(17, 21, 43, 0.6);
-    clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));
-    font-family: 'Made Tommy', sans-serif;
-    font-size: 9.5px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: #8a96b8;
+    padding: 3px 9px;
+    border: 1px solid #3730aa;
+    border-radius: 999px;
+    background: transparent;
+    font-size: 11px;
+    color: #ccc2c8;
     white-space: nowrap;
   }
   .chip--emulated {
-    color: #ffce96;
-    border-color: rgba(255, 177, 92, 0.4);
-    background: rgba(255, 177, 92, 0.08);
+    color: #ff9c6e;
+    border-color: rgba(255, 156, 110, 0.5);
   }
   .chip--ok {
-    color: #a6f0c6;
-    border-color: rgba(127, 224, 166, 0.45);
-    background: rgba(127, 224, 166, 0.08);
+    color: #ffc85c;
+    border-color: rgba(255, 200, 92, 0.5);
   }
   .chip--bad {
-    color: #ffb0a6;
-    border-color: rgba(255, 122, 107, 0.5);
-    background: rgba(255, 122, 107, 0.1);
+    color: #ff8a6a;
+    border-color: rgba(255, 101, 63, 0.6);
   }
 
   .qkd-tile {
     padding: 12px 14px;
-    border: 1px solid #1d2340;
-    background: linear-gradient(180deg, rgba(27, 33, 62, 0.35), rgba(11, 14, 30, 0.6));
-    clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 9px 100%, 0 calc(100% - 9px));
+    border: 1px solid #2d2788;
+    border-radius: 12px;
+    background: #16115e;
   }
   .qkd-tile__label {
-    font-family: 'Made Tommy', sans-serif;
-    font-size: 9px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: #565f80;
+    font-size: 12px;
+    color: #9a90ad;
   }
   .qkd-tile__value {
     margin-top: 6px;
-    font-family: 'Made Tommy', sans-serif;
-    font-size: 17px;
+    font-size: 18px;
     line-height: 1.1;
-    color: #e8ecfb;
+    color: #fff4e6;
   }
 
   .qkd-tabs {
@@ -518,24 +410,75 @@ button:disabled {
     flex-wrap: wrap;
   }
   .qkd-tab {
-    padding: 5px 11px;
-    border: 1px solid #262c4c;
-    background: rgba(17, 21, 43, 0.6);
-    color: #8a96b8;
-    font-family: 'Made Tommy', sans-serif;
-    font-size: 10px;
-    letter-spacing: 0.06em;
-    clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));
+    padding: 5px 12px;
+    border: 1px solid #3730aa;
+    border-radius: 999px;
+    background: transparent;
+    color: #ccc2c8;
+    font-size: 12px;
     cursor: pointer;
     transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease;
   }
   .qkd-tab:hover {
-    color: #e8ecfb;
-    border-color: #3a4166;
+    color: #fff4e6;
+    border-color: #6a62e0;
   }
   .qkd-tab--active {
-    color: #c7fff2;
-    border-color: rgba(79, 227, 199, 0.6);
-    background: rgba(79, 227, 199, 0.12);
+    color: #16115e;
+    border-color: #ffc85c;
+    background: #ffc85c;
   }
+}
+
+@layer components {
+  /* Evidence tabs host the older panels, which carry their own page gutters. */
+  .evidence-panel > section {
+    max-width: none;
+    margin: 0;
+    padding: 20px 0 0;
+  }
+  .evidence-panel > section[aria-label='Lab results'] {
+    padding-top: 20px;
+  }
+
+  /* Break stage: breakable devices breathe an ember ring until one is chosen. */
+  .diagram-target__ring {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: target-breathe 1.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  }
+  .diagram-target:hover .diagram-target__ring,
+  .diagram-target:focus-visible .diagram-target__ring {
+    animation: none;
+    stroke-dasharray: none;
+    stroke-width: 2.5;
+  }
+  .diagram-target:focus-visible,
+  g[role='button']:focus-visible {
+    outline: none;
+  }
+  g[role='button']:focus-visible > rect:first-child {
+    stroke: #ffc85c;
+    stroke-width: 2;
+    rx: 14;
+  }
+
+  /* A stage result arrives once: fade and settle, from an already-legible state. */
+  .console-reveal {
+    animation: console-reveal 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  details > summary::-webkit-details-marker {
+    display: none;
+  }
+}
+
+@keyframes target-breathe {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(1.12); }
+}
+
+@keyframes console-reveal {
+  from { opacity: 0.35; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
 }

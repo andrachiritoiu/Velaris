@@ -3,10 +3,10 @@ import { DeviceHologram } from './DeviceHologram'
 import { label } from '../lib/lab'
 
 const toneColor = {
-  ok: '#7fe0a6',
-  warn: '#ffb15c',
-  bad: '#ff7a6b',
-  default: '#e8ecfb',
+  ok: '#FFC85C',
+  warn: '#FF9C6E',
+  bad: '#FF653F',
+  default: '#FFF4E6',
 }
 
 function ReadoutRow({ label, value, tone = 'default' }) {
@@ -27,14 +27,13 @@ const typeLabel = {
 export function DeviceInspector({ node, affected, log, plan, risks = [], onSelectSource }) {
   const isolated = node.isolated || affected?.id === node.id
   const status = affected?.id === node.id ? affected.status : node.status ? label(node.status) : 'Preview'
-  const accent = isolated ? '#ff7a6b' : node.color
+  const accent = isolated ? '#FF653F' : node.color
   const allocation = node.kind === 'client' ? plan?.allocations.find((item) => item.client_id === node.address) : null
   const nodeRisks = node.kind === 'client' ? risks.filter((risk) => risk.client_id === node.address) : []
 
   return (
     <aside className="panel panel--notch relative z-10 flex min-h-[480px] flex-col p-5 sm:p-6" aria-live="polite">
       <div className="flex items-center justify-between">
-        <span className="kicker">Device readout</span>
         <span className="font-mono text-[10px] tracking-[0.12em] text-space-dim">{typeLabel[node.type] || node.kind}</span>
       </div>
 
@@ -71,7 +70,6 @@ export function DeviceInspector({ node, affected, log, plan, risks = [], onSelec
       ))}
 
       <div className="mt-auto border-t border-space-line/70 pt-4">
-        <span className="kicker">Event stream</span>
         <div className="mt-3 max-h-24 space-y-1.5 overflow-auto pr-1">
           {log.length === 0 && <p className="text-xs text-space-muted">Run the lab to see recorded events.</p>}
           {log.slice(-4).map((event, index) => (

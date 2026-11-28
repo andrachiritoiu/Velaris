@@ -37,7 +37,7 @@ export function TopBar({ busy, run, modeControls, connection, scenario, onScenar
         <div className="mr-1 hidden items-center gap-2 lg:flex">
           <span
             className="status-dot"
-            style={{ color: connection === 'offline' ? '#ff7a6b' : busy ? '#ffb15c' : '#7fe0a6' }}
+            style={{ color: connection === 'offline' ? '#FF653F' : busy ? '#FF9C6E' : '#FFC85C' }}
           />
           <span className="font-mono text-[10px] tracking-[0.1em] text-space-muted">
             {busy ? 'RUNNING' : connection === 'offline' ? 'OFFLINE' : run?.stage === 'reported' ? 'RESULTS' : 'READY'}

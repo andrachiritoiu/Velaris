@@ -148,21 +148,26 @@ export function useStagedLab(active) {
       const { providers } = await api.keyStatus(session.run.run_id)
       setSession((current) => ({ ...current, key_providers: providers }))
     }),
-    advance: (target) => perform(async () => {
-      if (!next || (next.id === 'incident' && !target)) return
-      let changed
-      try {
-        changed = { ...session, ...await advanceRun(session, next.id, target) }
-      } catch (problem) {
-        const state = await api.run(session.run.run_id).catch(() => null)
-        const results = await api.results(session.run.run_id).catch(() => null)
-        if (state) setSession({ ...session, run: state, results: results?.results || session.results })
-        throw problem
+    // Runs up to `steps` backend steps in order, so one console stage can chain several
+    // (Protect = protect + retest). Stops early when the next step needs a target it lacks.
+    advance: (target, steps = 1) => perform(async () => {
+      let current = session
+      for (let index = 0; index < steps; index += 1) {
+        const step = NEXT_STEP[current?.run.stage]
+        if (!step || (step.id === 'incident' && !target)) break
+        let changed
+        try {
+          changed = { ...current, ...await advanceRun(current, step.id, target) }
+        } catch (problem) {
+          const state = await api.run(current.run.run_id).catch(() => null)
+          const results = await api.results(current.run.run_id).catch(() => null)
+          if (state) setSession({ ...current, run: state, results: results?.results || current.results })
+          throw problem
+        }
+        current = { ...changed, run: await api.run(current.run.run_id) }
+        saveRun(current)
       }
-      saveRun(changed)
-      const run = await api.run(session.run.run_id)
-      const updated = { ...changed, run }
-      setSession({ ...updated, path: await verifiedPath(updated) })
+      setSession({ ...current, path: await verifiedPath(current) })
     }),
   }
 }

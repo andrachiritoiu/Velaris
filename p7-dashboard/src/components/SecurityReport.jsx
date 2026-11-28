@@ -109,8 +109,7 @@ export function SecurityReport({ runId, refreshKey }) {
       <div className="panel panel--notch p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <span className="kicker">Security validation report</span>
-            <h2 className="mt-2 font-display text-[22px] font-semibold text-space-text">OrbitalShield — Simulation Report</h2>
+            <h2 className="mt-2 font-display text-[22px] font-semibold text-space-text">Security validation report</h2>
             <p className="mt-1 text-xs text-space-muted">
               Evidence collected from the local execution; QKD is emulated and this is not production certification.
             </p>
