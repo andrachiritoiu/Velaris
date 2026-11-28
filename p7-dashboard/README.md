@@ -22,6 +22,8 @@ Vite forwards `/api` and `/health` to the backend. Set `VITE_API_TARGET` before 
 
 ## Implementation notes
 
-The Three.js globe displays the lab topology and highlights the route supported by the receiver verdict and restoration record. The QKD panel uses the `/api/keys/qkd` reference endpoints and renders its chart with Recharts. [P5 detail fields](../docs/qkd-emulator.md) · [Frontend handoff](../docs/p6-backend-integration.md#frontend-handoff)
+The Three.js globe highlights delivery paths backed by receiver evidence. `geoSites.js` places synthetic ground nodes at illustrative European locations and satellites in schematic orbital positions. The globe loads a local Earth texture when available, tries the CDN next, and has a dark globe fallback. If WebGL is unavailable, use the device list. The device hologram uses Canvas 2D.
+
+The QKD panel uses the `/api/keys/qkd` reference endpoints and renders its chart with Recharts. [P5 detail fields](../docs/qkd-emulator.md) · [Frontend handoff](../docs/p6-backend-integration.md#frontend-handoff)
 
 For a production build and local preview, keep the backend running and use `npm run build` and `npm run preview`. A static deployment needs `/api` and `/health` routed to the backend.
