@@ -1,4 +1,5 @@
 """Tests for the BB84-lite QKD emulator."""
+import hashlib
 import math
 import random
 import statistics
@@ -8,7 +9,7 @@ import pytest
 from pydantic import ValidationError
 
 from security import qkd_emulator as qe
-from security.qkd_emulator import QKDLink, QKDLinkConfig, _cascade, _error_correct, _h
+from security.qkd_emulator import _privacy_amplify, QKDLink, QKDLinkConfig, _cascade, _error_correct, _h
 
 
 def mk(seed: int | None = 0, **kw: object) -> QKDLink:
@@ -201,3 +202,47 @@ def test_no_kept_bits_aborts() -> None:
     for s in range(5):
         r = mk(s, qubits_per_round=256, sample_fraction=0.999).run_round()
         assert r.aborted and r.keys_a == []
+
+
+def _tv2() -> tuple[list[int], bytes]:
+    r = random.Random(20261128)
+    bits = [r.getrandbits(1) for _ in range(3300)]
+    return bits, r.getrandbits(5299).to_bytes(663, "big")
+
+
+def test_toeplitz_vectors() -> None:
+    seed = bytes.fromhex("a5c33c")
+    cases = [
+        ([1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 1, 0, 0, 0, 1, 1], "97"),
+        ([1] + [0] * 15, "d2"),
+        ([0] * 15 + [1], "3c"),
+        ([0] * 16, "00"),
+    ]
+    for bits, out in cases:
+        assert _privacy_amplify(bits, 1, seed, b"").hex() == out
+    bits, seed2 = _tv2()
+    y = _privacy_amplify(bits, 250, seed2, b"")
+    assert len(y) == 250 and y[:8].hex() == "9c08e9c8a6eab41b"
+    assert hashlib.sha256(y).hexdigest() == (
+        "1568565b098e29b125230419ca51a76c0fe492dd185bab8383beacfcd1cc0761"
+    )
+    assert _privacy_amplify(bits, 250, seed2, b"") == y
+
+
+def test_toeplitz_avalanche_and_speed() -> None:
+    bits, seed = _tv2()
+    t = time.perf_counter()
+    y = _privacy_amplify(bits, 250, seed, b"")
+    assert time.perf_counter() - t < 0.3
+    r = random.Random(1)
+    fracs = []
+    for _ in range(50):
+        b2 = list(bits)
+        b2[r.randrange(3300)] ^= 1
+        d = int.from_bytes(y, "big") ^ int.from_bytes(_privacy_amplify(b2, 250, seed, b""), "big")
+        fracs.append(d.bit_count() / 2000)
+    assert 0.45 <= sum(fracs) / 50 <= 0.55
+    with pytest.raises(ValueError):
+        _privacy_amplify(bits, 250, seed[:-1], b"")
+    with pytest.raises(ValueError):
+        _privacy_amplify(bits[:100], 250, seed, b"")

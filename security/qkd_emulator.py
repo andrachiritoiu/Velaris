@@ -7,8 +7,9 @@ back-tracking) run with both parties in one process (Alice's parities are read
 directly), the classical channel being unauthenticated; the leak counts only
 Alice's disclosed parities plus a 64-bit BLAKE2b verification tag (a PRF, not a
 proven universal hash), with no sub-block parity reuse; a sampled QBER of 0 is
-floored to 0.005 for the Cascade block size; SHAKE-256 is not a 2-universal
-family; no finite-key analysis; the classical channel is unauthenticated; the
+floored to 0.005 for the Cascade block size;
+privacy amplification is Toeplitz (2-universal) with a seed from the round's
+Mersenne Twister, so it is public but not truly uniform; no finite-key analysis; the classical channel is unauthenticated; the
 eavesdropper is a full intercept-resend model only. Key bits come from a
 non-cryptographic PRNG (Mersenne Twister) whose 64-bit seed also drives public
 values (e.g. the PA seed), so keys are not unpredictable in principle. With no
@@ -34,7 +35,7 @@ CASCADE_QBER_FLOOR = 0.005
 EC_VERIFY_BITS = 64
 EC_VERIFY_DOMAIN = b"C3-ORBIT/QKD-lite/EC-verify/v1"
 PA_SECURITY_MARGIN_BITS = 64
-PA_DOMAIN = b"C3-ORBIT/QKD-lite/PA/v1"
+PA_DOMAIN = b"C3-ORBIT/QKD-lite/PA/v1"  # public, unused: Toeplitz PA needs no domain
 
 State = Optional[tuple[int, int]]
 
@@ -304,9 +305,21 @@ def _pack_bits(bits: list[int]) -> bytes:
 
 
 def _privacy_amplify(bits: list[int], out_len_bytes: int, seed: bytes, ctx: bytes) -> bytes:
-    """Hash-based PA (SHAKE-256; not 2-universal)."""
-    data = PA_DOMAIN + len(ctx).to_bytes(4, "big") + ctx + seed + _pack_bits(bits)
-    return hashlib.shake_256(data).digest(out_len_bytes)
+    """Toeplitz PA (2-universal): y_i = XOR_j s[i-j+n-1] & x_j. ctx is ignored."""
+    n = len(bits)
+    m = 8 * out_len_bytes
+    length = n + m - 1
+    if out_len_bytes < 1 or m > n or 8 * len(seed) < length:
+        raise ValueError("invalid Toeplitz PA parameters")
+    s_int = int.from_bytes(seed, "big") & ((1 << length) - 1)
+    x = int("".join(map(str, bits)), 2)
+    y = 0
+    for _ in range(m):
+        y = (y << 1) | ((s_int & x).bit_count() & 1)
+        s_int >>= 1
+    out = y.to_bytes(out_len_bytes, "big")
+    del x, y  # ints are immutable: best-effort only
+    return out
 
 
 class QKDLink:
@@ -415,8 +428,10 @@ class QKDLink:
         _authenticate_classical(
             bytes(a_bases + b_bases) + f"|{k}|{leak}|{qber!r}".encode()
         )
-        pa_seed = rng.getrandbits(128).to_bytes(16, "big")
-        ctx = f"{cfg.link_id}|{rid}".encode()
+        m = n_keys * ks * 8
+        seed_len = len(a_kept) + m - 1
+        pa_seed = rng.getrandbits(seed_len).to_bytes((seed_len + 7) // 8, "big")
+        ctx = b""
         out_a = _privacy_amplify(a_kept, n_keys * ks, pa_seed, ctx)
         out_b = _privacy_amplify(b_corr, n_keys * ks, pa_seed, ctx)
         keys_a = [(f"{cfg.link_id}:r{rid}:k{i}", out_a[i * ks : (i + 1) * ks]) for i in range(n_keys)]
