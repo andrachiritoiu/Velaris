@@ -4,26 +4,28 @@
 
 :root {
   color-scheme: dark;
-  font-family: 'DM Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  background: #071018;
+  font-family: 'Space Grotesk', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  background: #05060e;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
 }
 
 * {
   box-sizing: border-box;
 }
 
-html {
+html,
+body {
   min-width: 320px;
-  background: #071018;
+  margin: 0;
+  background: #05060e;
 }
 
 body {
-  min-width: 320px;
   min-height: 100vh;
-  margin: 0;
-  background: #071018;
+  color: #e8ecfb;
+  overflow-x: hidden;
 }
 
 button,
@@ -33,81 +35,213 @@ canvas {
 
 button:disabled {
   cursor: not-allowed;
-  opacity: 0.55;
+  opacity: 0.45;
 }
 
-button:focus-visible,
-canvas:focus-visible {
-  outline: 1px solid #9ce7df;
-  outline-offset: 4px;
+:focus-visible {
+  outline: 1px solid rgba(79, 227, 199, 0.7);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: rgba(157, 123, 255, 0.35);
+}
+
+/* Thin dark scrollbars so panels don't sprout chunky default bars. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #2a3156 transparent;
+}
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+*::-webkit-scrollbar-thumb {
+  background: #2a3156;
+  border-radius: 999px;
 }
 
 @layer components {
-  .eyebrow {
-    color: #8ca0ab;
-    font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 10px;
-    letter-spacing: 0.06em;
-    line-height: 1.2;
+  /* Fixed atmospheric background behind the whole console. */
+  .app-bg {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background:
+      radial-gradient(1200px 700px at 18% -8%, rgba(99, 86, 190, 0.3), transparent 60%),
+      radial-gradient(1000px 680px at 88% 8%, rgba(54, 96, 180, 0.22), transparent 58%),
+      radial-gradient(900px 700px at 70% 112%, rgba(176, 104, 64, 0.16), transparent 60%),
+      #05060e;
   }
 
-  .control-button {
+  .app-bg::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(140, 160, 220, 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(140, 160, 220, 0.045) 1px, transparent 1px);
+    background-size: 46px 46px;
+    mask-image: radial-gradient(1200px 820px at 50% 30%, #000 20%, transparent 85%);
+    opacity: 0.6;
+  }
+
+  /* Mono micro-label with a leading tick marker. */
+  .kicker {
     display: inline-flex;
-    min-height: 36px;
     align-items: center;
     gap: 8px;
-    border: 1px solid rgba(229, 238, 242, 0.14);
-    border-radius: 999px;
-    padding: 0 13px;
-    color: #8ca0ab;
-    background: rgba(7, 16, 24, 0.58);
-    font-family: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
-    font-size: 12px;
-    transition: border-color 180ms ease, color 180ms ease, background-color 180ms ease, transform 180ms ease;
+    color: #8a96b8;
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
   }
 
-  .control-button:hover {
-    border-color: rgba(229, 238, 242, 0.35);
-    color: #e5eef2;
-    background: rgba(229, 238, 242, 0.06);
+  .kicker::before {
+    content: '';
+    width: 14px;
+    height: 1px;
+    background: linear-gradient(90deg, #4fe3c7, transparent);
+  }
+
+  /* Console switch buttons with a cut-corner bevel. */
+  .btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 38px;
+    padding: 0 16px;
+    color: #aeb8d6;
+    background: rgba(17, 21, 43, 0.72);
+    border: 1px solid #262c4c;
+    clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 9px 100%, 0 calc(100% - 9px));
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease, transform 160ms ease;
+  }
+
+  .btn:hover:not(:disabled) {
+    color: #e8ecfb;
+    border-color: #3a4166;
+    background: rgba(28, 34, 62, 0.85);
     transform: translateY(-1px);
   }
 
-  .control-button--primary {
-    border-color: rgba(156, 231, 223, 0.42);
-    color: #b3f0e8;
-    background: rgba(156, 231, 223, 0.07);
+  .btn--teal {
+    color: #8ff3e0;
+    border-color: rgba(79, 227, 199, 0.5);
+    background: rgba(79, 227, 199, 0.1);
+  }
+  .btn--teal:hover:not(:disabled) {
+    color: #c7fff2;
+    border-color: rgba(79, 227, 199, 0.85);
+    background: rgba(79, 227, 199, 0.18);
+    box-shadow: 0 0 26px -8px rgba(79, 227, 199, 0.65);
   }
 
-  .control-button--primary:hover {
-    border-color: rgba(156, 231, 223, 0.72);
-    background: rgba(156, 231, 223, 0.13);
+  .btn--violet {
+    color: #c3b2ff;
+    border-color: rgba(157, 123, 255, 0.4);
+  }
+  .btn--violet:hover:not(:disabled) {
+    color: #e0d6ff;
+    border-color: rgba(157, 123, 255, 0.8);
+    box-shadow: 0 0 24px -8px rgba(157, 123, 255, 0.6);
   }
 
-  .control-button--warning {
-    border-color: rgba(230, 130, 131, 0.48);
-    color: #efb0ab;
+  .btn--coral,
+  .btn--active {
+    color: #ffb0a6;
+    border-color: rgba(255, 122, 107, 0.55);
+    background: rgba(255, 122, 107, 0.1);
+  }
+  .btn--coral:hover:not(:disabled),
+  .btn--active:hover:not(:disabled) {
+    color: #ffd0c8;
+    border-color: rgba(255, 122, 107, 0.85);
+    box-shadow: 0 0 24px -8px rgba(255, 122, 107, 0.6);
   }
 
-  .inspector-panel {
-    border: 1px solid rgba(229, 238, 242, 0.1);
-    border-radius: 26px;
-    background: #0b151e;
-    box-shadow: 0 22px 70px rgba(0, 0, 0, 0.24);
+  /* Instrument panels. */
+  .panel {
+    position: relative;
+    background:
+      linear-gradient(180deg, rgba(27, 33, 62, 0.4), rgba(11, 14, 30, 0.9));
+    border: 1px solid #1d2340;
+    box-shadow: 0 30px 80px -34px rgba(0, 0, 0, 0.85);
   }
 
-  .space-stage {
-    background: #071018;
-    isolation: isolate;
+  .panel--notch {
+    clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%);
   }
 
-  .space-stage::before {
-    position: absolute;
-    inset: 18px;
-    border: 1px solid rgba(142, 181, 190, 0.08);
-    border-radius: 18px;
+  .panel::before {
     content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(160, 180, 255, 0.08), transparent 18%);
     pointer-events: none;
+  }
+
+  /* The 3D viewport frame + registration brackets. */
+  .stage {
+    position: relative;
+    isolation: isolate;
+    background: #05060e;
+    border: 1px solid #1a2140;
+    overflow: hidden;
+  }
+
+  .stage .corner {
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    border: 1.5px solid rgba(110, 168, 255, 0.4);
+    z-index: 3;
+    pointer-events: none;
+  }
+  .stage .corner--tl {
+    top: 12px;
+    left: 12px;
+    border-right: none;
+    border-bottom: none;
+  }
+  .stage .corner--tr {
+    top: 12px;
+    right: 12px;
+    border-left: none;
+    border-bottom: none;
+  }
+  .stage .corner--bl {
+    bottom: 12px;
+    left: 12px;
+    border-right: none;
+    border-top: none;
+  }
+  .stage .corner--br {
+    bottom: 12px;
+    right: 12px;
+    border-left: none;
+    border-top: none;
+  }
+
+  /* Faint drifting scan line for the viewport. */
+  .stage .scanline {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background: linear-gradient(rgba(130, 200, 255, 0.05) 1px, transparent 1px);
+    background-size: 100% 4px;
+    opacity: 0.4;
+    mix-blend-mode: screen;
   }
 
   .space-canvas {
@@ -118,57 +252,127 @@ canvas:focus-visible {
     height: 100%;
     cursor: grab;
     touch-action: none;
+    z-index: 1;
   }
-
   .space-canvas.is-dragging {
     cursor: grabbing;
   }
 
+  .hud-chip {
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    color: #8a96b8;
+  }
+  .hud-chip b {
+    color: #c7fff2;
+    font-weight: 600;
+  }
+
   .legend-dot {
     display: inline-block;
-    width: 6px;
-    height: 6px;
-    border-radius: 999px;
+    width: 7px;
+    height: 7px;
+    border-radius: 2px;
   }
-
   .legend-line {
     display: inline-block;
-    width: 15px;
-    height: 1px;
+    width: 16px;
+    height: 2px;
   }
 
-  .phase-step {
-    min-width: 0;
-    color: #5c707b;
+  /* Device hologram in the inspector. */
+  .hologram-bay {
+    position: relative;
+    height: 150px;
+    overflow: hidden;
+    border: 1px solid #1d2340;
+    background:
+      radial-gradient(120% 90% at 50% 10%, rgba(79, 227, 199, 0.08), transparent 60%),
+      linear-gradient(180deg, rgba(14, 18, 38, 0.6), rgba(5, 6, 14, 0.9));
+    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+  }
+  .hologram-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
   }
 
-  .phase-number {
-    display: inline-flex;
-    width: 22px;
-    height: 22px;
+  .readout-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(140, 160, 220, 0.08);
+  }
+  .readout-row:last-child {
+    border-bottom: none;
+  }
+  .readout-row dt {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #565f80;
+  }
+  .readout-row dd {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: #e8ecfb;
+  }
+
+  .status-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    box-shadow: 0 0 10px currentColor;
+  }
+
+  /* Phase rail (transmission timeline). */
+  .phase-node {
+    position: relative;
+    color: #565f80;
+  }
+  .phase-node__dot {
+    display: flex;
     align-items: center;
     justify-content: center;
-    border: 1px solid rgba(229, 238, 242, 0.16);
-    border-radius: 999px;
-    font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 9px;
+    width: 26px;
+    height: 26px;
+    border: 1px solid #262c4c;
+    background: #0b0e1e;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));
+    transition: all 220ms ease;
   }
-
-  .phase-step--done,
-  .phase-step--current {
-    color: #e5eef2;
+  .phase-node--done,
+  .phase-node--current {
+    color: #e8ecfb;
   }
-
-  .phase-step--done .phase-number,
-  .phase-step--current .phase-number {
-    border-color: #9ce7df;
-    color: #9ce7df;
+  .phase-node--done .phase-node__dot {
+    border-color: rgba(79, 227, 199, 0.5);
+    color: #4fe3c7;
   }
-
-  .phase-fill {
+  .phase-node--current .phase-node__dot {
+    border-color: #4fe3c7;
+    color: #05060e;
+    background: #4fe3c7;
+    box-shadow: 0 0 22px -4px rgba(79, 227, 199, 0.8);
+  }
+  .phase-track {
+    height: 2px;
+    background: rgba(140, 160, 220, 0.12);
+    overflow: hidden;
+  }
+  .phase-track__fill {
     height: 100%;
-    background: #9ce7df;
-    transition: width 240ms ease;
+    background: linear-gradient(90deg, #4fe3c7, #9d7bff);
+    transition: width 320ms ease;
   }
 
   .notice {
@@ -178,37 +382,36 @@ canvas:focus-visible {
     z-index: 40;
     max-width: calc(100vw - 40px);
     transform: translate(-50%, 14px);
-    border: 1px solid rgba(156, 231, 223, 0.4);
-    border-radius: 999px;
-    padding: 10px 16px;
-    color: #b3f0e8;
-    background: #0b151e;
-    font-size: 12px;
+    padding: 11px 18px;
+    color: #c7fff2;
+    background: rgba(11, 14, 30, 0.92);
+    border: 1px solid rgba(79, 227, 199, 0.4);
+    backdrop-filter: blur(8px);
+    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11.5px;
+    letter-spacing: 0.04em;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 200ms ease, transform 200ms ease;
+    transition: opacity 220ms ease, transform 220ms ease;
   }
-
   .notice--visible {
     transform: translate(-50%, 0);
     opacity: 1;
   }
+
+  .divider-v {
+    width: 1px;
+    align-self: stretch;
+    background: linear-gradient(180deg, transparent, rgba(140, 160, 220, 0.25), transparent);
+  }
 }
 
 @media (max-width: 639px) {
-  .control-button {
+  .btn {
     min-height: 34px;
-    padding: 0 11px;
-    font-size: 11px;
-  }
-
-  .control-button span {
-    white-space: nowrap;
-  }
-
-  .space-stage::before {
-    inset: 12px;
-    border-radius: 14px;
+    padding: 0 12px;
+    font-size: 10px;
   }
 }
 

@@ -129,38 +129,50 @@ function App() {
   })
 
   return (
-    <div className="min-h-screen bg-space-ink text-space-text">
+    <div className="relative min-h-screen text-space-text">
+      <div className="app-bg" aria-hidden="true" />
       <TopBar busy={busy} failure={failure} onSend={sendPayload} onFailure={toggleFailure} onRekey={rotateKey} />
 
-      <main className="mx-auto grid max-w-[1680px] gap-5 px-5 py-6 sm:px-8 sm:py-8 lg:grid-cols-[minmax(0,1fr)_350px] lg:px-10 lg:py-10">
+      <main className="mx-auto grid max-w-[1680px] gap-5 px-5 py-6 sm:px-8 sm:py-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:px-10 lg:py-9">
         <section className="min-w-0">
-          <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div className="max-w-[620px]">
-              <p className="eyebrow">A readable model of trust</p>
-              <h1 className="mt-3 max-w-[680px] font-display text-[clamp(2rem,4vw,4.2rem)] font-medium leading-[1.02] tracking-[-0.055em] text-space-text">Watch a secure message find its way home.</h1>
-              <p className="mt-4 max-w-[560px] text-[14px] leading-6 text-space-muted sm:text-[15px]">The stars are devices, the lines are trust boundaries and the moving point is a real message path. Explore the topology, then make the system respond.</p>
+          <div className="mb-5 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div className="max-w-[640px]">
+              <span className="kicker">A readable model of trust</span>
+              <h1 className="mt-3 font-display text-[clamp(1.9rem,3.4vw,3.3rem)] font-semibold leading-[1.04] tracking-[-0.02em] text-space-text">
+                A secure message, <span className="text-space-teal">traced home</span> through orbit.
+              </h1>
+              <p className="mt-3 max-w-[560px] text-[13.5px] leading-6 text-space-muted">
+                Every star here is a real piece of hardware — satellites, ground relays and mission services. The lines are
+                trust boundaries; the moving spark is a live packet. Orbit the scene, then make the system respond.
+              </p>
             </div>
             <SessionNote failure={failure} />
           </div>
 
-          <div className="space-stage relative min-h-[570px] overflow-hidden rounded-[26px] border border-white/[0.1] shadow-panel sm:min-h-[650px]">
+          <div className="stage panel--notch relative min-h-[560px] shadow-panel sm:min-h-[640px]">
             <SpaceMap selectedId={selectedId} failure={failure} packet={packet} onSelect={setSelectedId} />
-            <div className="pointer-events-none absolute left-5 top-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] text-space-dim sm:left-7 sm:top-7">
-              <span><b className="font-mono text-space-cyan">09</b> devices</span>
-              <span className="text-white/20">·</span>
-              <span><b className="font-mono text-space-cyan">11</b> links</span>
-              <span className="text-white/20">·</span>
-              <span>Drag to rotate</span>
+            <span className="corner corner--tl" />
+            <span className="corner corner--tr" />
+            <span className="corner corner--bl" />
+            <span className="corner corner--br" />
+            <div className="scanline" aria-hidden="true" />
+
+            <div className="pointer-events-none absolute left-6 top-6 z-[4] flex flex-wrap items-center gap-x-4 gap-y-1.5">
+              <span className="hud-chip"><b>09</b> DEVICES</span>
+              <span className="hud-chip text-space-edge">/</span>
+              <span className="hud-chip"><b>11</b> LINKS</span>
+              <span className="hud-chip text-space-edge">/</span>
+              <span className="hud-chip"><b>01</b> ROUTE</span>
             </div>
-            <div className="pointer-events-none absolute bottom-5 left-5 flex flex-wrap gap-x-4 gap-y-2 text-[10px] text-space-muted sm:bottom-7 sm:left-7">
-              <span className="inline-flex items-center gap-2"><i className="legend-dot bg-space-cyan" /> source</span>
-              <span className="inline-flex items-center gap-2"><i className="legend-dot bg-space-blue" /> relay</span>
-              <span className="inline-flex items-center gap-2"><i className="legend-dot bg-space-amber" /> destination</span>
-              <span className="inline-flex items-center gap-2"><i className="legend-line bg-space-cyan" /> trusted route</span>
+            <div className="pointer-events-none absolute bottom-6 left-6 z-[4] flex flex-wrap gap-x-4 gap-y-2 font-mono text-[9px] tracking-[0.08em] text-space-muted">
+              <span className="inline-flex items-center gap-2"><i className="legend-dot" style={{ background: '#4fe3c7' }} /> SATELLITE</span>
+              <span className="inline-flex items-center gap-2"><i className="legend-dot" style={{ background: '#6ea8ff' }} /> GROUND</span>
+              <span className="inline-flex items-center gap-2"><i className="legend-dot" style={{ background: '#ffb15c' }} /> SERVICE</span>
+              <span className="inline-flex items-center gap-2"><i className="legend-line" style={{ background: '#4fe3c7' }} /> TRUSTED ROUTE</span>
             </div>
-            <div className="pointer-events-none absolute bottom-5 right-5 hidden text-right text-[10px] leading-5 text-space-dim sm:bottom-7 sm:right-7 sm:block">
-              <p>Click a device to inspect it</p>
-              <p><span className="font-mono text-space-muted">Esc</span> reset view · <span className="font-mono text-space-muted">S</span> send</p>
+            <div className="pointer-events-none absolute bottom-6 right-6 z-[4] hidden text-right font-mono text-[9px] leading-5 tracking-[0.08em] text-space-dim sm:block">
+              <p>CLICK A DEVICE TO INSPECT</p>
+              <p><span className="text-space-muted">ESC</span> RESET VIEW · <span className="text-space-muted">S</span> SEND</p>
             </div>
           </div>
         </section>
