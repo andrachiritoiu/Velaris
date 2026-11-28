@@ -133,6 +133,7 @@ class SessionMetadata:
     activated_at: Optional[float]
     expires_at: Optional[float]
     is_initiator: bool
+    link_id: Optional[str] = None
 
     @property
     def is_active(self) -> bool:
@@ -156,6 +157,7 @@ class SessionMetadata:
             "activated_at": self.activated_at,
             "expires_at": self.expires_at,
             "is_initiator": self.is_initiator,
+            "link_id": self.link_id,
         }
 
 
@@ -188,6 +190,7 @@ class _SessionRecord:
     activated_at: Optional[float]
     expires_at: Optional[float]
     is_initiator: bool
+    link_id: Optional[str] = None
     keys: Optional[DirectionalSessionKeys] = None
 
 
@@ -276,10 +279,22 @@ class SessionManager:
     def ttl_seconds(self) -> float:
         return self._ttl
 
-    def establish(self, peer_id: str) -> SessionMetadata:
-        """Run a fresh authenticated handshake and activate the session."""
+    def establish(
+        self,
+        peer_id: str,
+        *,
+        link_id: Optional[str] = None,
+    ) -> SessionMetadata:
+        """Run a fresh authenticated handshake and activate the session.
+
+        ``link_id`` is bound into the signed handshake transcript and the
+        derived keys; sessions for different links are cryptographically
+        independent even when the endpoint pair is the same.
+        """
         try:
             validate_identity(peer_id, "peer_id")
+            if link_id is not None:
+                validate_identity(link_id, "link_id")
         except AuthenticationError as exc:
             raise SessionConfigurationError(str(exc)) from exc
         if peer_id == self.local_identity:
@@ -292,10 +307,15 @@ class SessionManager:
         try:
             now = self._clock()
             session_id = self._create_record_locked(
-                peer_id=peer_id, is_initiator=True, now=now
+                peer_id=peer_id,
+                is_initiator=True,
+                now=now,
+                link_id=link_id,
             )
             try:
-                offer = self._endpoint.create_offer(session_id, peer_id)
+                offer = self._endpoint.create_offer(
+                    session_id, peer_id, link_id=link_id
+                )
                 response = self._transport.request_handshake(peer_id, offer)
                 pending = self._endpoint.finalize_handshake(response)
                 confirmation = pending.confirmation
@@ -351,6 +371,7 @@ class SessionManager:
             response = self._endpoint.accept_offer(offer)
             session_id = offer.session_id
             initiator_id = offer.initiator_id
+            link_id = offer.link_id
             now = self._clock()
             with self._lock:
                 if session_id in self._sessions:
@@ -362,6 +383,7 @@ class SessionManager:
                     peer_id=initiator_id,
                     is_initiator=False,
                     now=now,
+                    link_id=link_id,
                 )
             return response
         except Exception:
@@ -482,8 +504,9 @@ class SessionManager:
             if record.state is not SessionState.ACTIVE:
                 raise self._inactive_error(record)
             peer_id = record.peer_id
+            link_id = record.link_id
 
-        new_metadata = self.establish(peer_id)
+        new_metadata = self.establish(peer_id, link_id=link_id)
         self.close(session_id)
         return new_metadata
 
@@ -516,7 +539,11 @@ class SessionManager:
         return len(expired_ids)
 
     def _create_record_locked(
-        self, peer_id: str, is_initiator: bool, now: float
+        self,
+        peer_id: str,
+        is_initiator: bool,
+        now: float,
+        link_id: Optional[str] = None,
     ) -> str:
         session_id = self._new_session_id_locked()
         self._record_locked(
@@ -524,6 +551,7 @@ class SessionManager:
             peer_id=peer_id,
             is_initiator=is_initiator,
             now=now,
+            link_id=link_id,
         )
         return session_id
 
@@ -533,6 +561,7 @@ class SessionManager:
         peer_id: str,
         is_initiator: bool,
         now: float,
+        link_id: Optional[str] = None,
     ) -> None:
         self._used_session_ids.add(session_id)
         self._sessions[session_id] = _SessionRecord(
@@ -543,6 +572,7 @@ class SessionManager:
             activated_at=None,
             expires_at=now + self._ttl,
             is_initiator=is_initiator,
+            link_id=link_id,
         )
 
     def _new_session_id_locked(self) -> str:
@@ -594,6 +624,7 @@ class SessionManager:
             activated_at=record.activated_at,
             expires_at=record.expires_at,
             is_initiator=record.is_initiator,
+            link_id=record.link_id,
         )
 
     @staticmethod
