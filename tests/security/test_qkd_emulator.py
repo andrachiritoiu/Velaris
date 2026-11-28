@@ -1,8 +1,15 @@
 """Tests for the BB84-lite QKD emulator."""
+import hashlib
+import math
+import random
+import statistics
+import time
+
 import pytest
 from pydantic import ValidationError
 
-from security.qkd_emulator import QKDLink, QKDLinkConfig
+from security import qkd_emulator as qe
+from security.qkd_emulator import _privacy_amplify, QKDLink, QKDLinkConfig, _cascade, _error_correct, _h
 
 
 def mk(seed: int | None = 0, **kw: object) -> QKDLink:
@@ -19,6 +26,7 @@ def test_no_eve_stats_and_keys() -> None:
         assert abs(r.sample_bits - round(0.2 * r.sifted_bits)) <= 1
         assert r.keys_a == r.keys_b and r.keys_a is not r.keys_b
         assert 6 <= len(r.keys_a) <= 10
+        assert 450 <= r.leak_ec_bits <= 800
         assert all(len(k) == 32 for _, k in r.keys_a)
         ids = [i for i, _ in r.keys_a]
         assert len(set(ids)) == len(ids)
@@ -66,7 +74,7 @@ def test_key_id_format() -> None:
 
 def test_zero_and_high_error() -> None:
     r = mk(2, channel_error_rate=0.0).run_round()
-    assert r.qber_estimate == 0.0 and r.leak_ec_bits == 0
+    assert r.qber_estimate == 0.0 and 100 <= r.leak_ec_bits <= 115
     assert 10 <= len(r.keys_a) <= 14
     # At e=0.10 the sampled QBER fluctuates (std ~0.01): abort is near-certain, not absolute.
     rs = [mk(s, channel_error_rate=0.10).run_round() for s in range(20)]
@@ -96,18 +104,12 @@ def test_config_validation() -> None:
 
 
 def test_exact_key_length() -> None:
-    import math
-
-    def h(q: float) -> float:
-        return 0.0 if q <= 0 or q >= 1 else -q * math.log2(q) - (1 - q) * math.log2(1 - q)
-
     for s in range(10):
         r = mk(s).run_round()
         assert not r.aborted and r.qber_estimate is not None
         n_kept = r.sifted_bits - r.sample_bits
-        leak = math.ceil(1.16 * n_kept * h(r.qber_estimate))
-        assert r.leak_ec_bits == leak
-        n_final = math.floor(n_kept * (1 - h(r.qber_estimate)) - leak - 64)
+        assert r.leak_ec_bits >= qe.EC_VERIFY_BITS
+        n_final = math.floor(n_kept * (1 - _h(r.qber_estimate)) - r.leak_ec_bits - 64)
         assert len(r.keys_a) == max(n_final, 0) // 256
 
 
@@ -116,3 +118,131 @@ def test_insufficient_sample() -> None:
     assert r.aborted and r.abort_reason == "insufficient_sample"
     assert r.keys_a == [] and r.keys_b == []
     assert r.qber_estimate is None and r.sample_bits == 0
+
+
+def _synth(s: int, q: float, n: int = 3277) -> tuple[random.Random, list[int], list[int], float]:
+    rng = random.Random(s)
+    a = [rng.getrandbits(1) for _ in range(n)]
+    b = [x ^ (rng.random() < q) for x in a]
+    qest = sum(rng.random() < q for _ in range(819)) / 819
+    return rng, a, b, qest
+
+
+@pytest.mark.parametrize("q", [0.01, 0.02, 0.03, 0.05])
+def test_cascade_corrects_and_efficiency(q: float) -> None:
+    ok = 0
+    fs = []
+    for s in range(100):
+        rng, a, b, qest = _synth(s, q)
+        try:
+            out, leak = _error_correct(rng, a, b, qest)
+        except qe.QKDECVerificationError:
+            continue
+        ok += out == a
+        fs.append((leak - qe.EC_VERIFY_BITS) / (len(a) * _h(q)))
+    assert ok >= 99
+    assert 1.05 <= statistics.median(fs) <= 1.25
+
+
+def test_cascade_leak_accounting() -> None:
+    a = [random.Random(7).getrandbits(1) for _ in range(3277)]
+    out, leak = _cascade(random.Random(1), a, list(a), 0.02)
+    assert out == a and leak == 173  # 4 passes of ceil(3277/k), k = 36..288
+    b = list(a)
+    b[0] ^= 1
+    out, leak = _cascade(random.Random(1), a, b, 0.02)
+    assert out == a and leak == 178  # 173 + 5 BINARY steps (spec check 3)
+    out2, leak2 = _error_correct(random.Random(1), a, b, 0.02)
+    assert out2 == a and leak2 == leak + 64
+    assert _cascade(random.Random(1), a, list(a), 0.0)[1] == 44
+
+
+def test_ec_verification_failure_aborts(monkeypatch: pytest.MonkeyPatch) -> None:
+    def bad(rng: random.Random, a: list[int], b: list[int], q: float) -> tuple[list[int], int]:
+        out = list(a)
+        out[0] ^= 1
+        return out, 100
+
+    monkeypatch.setattr(qe, "_cascade", bad)
+    r = mk(0).run_round()
+    assert r.aborted and r.abort_reason == "ec_verification_failed"
+    assert r.leak_ec_bits == 164 and r.keys_a == [] and r.keys_b == []
+
+
+def test_round_speed() -> None:
+    t = time.perf_counter()
+    mk(0).run_round()
+    assert time.perf_counter() - t < 0.5
+
+
+@pytest.mark.parametrize("q", [0.01, 0.02, 0.05, 0.10])
+def test_leak_equals_disclosed_parities(q: float, monkeypatch: pytest.MonkeyPatch) -> None:
+    orig = qe._parity
+    count = 0
+    alice: list[int] = []
+
+    def counting(bits: list[int], idx: list[int]) -> int:
+        nonlocal count
+        count += bits is alice
+        return orig(bits, idx)
+
+    monkeypatch.setattr(qe, "_parity", counting)
+    for s in range(20):
+        rng, a, b, qest = _synth(s, q)
+        alice = a
+        count = 0
+        try:
+            _, leak = _error_correct(rng, a, b, qest)
+        except qe.QKDECVerificationError as e:
+            leak = e.leak
+        assert count + qe.EC_VERIFY_BITS == leak
+
+
+def test_no_kept_bits_aborts() -> None:
+    for s in range(5):
+        r = mk(s, qubits_per_round=256, sample_fraction=0.999).run_round()
+        assert r.aborted and r.keys_a == []
+
+
+def _tv2() -> tuple[list[int], bytes]:
+    r = random.Random(20261128)
+    bits = [r.getrandbits(1) for _ in range(3300)]
+    return bits, r.getrandbits(5299).to_bytes(663, "big")
+
+
+def test_toeplitz_vectors() -> None:
+    seed = bytes.fromhex("a5c33c")
+    cases = [
+        ([1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 1, 0, 0, 0, 1, 1], "97"),
+        ([1] + [0] * 15, "d2"),
+        ([0] * 15 + [1], "3c"),
+        ([0] * 16, "00"),
+    ]
+    for bits, out in cases:
+        assert _privacy_amplify(bits, 1, seed, b"").hex() == out
+    bits, seed2 = _tv2()
+    y = _privacy_amplify(bits, 250, seed2, b"")
+    assert len(y) == 250 and y[:8].hex() == "9c08e9c8a6eab41b"
+    assert hashlib.sha256(y).hexdigest() == (
+        "1568565b098e29b125230419ca51a76c0fe492dd185bab8383beacfcd1cc0761"
+    )
+    assert _privacy_amplify(bits, 250, seed2, b"") == y
+
+
+def test_toeplitz_avalanche_and_speed() -> None:
+    bits, seed = _tv2()
+    t = time.perf_counter()
+    y = _privacy_amplify(bits, 250, seed, b"")
+    assert time.perf_counter() - t < 0.3
+    r = random.Random(1)
+    fracs = []
+    for _ in range(50):
+        b2 = list(bits)
+        b2[r.randrange(3300)] ^= 1
+        d = int.from_bytes(y, "big") ^ int.from_bytes(_privacy_amplify(b2, 250, seed, b""), "big")
+        fracs.append(d.bit_count() / 2000)
+    assert 0.45 <= sum(fracs) / 50 <= 0.55
+    with pytest.raises(ValueError):
+        _privacy_amplify(bits, 250, seed[:-1], b"")
+    with pytest.raises(ValueError):
+        _privacy_amplify(bits[:100], 250, seed, b"")
