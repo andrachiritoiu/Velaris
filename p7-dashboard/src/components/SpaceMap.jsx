@@ -25,7 +25,11 @@ const COLORS = {
 }
 // Optional local override (drop a file at p7-dashboard/public/earth-dark.jpg),
 // then a well-known CDN texture; both are static assets (no user data sent).
-const TEXTURE_URLS = ['/earth-dark.jpg', 'https://unpkg.com/three-globe/example/img/earth-dark.jpg']
+// Earth textures: a local override in public/earth/ first, then a CDN; the
+// globe falls back to a stylised sphere if neither loads. Blue-marble map
+// (blue oceans + land), topology bump (relief: plains/hills/mountains) and
+// water specular (ocean sheen).
+const TEX = (file) => [`/earth/${file}`, `https://unpkg.com/three-globe/example/img/${file}`]
 
 function colorFor(node) {
   if (node.isolated) return COLORS.isolated
@@ -100,29 +104,39 @@ export function SpaceMap({ selectedId, affectedId, nodes, links, path, packet, o
     scene.add(root)
 
     // Globe: dark fallback colour now; swap in the Earth texture once loaded.
-    const globeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#0a1430') })
+    const globeMat = new THREE.MeshPhongMaterial({ color: new THREE.Color('#0a1430'), specular: new THREE.Color('#0d2a4a'), shininess: 12, bumpScale: 0.012 })
     const globe = new THREE.Mesh(new THREE.SphereGeometry(R, 64, 48), globeMat)
     root.add(globe)
 
-    let earthTexture = null
+    // Sun + fill so the bump-mapped relief reads as plains / hills / mountains.
+    const ambient = new THREE.AmbientLight(0x8092c0, 1.1)
+    const sun = new THREE.DirectionalLight(0xfff2e0, 1.1)
+    sun.position.set(-2, 1.4, 2.2)
+    scene.add(ambient, sun)
+
+    const earthTextures = []
     const loader = new THREE.TextureLoader()
     loader.setCrossOrigin('anonymous')
-    const tryTexture = (i) => {
-      if (i >= TEXTURE_URLS.length) return
-      loader.load(
-        TEXTURE_URLS[i],
-        (tex) => {
-          tex.colorSpace = THREE.SRGBColorSpace
-          earthTexture = tex
-          globeMat.map = tex
-          globeMat.color.set('#ffffff')
-          globeMat.needsUpdate = true
-        },
-        undefined,
-        () => tryTexture(i + 1),
-      )
+    const loadInto = (urls, apply, srgb) => {
+      const attempt = (i) => {
+        if (i >= urls.length) return
+        loader.load(
+          urls[i],
+          (tex) => {
+            if (srgb) tex.colorSpace = THREE.SRGBColorSpace
+            earthTextures.push(tex)
+            apply(tex)
+            globeMat.needsUpdate = true
+          },
+          undefined,
+          () => attempt(i + 1),
+        )
+      }
+      attempt(0)
     }
-    tryTexture(0)
+    loadInto(TEX('earth-blue-marble.jpg'), (t) => { globeMat.map = t; globeMat.color.set('#ffffff') }, true)
+    loadInto(TEX('earth-topology.png'), (t) => { globeMat.bumpMap = t }, false)
+    loadInto(TEX('earth-water.png'), (t) => { globeMat.specularMap = t }, false)
 
     // Lat/lon graticule (faint) — geographic reference over the texture.
     const gratPts = []
@@ -310,7 +324,7 @@ export function SpaceMap({ selectedId, affectedId, nodes, links, path, packet, o
       mount.removeEventListener('keydown', onKeyDown)
       controls.dispose()
       disposeDynamic(dynamic)
-      globe.geometry.dispose(); globeMat.dispose(); earthTexture?.dispose()
+      globe.geometry.dispose(); globeMat.dispose(); earthTextures.forEach((t) => t.dispose())
       graticule.geometry.dispose(); graticule.material.dispose()
       atmosphere.geometry.dispose(); atmosphere.material.dispose()
       starGeo.dispose(); stars.material.dispose()
