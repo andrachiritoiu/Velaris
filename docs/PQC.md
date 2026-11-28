@@ -1,10 +1,11 @@
 # P4 — Post-Quantum Cryptography (PQC)
 
-> **Status:** P4-01 through P4-04 and P4-06 through P4-11 are complete on
-> Windows. P4-05 was folded into P4-06 (`authentication.py`). P4-08
+> **Status:** P4-01 through P4-04 and P4-06 through P4-11.1 are complete
+> on Windows. P4-05 was folded into P4-06 (`authentication.py`). P4-08
 > implements P5's real `KeyProvider` contract; P4-10 validates authorized
 > QKD-to-PQC fallback through P5's KeyManager/bridge and P6's real
-> AES-256-GCM; P4-11 adds comprehensive security regression coverage.
+> AES-256-GCM; P4-11 adds security regression coverage; P4-11.1 binds
+> sessions/keys to `link_id` and corrects the P5 integration record.
 > Network transport remains out of scope for P4.
 
 ## 1. Purpose of the P4 module
@@ -1531,8 +1532,86 @@ HKDF-SHA256, and AES-256-GCM operations.
 - Tests use synthetic identities/data only and are not a formal
   cryptographic protocol proof.
 
-## 24. Next task: P4-12
+## 24. P4-11.1 — P5 Integration Review & Security Fix
 
-P4-12 is not started. P4 security regression coverage is complete for the
-current lab architecture; production network/transport work remains out
-of scope.
+**Status: complete.** Sessions, handshake transcripts, derived keys, and
+delivery records are now bound to `link_id`.
+
+### 24.1 Documentation correction
+
+Verified PR #21 (P4-08 provider) and PR #27 (P5 bridge). The obsolete
+integration-gap note is absent from the current documentation. The record
+now states:
+
+- P5's `security/pqc_bridge.py` routes one central `KeyManager` to
+  endpoint-local P4 `PQCKeyProvider` instances via `build_lab_pqc`.
+- P4's provider remains endpoint-local; the bridge is the lab adapter.
+- liboqs **0.16.0** / liboqs-python **0.16.0.2** is the verified native
+  stack.
+- Real integration results: P5 bridge/integration/demo 18 passed; P4↔P6
+  lab 1 passed; P5 contract/KeyManager 50 passed.
+
+**PR #27's 368-test claim independently verified:** running
+`pytest backend/tests tests/security` at PR #27's head commit `437cdc7`
+produced **368 passed, 1 warning, 0 skipped**. At the merge commit
+`5875e36` the same command produced 376 passed (merge brought additional
+tests); the current branch produces **409 passed** (156 P4 + 253 P5
+security tests), 1 Starlette deprecation warning, 0 skipped.
+
+### 24.2 Vulnerability and reproduction
+
+`PQCKeyProvider._session_for_link` checked only the session's `peer_id`.
+Links sharing the same unordered endpoint pair (normal or reversed) could
+therefore retrieve a key/session established for a different link, because
+the session carried no link binding.
+
+Reproduction tests were added before the fix and **failed on unfixed code
+with `DID NOT RAISE KeyNotFound`** for both same-orientation and reversed
+pairs. The cross-link retrieval returned the key; the vulnerability was
+real.
+
+### 24.3 Fix
+
+- `link_id` is now optionally included in the signed offer/response
+  payloads, covered by both ML-DSA signatures and the transcript hash.
+- Because HKDF salt = transcript hash, directional and confirmation keys
+  are cryptographically bound to the link.
+- `SessionMetadata` and internal session records carry `link_id`;
+  establishment, peer acceptance, and rotation preserve it.
+- `PQCKeyProvider.get_key` establishes with the requested link and checks
+  the returned binding; `_session_for_link` requires
+  `metadata.link_id == link.link_id`; rotation verifies the new session.
+- Missing/unbound or mismatched bindings fail closed (`KeyNotFound` /
+  `KeyUnavailable`).
+- Delivery records were already keyed by link; they remain link-scoped.
+- Duplicate unordered endpoint pairs are now supported with independent,
+  link-bound sessions. P5's bridge still rejects such configurations as
+  defense in depth (read-only P5 behavior).
+
+### 24.4 Tests and validation
+
+- Reproduction tests: same-link succeeds; cross-link and reversed-pair
+  retrieval rejected; links sharing endpoints get distinct sessions/keys;
+  unbound sessions rejected; rotation preserves link binding.
+- Full P4 regression: **156 passed**.
+- P5 bridge + integration + demo: **18 passed**.
+- P4↔P6 lab: **1 passed**.
+- P5 contract + KeyManager: **50 passed**.
+- Combined P4 + P5 security suite: **409 passed**, 0 skipped.
+- Pyright 1.1.414 on `handshake.py`, `session.py`, `pqc_provider.py`,
+  and provider tests: **0 errors, 0 warnings**.
+- Environment: READY.
+
+### 24.5 Compatibility and limitations
+
+- `link_id` is optional at the handshake layer, so P6's handshake adapter
+  and existing non-link tests remain compatible; the P5 provider always
+  supplies and enforces it.
+- P5 modules remain read-only; its duplicate-pair guard remains active.
+- No production network transport, persistence, or remote session-close.
+- QKD remains emulated by P5; no physical QKD or certified hardware.
+
+## 25. Next task: P4-12
+
+P4-12 is not started. Link-bound PQC sessions and P5 integration are
+validated; production network/transport work remains out of scope.

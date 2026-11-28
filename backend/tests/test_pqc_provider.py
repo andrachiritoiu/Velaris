@@ -80,6 +80,47 @@ class FailingRouter:
         raise AssertionError("confirmation must not be delivered")
 
 
+@pytest.fixture(
+    params=[
+        PQCLink("link-2", "alice", "bob"),
+        PQCLink("link-2", "bob", "alice"),
+    ]
+)
+def two_link_cluster(request):
+    """Two links sharing the same endpoint pair (also covers reversed pairs)."""
+    with MLDSASigningKey.generate() as alice_key, (
+        MLDSASigningKey.generate()
+    ) as bob_key:
+        alice_endpoint = HandshakeEndpoint(
+            "alice",
+            alice_key,
+            TrustStore({"bob": bob_key.public_key}),
+        )
+        bob_endpoint = HandshakeEndpoint(
+            "bob",
+            bob_key,
+            TrustStore({"alice": alice_key.public_key}),
+        )
+        router = InMemoryRouter()
+        clock = FakeClock()
+        alice_manager = SessionManager(
+            alice_endpoint, router, ttl_seconds=10.0, clock=clock
+        )
+        bob_manager = SessionManager(
+            bob_endpoint, router, ttl_seconds=10.0, clock=clock
+        )
+        router.register(alice_manager)
+        router.register(bob_manager)
+        links = [LINK, request.param]
+        alice_provider = PQCKeyProvider("alice", alice_manager, links)
+        bob_provider = PQCKeyProvider("bob", bob_manager, links)
+        try:
+            yield alice_provider, bob_provider
+        finally:
+            alice_endpoint.close()
+            bob_endpoint.close()
+
+
 @pytest.fixture()
 def cluster():
     with MLDSASigningKey.generate() as alice_key, (
@@ -356,8 +397,71 @@ def test_p5_key_manager_integration(cluster) -> None:
     assert hmac.compare_digest(key.key, peer_key.key)
 
 
+def test_cross_link_retrieval_rejected(two_link_cluster) -> None:
+    """Cross-link key retrieval is rejected, including reversed pairs."""
+    alice, bob = two_link_cluster
+    key = alice.get_key("link-1", "alice")
+    peer = bob.get_key_by_id("link-1", key.key_id, "bob")
+    assert hmac.compare_digest(key.key, peer.key)
+
+    with pytest.raises(KeyNotFound):
+        bob.get_key_by_id("link-2", key.key_id, "bob")
+    with pytest.raises(KeyNotFound):
+        bob.get_directional_key("link-2", key.key_id, "bob", R2I)
+
+
+def test_links_sharing_endpoints_use_distinct_sessions(two_link_cluster) -> None:
+    """Links sharing endpoints get independent, non-cross-retrievable keys."""
+    alice, bob = two_link_cluster
+    first = alice.get_key("link-1", "alice")
+    second = alice.get_key("link-2", "alice")
+
+    assert first.key_id != second.key_id
+    assert not hmac.compare_digest(first.key, second.key)
+
+    first_peer = bob.get_key_by_id("link-1", first.key_id, "bob")
+    second_peer = bob.get_key_by_id("link-2", second.key_id, "bob")
+    assert hmac.compare_digest(first.key, first_peer.key)
+    assert hmac.compare_digest(second.key, second_peer.key)
+
+    with pytest.raises(KeyNotFound):
+        bob.get_key_by_id("link-2", first.key_id, "bob")
+    with pytest.raises(KeyNotFound):
+        bob.get_key_by_id("link-1", second.key_id, "bob")
+
+
+def test_unbound_session_rejected(cluster) -> None:
+    """A session without link binding is never accepted by the provider."""
+    alice, bob, alice_manager, _, _, _, _ = cluster
+    metadata = alice_manager.establish("bob")
+
+    with pytest.raises(KeyNotFound):
+        alice.get_session_metadata(
+            "link-1", metadata.session_id, "alice"
+        )
+    with pytest.raises(KeyNotFound):
+        bob.get_key_by_id("link-1", metadata.session_id, "bob")
+
+
+def test_rotation_preserves_link_binding(two_link_cluster) -> None:
+    """Rotated sessions remain bound to their original link."""
+    alice, bob = two_link_cluster
+    first = alice.get_key("link-1", "alice")
+    rotated = alice.rotate_session("link-1", first.key_id, "alice")
+
+    assert rotated.link_id == "link-1"
+    new_key = alice.get_directional_key(
+        "link-1", rotated.session_id, "alice", I2R
+    )
+    peer = bob.get_key_by_id("link-1", rotated.session_id, "bob")
+    assert hmac.compare_digest(new_key.material.key, peer.key)
+
+    with pytest.raises(KeyNotFound):
+        bob.get_key_by_id("link-2", rotated.session_id, "bob")
+
+
 def test_constructor_validation(cluster) -> None:
-    """Mismatched endpoints and duplicate links are rejected."""
+    """Mismatched endpoints and duplicate link IDs are rejected."""
     _, _, alice_manager, _, _, _, _ = cluster
     with pytest.raises(ValueError):
         PQCKeyProvider("bob", alice_manager, [LINK])
