@@ -344,10 +344,10 @@ export function SpaceMap({ selectedId, affectedId, nodes, links, path, packet, o
             ctx.stroke()
           })
         }
-        ctx.font = '600 11px "IBM Plex Mono", monospace'
+        ctx.font = '600 11px "Made Tommy", sans-serif'
         ctx.fillStyle = selected ? `rgb(${rgb[0]},${rgb[1]},${rgb[2]})` : 'rgba(232,238,251,0.92)'
         ctx.fillText(ov.node.name, p.x + 20, p.y - 7)
-        ctx.font = '10px "Space Grotesk", sans-serif'
+        ctx.font = '10px "Made Tommy", sans-serif'
         ctx.fillStyle = 'rgba(138,150,184,0.9)'
         ctx.fillText(ov.node.role, p.x + 20, p.y + 7)
       })
