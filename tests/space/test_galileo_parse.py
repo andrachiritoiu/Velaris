@@ -97,3 +97,24 @@ def test_real_file_assessment() -> None:
     assert h.label == DataLabel.REAL_RECORDED
     assert h.evaluated_at == AT
     assert list(h.usable) == sorted(h.usable)
+
+
+def test_stale_record_unusable() -> None:
+    from datetime import timedelta
+
+    recs = _recs("rinex_snippet.rnx").records
+    e11 = next(r for r in recs if r.sv == "E11")
+    h = assess_constellation((e11,), e11.toc + timedelta(hours=4, minutes=1))
+    assert h.usable == () and "stale" in h.unusable["E11"]
+    h = assess_constellation((e11,), e11.toc + timedelta(hours=1))
+    assert h.usable == ("E11",)
+
+
+def test_fnav_only_sv_uses_fnav() -> None:
+    recs = _recs("rinex_snippet.rnx").records
+    e18 = next(r for r in recs if r.sv == "E18")
+    h = assess_constellation((e18,), e18.toc)
+    assert "E18" in h.unusable and "E5a" in h.unusable["E18"]
+    healthy_f = e18.model_copy(update={"health": 0})
+    h = assess_constellation((healthy_f,), e18.toc)
+    assert h.usable == ("E18",)
