@@ -1,5 +1,5 @@
 const stages = [
-  ['detected', 'Scan'], ['protected', 'Protect'], ['retested', 'Retest'],
+  ['imported', 'Import'], ['detected', 'Scan'], ['protected', 'Protect'], ['retested', 'Retest'],
   ['incident', 'Incident'], ['planned', 'Plan'], ['recovered', 'Recover'],
   ['validated', 'Verify'], ['reported', 'Report'],
 ]
@@ -7,7 +7,7 @@ const stages = [
 export function TransmissionTimeline({ busy, result }) {
   const stage = result?.run.stage
   const activeIndex = stages.findIndex(([id]) => id === stage)
-  const reported = stage === 'reported'
+  const status = stage === 'reported' ? 'Report generated' : activeIndex >= 0 ? `${stages[activeIndex][1]} complete` : 'Ready to run'
 
   return (
     <section
@@ -18,12 +18,12 @@ export function TransmissionTimeline({ busy, result }) {
         <div className="min-w-[210px]">
           <span className="kicker">Lab workflow</span>
           <p className="mt-2 font-display text-[16px] font-medium text-space-text" role="status">
-            {busy ? 'Running on the backend' : reported ? 'Report generated' : 'Ready to run'}
+            {busy ? 'Running on the backend' : status}
           </p>
           {result && <p className="mt-1 break-all font-mono text-[10px] text-space-dim">Run {result.run.run_id}</p>}
         </div>
 
-        <ol className="grid flex-1 grid-cols-4 gap-2 sm:gap-4 lg:max-w-[780px] lg:grid-cols-8" aria-label="Workflow stages">
+        <ol className="grid flex-1 grid-cols-3 gap-2 sm:gap-4 lg:max-w-[780px] lg:grid-cols-9" aria-label="Workflow stages">
           {stages.map(([id, name], index) => {
             const done = index <= activeIndex
             const current = id === stage

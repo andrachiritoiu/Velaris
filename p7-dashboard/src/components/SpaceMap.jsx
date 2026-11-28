@@ -182,11 +182,12 @@ export function SpaceMap({ selectedId, affectedId, nodes, links, path, packet, o
 
     const drawLinks = (c, state) => {
       const proj = new Map(state.nodes.map((n) => [n.id, projectWorld(n, c)]))
+      const isolated = new Set(state.nodes.filter((node) => node.isolated || node.id === state.affectedId).map((node) => node.id))
       state.links.forEach(([a, b]) => {
         const start = proj.get(a)
         const end = proj.get(b)
         if (!start || !end) return
-        const compromised = a === state.affectedId || b === state.affectedId
+        const compromised = isolated.has(a) || isolated.has(b)
         const route = isPathSegment(state.path, a, b)
         ctx.beginPath()
         ctx.moveTo(start.x, start.y)
@@ -225,7 +226,7 @@ export function SpaceMap({ selectedId, affectedId, nodes, links, path, packet, o
       const drawList = []
       const overlays = []
       state.nodes.forEach((node) => {
-        const isolated = node.id === state.affectedId
+        const isolated = node.isolated || node.id === state.affectedId
         const accent = isolated ? '#ff7a6b' : node.color
         const model = getModel(node.type, accent)
         const spin = reduceMotion ? 0 : (model.spin || 0) * now

@@ -16,7 +16,7 @@ function MissionClock() {
   )
 }
 
-export function TopBar({ busy, run, scenario, onScenarioChange, onRun, onFocusIncident, onReplay }) {
+export function TopBar({ busy, run, modeControls, connection, scenario, onScenarioChange, onRun, onFocusIncident, onReplay, children }) {
   return (
     <header className="relative z-20 flex flex-col gap-4 border-b border-space-line/80 bg-space-void/60 px-5 py-4 backdrop-blur-sm sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-10">
       <div className="flex items-center gap-4">
@@ -37,13 +37,15 @@ export function TopBar({ busy, run, scenario, onScenarioChange, onRun, onFocusIn
         <div className="mr-1 hidden items-center gap-2 lg:flex">
           <span
             className="status-dot"
-            style={{ color: busy ? '#ffb15c' : '#7fe0a6' }}
+            style={{ color: connection === 'offline' ? '#ff7a6b' : busy ? '#ffb15c' : '#7fe0a6' }}
           />
           <span className="font-mono text-[10px] tracking-[0.1em] text-space-muted">
-            {busy ? 'RUNNING' : run ? 'RESULTS' : 'READY'}
+            {busy ? 'RUNNING' : connection === 'offline' ? 'OFFLINE' : run?.stage === 'reported' ? 'RESULTS' : 'READY'}
           </span>
           <SignalIcon size={13} />
         </div>
+        {modeControls}
+        {children || <>
         <select className="btn bg-space-void" aria-label="Incident scenario" value={scenario} disabled={busy} onChange={(event) => onScenarioChange(event.target.value)}>
           <option value="gateway_quarantined">Gateway quarantine</option>
           <option value="satellite_loss">Satellite loss</option>
@@ -61,6 +63,7 @@ export function TopBar({ busy, run, scenario, onScenarioChange, onRun, onFocusIn
           <RotateIcon size={14} />
           <span>Replay delivery</span>
         </button>}
+        </>}
       </div>
     </header>
   )

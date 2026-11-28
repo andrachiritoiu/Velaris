@@ -24,10 +24,11 @@ const typeLabel = {
   service: 'MISSION SERVICE',
 }
 
-export function DeviceInspector({ node, affected, log, onSelectSource }) {
-  const isolated = affected?.id === node.id
-  const status = isolated ? affected.status : node.status ? label(node.status) : 'Preview'
+export function DeviceInspector({ node, affected, log, plan, onSelectSource }) {
+  const isolated = node.isolated || affected?.id === node.id
+  const status = affected?.id === node.id ? affected.status : node.status ? label(node.status) : 'Preview'
   const accent = isolated ? '#ff7a6b' : node.color
+  const allocation = node.kind === 'client' ? plan?.allocations.find((item) => item.client_id === node.address) : null
 
   return (
     <aside className="panel panel--notch relative z-10 flex min-h-[480px] flex-col p-5 sm:p-6" aria-live="polite">
@@ -58,6 +59,7 @@ export function DeviceInspector({ node, affected, log, onSelectSource }) {
       <dl className="mt-5">
         <ReadoutRow label="Device ID" value={node.address} />
         <ReadoutRow label="Status" value={status} tone={isolated ? 'bad' : 'default'} />
+        {allocation && <ReadoutRow label="Planned key source" value={label(allocation.key_source)} />}
       </dl>
 
       <div className="mt-auto border-t border-space-line/70 pt-4">
