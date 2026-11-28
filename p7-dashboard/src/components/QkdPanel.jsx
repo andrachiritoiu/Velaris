@@ -17,11 +17,11 @@ import { api } from '../lib/api'
 
 const QBER_LIMIT = 0.11 // BB84 abort threshold (docs/qkd-emulator.md)
 const POLL_MS = 5000
-const TEAL = '#4fe3c7'
-const GOLD = '#ffb15c'
-const CORAL = '#ff7a6b'
-const GRID = 'rgba(140, 160, 220, 0.12)'
-const AXIS = '#565f80'
+const TEAL = '#FFC85C'
+const GOLD = '#FF9C6E'
+const CORAL = '#FF653F'
+const GRID = 'rgba(165, 156, 255, 0.12)'
+const AXIS = '#9A90AD'
 const DASH = '—'
 
 const fmtBps = (v) => (v == null ? DASH : v >= 1e6 ? `${(v / 1e6).toFixed(2)} Mbps` : v >= 1e3 ? `${(v / 1e3).toFixed(1)} kbps` : `${Math.round(v)} bps`)
@@ -85,7 +85,7 @@ function ChartTooltip({ active, payload }) {
 function AbortDot({ cx, cy, payload }) {
   if (cx == null || cy == null) return null
   return payload.aborted
-    ? <circle cx={cx} cy={cy} r={4} fill={CORAL} stroke="#05060e" strokeWidth={1} />
+    ? <circle cx={cx} cy={cy} r={4} fill={CORAL} stroke="#16115E" strokeWidth={1} />
     : <circle cx={cx} cy={cy} r={2} fill={TEAL} />
 }
 
@@ -214,7 +214,7 @@ export function QkdPanel({ refreshKey }) {
                         <YAxis domain={[0, yMax]} stroke={AXIS} tick={{ fill: AXIS, fontSize: 9, fontFamily: 'Made Tommy' }} tickLine={false} axisLine={{ stroke: GRID }} tickFormatter={(v) => `${v}%`} width={46} />
                         <Tooltip content={<ChartTooltip />} cursor={{ stroke: GRID }} />
                         <ReferenceLine y={QBER_LIMIT * 100} stroke={GOLD} strokeDasharray="4 4" />
-                        <Line type="monotone" dataKey="pct" stroke={TEAL} strokeWidth={2} dot={<AbortDot />} activeDot={{ r: 5, fill: TEAL, stroke: '#05060e', strokeWidth: 1 }} isAnimationActive={false} connectNulls={false} />
+                        <Line type="monotone" dataKey="pct" stroke={TEAL} strokeWidth={2} dot={<AbortDot />} activeDot={{ r: 5, fill: TEAL, stroke: '#16115E', strokeWidth: 1 }} isAnimationActive={false} connectNulls={false} />
                       </LineChart>
                     </ResponsiveContainer>
                   </div>

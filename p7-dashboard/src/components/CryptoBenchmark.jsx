@@ -5,10 +5,10 @@ const SERIES = [
   { key: 'classical', label: 'Classical · X25519 / Ed25519', color: '#28a794' },
   { key: 'pqc', label: 'PQC · ML-KEM-768 / ML-DSA-65', color: '#8063d8' },
 ]
-const INK = '#e8ecfb'
-const MUTED = '#8a96b8'
+const INK = '#FFF4E6'
+const MUTED = '#CCC2C8'
 const DIM = '#525d80'
-const GRID = '#2a3156'
+const GRID = '#3730AA'
 
 function number(value, digits = 3) {
   return value == null ? '—' : value.toFixed(digits)
@@ -151,7 +151,7 @@ function LatencyChart({ result }) {
             </g>
           )
         })}
-        <line x1={margin.left} x2={width - margin.right} y1={margin.top + plotHeight} y2={margin.top + plotHeight} stroke="#3a4166" strokeWidth="1" />
+        <line x1={margin.left} x2={width - margin.right} y1={margin.top + plotHeight} y2={margin.top + plotHeight} stroke="#4A42C0" strokeWidth="1" />
         <text x={margin.left - 7} y={margin.top - 8} textAnchor="end" fill={DIM} fontSize="8">ms</text>
       </svg>
       <DataTable
@@ -225,7 +225,7 @@ function NetworkChart({ result }) {
             </g>
           )
         })}
-        <line x1={margin.left} x2={margin.left} y1={margin.top} y2={height - margin.bottom} stroke="#3a4166" strokeWidth="1" />
+        <line x1={margin.left} x2={margin.left} y1={margin.top} y2={height - margin.bottom} stroke="#4A42C0" strokeWidth="1" />
         <text x={margin.left} y={height - 5} textAnchor="middle" fill={DIM} fontSize="8">ms</text>
       </svg>
       <p className="mt-1 text-[10px] leading-4 text-space-dim">
@@ -369,7 +369,6 @@ export function CryptoBenchmark() {
       <div className="panel panel--notch p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <span className="kicker">Cryptographic performance</span>
             <h2 className="mt-2 font-display text-[22px] font-semibold text-space-text">Classical vs post-quantum</h2>
             <p className="mt-1 max-w-[720px] text-xs leading-5 text-space-muted">
               Real local X25519/Ed25519 and ML-KEM-768/ML-DSA-65 operations with the same HKDF-SHA256 and AES-256-GCM path.

@@ -17,10 +17,10 @@ import { CITIES, assignStations, latLonToVector3 } from '../data/geoSites'
 const R = 1
 const SAT_R = 1.52
 const COLORS = {
-  satellite: new THREE.Color('#4fe3c7'),
-  service: new THREE.Color('#ffb15c'),
-  ground: new THREE.Color('#6ea8ff'),
-  isolated: new THREE.Color('#ff7a6b'),
+  satellite: new THREE.Color('#FFC85C'),
+  service: new THREE.Color('#FF9C6E'),
+  ground: new THREE.Color('#A59CFF'),
+  isolated: new THREE.Color('#FF653F'),
   selected: new THREE.Color('#ffffff'),
 }
 // Optional local override (drop a file at p7-dashboard/public/earth-dark.jpg),
@@ -50,7 +50,7 @@ function labelTexture(text) {
   canvas.height = 40
   ctx.font = font
   ctx.textBaseline = 'middle'
-  ctx.fillStyle = 'rgba(5,6,14,0.72)'
+  ctx.fillStyle = 'rgba(22, 17, 94,0.72)'
   ctx.fillRect(0, 0, width, 40)
   ctx.fillStyle = 'rgba(232,238,251,0.96)'
   ctx.fillText(text, pad, 21)
@@ -59,7 +59,7 @@ function labelTexture(text) {
   return { texture, aspect: width / 40 }
 }
 
-export function SpaceMap({ selectedId, affectedId, nodes, links, path, packet, onSelect }) {
+export function SpaceMap({ selectedId, affectedId, nodes, links, path, packet, onSelect, linkTones }) {
   const mountRef = useRef(null)
   const propsRef = useRef({ packet, onSelect })
   const coreRef = useRef(null)
@@ -88,7 +88,7 @@ export function SpaceMap({ selectedId, affectedId, nodes, links, path, packet, o
 
     const scene = new THREE.Scene()
     const camera = new THREE.PerspectiveCamera(42, (mount.clientWidth || 1) / (mount.clientHeight || 1), 0.1, 100)
-    camera.position.set(0.4, 1.0, 3.3)
+    latLonToVector3(40, 12, 3.2, camera.position)
 
     const controls = new OrbitControls(camera, renderer.domElement)
     controls.enableDamping = true
@@ -97,8 +97,8 @@ export function SpaceMap({ selectedId, affectedId, nodes, links, path, packet, o
     controls.minDistance = 1.5
     controls.maxDistance = 6
     controls.rotateSpeed = 0.6
-    controls.autoRotate = !reduceMotion
-    controls.autoRotateSpeed = 0.3
+    controls.enableZoom = false
+    controls.autoRotate = false
 
     const root = new THREE.Group()
     scene.add(root)
@@ -203,7 +203,7 @@ export function SpaceMap({ selectedId, affectedId, nodes, links, path, packet, o
     reticle.renderOrder = 4
     root.add(reticle)
 
-    const packetMesh = new THREE.Mesh(new THREE.SphereGeometry(0.03, 16, 16), new THREE.MeshBasicMaterial({ color: new THREE.Color('#4fe3c7') }))
+    const packetMesh = new THREE.Mesh(new THREE.SphereGeometry(0.03, 16, 16), new THREE.MeshBasicMaterial({ color: new THREE.Color('#FFC85C') }))
     packetMesh.visible = false
     packetMesh.renderOrder = 5
     root.add(packetMesh)
@@ -341,34 +341,29 @@ export function SpaceMap({ selectedId, affectedId, nodes, links, path, packet, o
     const core = coreRef.current
     if (!core) return
     rebuild(core, nodes || [], links || [], path || [])
-    applyHighlight(core, selectedId, affectedId)
+    applyHighlight(core, selectedId, affectedId, linkTones)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nodes, links, path])
 
   useEffect(() => {
     const core = coreRef.current
     if (!core || !core.dynamic.markers) return
-    applyHighlight(core, selectedId, affectedId)
-  }, [selectedId, affectedId])
+    applyHighlight(core, selectedId, affectedId, linkTones)
+  }, [selectedId, affectedId, linkTones])
 
   return (
     <>
-      <div ref={mountRef} className="space-canvas" tabIndex={0} role="img" aria-label="3D Earth mission map. Drag to orbit, scroll to zoom, click a device to inspect it." />
-      <div className="pointer-events-none absolute right-6 top-6 z-[4] flex flex-col items-end gap-1 text-right font-mono text-[9px] leading-[1.5] tracking-[0.12em] text-space-dim">
-        <span title="Aligned with the EU direction to move to quantum-safe cryptography (QKD here is emulated; PQC uses ML-KEM in the lab).">QUANTUM-SAFE TRANSITION</span>
-        <span title="Encryption follows established published standards; no compliance numbers are claimed.">ENCRYPTION · PUBLISHED STANDARDS</span>
-        <span title="Efficient routing and low-overhead rendering reduce compute, supporting carbon-reduction goals.">LOW-CARBON ROUTING</span>
-      </div>
+      <div ref={mountRef} className="space-canvas" tabIndex={0} role="img" aria-label="Globe view of the network. Drag to turn the globe, click a device for details." />
       {failed && (
         <div className="absolute inset-0 z-[5] flex flex-col items-center justify-center gap-3 bg-space-void/90 p-6 text-center">
-          <p className="font-mono text-[11px] tracking-[0.1em] text-space-muted">3D MAP UNAVAILABLE — WEBGL NOT SUPPORTED</p>
+          <p className="text-[14px] text-space-muted">The globe needs WebGL, which this browser does not offer. The graph view shows the same network.</p>
           <div className="flex max-w-[520px] flex-wrap justify-center gap-1.5">
             {(nodes || []).map((node) => (
               <button
                 key={node.id}
                 type="button"
                 onClick={() => onSelect && onSelect(node.id)}
-                className="border border-space-edge px-2 py-1 font-mono text-[10px] text-space-muted transition-colors hover:text-space-text"
+                className="rounded-full border border-space-edge px-2.5 py-1 text-[12px] text-space-muted transition-colors hover:text-space-text"
               >
                 {node.name || node.id}
               </button>
@@ -519,7 +514,7 @@ function rebuild(core, nodes, links, path) {
   })
 }
 
-function applyHighlight(core, selectedId, affectedId) {
+function applyHighlight(core, selectedId, affectedId, linkTones) {
   const { dynamic, reticle } = core
   const markers = dynamic.markers
   if (!markers) return
@@ -540,8 +535,14 @@ function applyHighlight(core, selectedId, affectedId) {
   // Recolour arcs: compromised (touching an isolated/affected node) in coral,
   // the active delivery path in teal, everything else faint.
   dynamic.arcs.forEach(({ line, a, b, onPath }) => {
+    const tone = linkTones?.get(`${a}|${b}`)
+    if (tone) {
+      line.material.color.set(tone.color)
+      line.material.opacity = tone.opacity
+      return
+    }
     const compromised = isIso(a) || isIso(b)
-    line.material.color.set(compromised ? '#ff7a6b' : onPath ? '#4fe3c7' : '#2f6c86')
+    line.material.color.set(compromised ? '#FF653F' : onPath ? '#FFC85C' : '#A59CFF')
     line.material.opacity = compromised ? 0.8 : onPath ? 0.85 : 0.28
   })
 

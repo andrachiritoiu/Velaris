@@ -1,10 +1,10 @@
 // Project the P1 topology into the satellite-to-client path drawn by P6.
 const ISOLATING = new Set(['quarantined', 'unavailable'])
 const groups = {
-  satellite: { type: 'satellite', role: 'Satellite', color: '#4fe3c7', x: -1.55 },
-  gateway: { type: 'ground', role: 'Ground gateway', color: '#6ea8ff', x: -0.55 },
-  terminal: { type: 'ground', role: 'Terminal', color: '#a3adfa', x: 0.38 },
-  client: { type: 'service', role: 'Mission service', color: '#ffb15c', x: 1.35 },
+  satellite: { type: 'satellite', role: 'Satellite', color: '#FFC85C', x: -1.55 },
+  gateway: { type: 'ground', role: 'Ground gateway', color: '#A59CFF', x: -0.55 },
+  terminal: { type: 'ground', role: 'Terminal', color: '#C9C3FF', x: 0.38 },
+  client: { type: 'service', role: 'Mission service', color: '#FF9C6E', x: 1.35 },
 }
 
 function column(items, kind, affected) {

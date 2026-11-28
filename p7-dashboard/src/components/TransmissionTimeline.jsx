@@ -16,7 +16,6 @@ export function TransmissionTimeline({ busy, result }) {
     >
       <div className="mx-auto flex max-w-[1680px] flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-[210px]">
-          <span className="kicker">Lab workflow</span>
           <p className="mt-2 font-display text-[16px] font-medium text-space-text" role="status">
             {busy ? 'Running on the backend' : status}
           </p>
