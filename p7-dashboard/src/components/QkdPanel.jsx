@@ -148,6 +148,7 @@ export function QkdPanel({ refreshKey }) {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <h2 className="font-display text-lg text-space-text">Quantum key distribution</h2>
+            <span className="chip">Reference links</span>
             <span className="chip chip--emulated" title="No quantum hardware — BB84 statistics are simulated in an isolated lab (docs/qkd-emulator.md).">Emulated</span>
             {stale && <span className="chip chip--bad">Stale</span>}
           </div>
