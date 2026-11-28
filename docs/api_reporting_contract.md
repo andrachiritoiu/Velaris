@@ -49,3 +49,7 @@ An empty list means nothing was saved. An unknown `run_id` returns `404 missing_
 ## Live lab reporting
 
 The default app runs the P6 simulation through P1's workflow. `POST /api/lab/demo` returns the completed run, plan, report, and observer results. Fetch the saved results and reports by `run_id`, and follow each evidence reference for the independent hop and receiver checks. P6 uses the P8 disclaimer file in generated reports. The reporting hook remains the P8 integration boundary. [Run the integrated lab](p6-backend-integration.md)
+
+In `limitations`, the report also states what a restoration time measures and has one line starting `Client <id>:` for every
+client without a time. A blank time is not success. P8's rules (`tests/acceptance/`) need, for each timed client, a passing
+`recovery:<route_id>` observation, and all disclaimers.

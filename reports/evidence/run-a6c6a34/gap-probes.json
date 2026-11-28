@@ -1,0 +1,217 @@
+{
+  "all_backups_down": {
+    "steps": {
+      "scan": 200,
+      "protect": 200,
+      "retest": 200,
+      "incident": 201,
+      "optimize": 200,
+      "execute": 202,
+      "validate": [
+        409,
+        {
+          "error": {
+            "code": "conflict",
+            "message": "Observed checks did not all pass"
+          }
+        }
+      ],
+      "report": [
+        409,
+        {
+          "error": {
+            "code": "conflict",
+            "message": "reported requires stage validated"
+          }
+        }
+      ]
+    },
+    "allocations": [],
+    "report_created": false,
+    "run_state": {
+      "run_id": "32efce0f-9854-473f-9524-825d4a80a1bd",
+      "topology_version": "p6-integrated-demo-v1",
+      "stage": "recovered",
+      "status": "failed",
+      "active_step": null
+    }
+  },
+  "p2_fixture": {
+    "target": "GW-FRA",
+    "steps": {
+      "scan": 200,
+      "protect": 200,
+      "retest": 200,
+      "incident": 201,
+      "optimize": 200,
+      "execute": 202,
+      "validate": 200,
+      "report": 201
+    },
+    "allocations": [
+      {
+        "client_id": "CL-CI",
+        "route_id": "R:GW-BTZ:SAT-B:T-CI-1",
+        "bandwidth_mbps": 20.0,
+        "key_source": "pqc"
+      },
+      {
+        "client_id": "CL-EMS",
+        "route_id": "R:GW-BUC:SAT-C:T-EMS-1",
+        "bandwidth_mbps": 30.0,
+        "key_source": "qkd_emulated"
+      },
+      {
+        "client_id": "CL-GOV",
+        "route_id": "R:GW-BTZ:SAT-B:T-GOV-2",
+        "bandwidth_mbps": 25.0,
+        "key_source": "qkd_emulated"
+      }
+    ],
+    "rejected": [
+      {
+        "route_id": "R:GW-BTZ:SAT-B:T-EMS-2",
+        "reason": "ALTERNATE_NOT_SELECTED"
+      },
+      {
+        "route_id": "R:GW-BTZ:SAT-C:T-EMS-1",
+        "reason": "ALTERNATE_NOT_SELECTED"
+      },
+      {
+        "route_id": "R:GW-BTZ:SAT-C:T-MIL-2",
+        "reason": "CAPACITY_EXCEEDED"
+      },
+      {
+        "route_id": "R:GW-BUC:SAT-C:T-MIL-2",
+        "reason": "CAPACITY_EXCEEDED"
+      },
+      {
+        "route_id": "R:GW-FRA:SAT-A:T-COM-1",
+        "reason": "ROUTE_UNAVAILABLE"
+      },
+      {
+        "route_id": "R:GW-FRA:SAT-A:T-GOV-1",
+        "reason": "ROUTE_UNAVAILABLE"
+      },
+      {
+        "route_id": "R:GW-FRA:SAT-A:T-MIL-1",
+        "reason": "ROUTE_UNAVAILABLE"
+      },
+      {
+        "route_id": "R:GW-FRA:SAT-B:T-CI-1",
+        "reason": "ROUTE_UNAVAILABLE"
+      },
+      {
+        "route_id": "R:GW-FRA:SAT-B:T-EMS-2",
+        "reason": "ROUTE_UNAVAILABLE"
+      },
+      {
+        "route_id": "R:GW-FRA:SAT-B:T-GOV-2",
+        "reason": "ROUTE_UNAVAILABLE"
+      }
+    ],
+    "restorations": [
+      {
+        "client_id": "CL-CI",
+        "rto_seconds": 300.0,
+        "observed_restore_seconds": null,
+        "sla_met": null
+      },
+      {
+        "client_id": "CL-COM",
+        "rto_seconds": 300.0,
+        "observed_restore_seconds": null,
+        "sla_met": null
+      },
+      {
+        "client_id": "CL-EMS",
+        "rto_seconds": 300.0,
+        "observed_restore_seconds": null,
+        "sla_met": null
+      },
+      {
+        "client_id": "CL-GOV",
+        "rto_seconds": 300.0,
+        "observed_restore_seconds": null,
+        "sla_met": null
+      },
+      {
+        "client_id": "CL-MIL",
+        "rto_seconds": 300.0,
+        "observed_restore_seconds": null,
+        "sla_met": null
+      }
+    ],
+    "tests": [
+      [
+        "retest:R:GW-BTZ:SAT-B:T-CI-1",
+        "pass"
+      ],
+      [
+        "tampered_frame_rejected",
+        "pass"
+      ],
+      [
+        "replay_rejected",
+        "pass"
+      ],
+      [
+        "retest:R:GW-BTZ:SAT-B:T-GOV-2",
+        "pass"
+      ],
+      [
+        "retest:R:GW-BUC:SAT-C:T-EMS-1",
+        "pass"
+      ],
+      [
+        "retest:R:GW-FRA:SAT-A:T-COM-1",
+        "pass"
+      ],
+      [
+        "retest:R:GW-FRA:SAT-A:T-MIL-1",
+        "pass"
+      ],
+      [
+        "recovery:R:GW-BTZ:SAT-B:T-CI-1",
+        "pass"
+      ],
+      [
+        "recovery:R:GW-BUC:SAT-C:T-EMS-1",
+        "pass"
+      ],
+      [
+        "recovery:R:GW-BTZ:SAT-B:T-GOV-2",
+        "pass"
+      ]
+    ],
+    "limitations": [
+      "Recovery uses the P3 CP-SAT optimizer with live P6 constraints.",
+      "Durations measure in-process fictional lab probes. QKD key material is emulated.",
+      "Cost estimates require the separate P8 pricing model.",
+      "A restoration time runs from the incident to the first verified delivery after it, so in the step-by-step workflow it includes operator waiting time.",
+      "Client CL-CI: delivery verified after the incident on R:GW-BTZ:SAT-B:T-CI-1; no restoration time recorded.",
+      "Client CL-COM: not restored; the recovery plan assigns it no route. Rejected routes: R:GW-FRA:SAT-A:T-COM-1 ROUTE_UNAVAILABLE.",
+      "Client CL-EMS: delivery verified after the incident on R:GW-BUC:SAT-C:T-EMS-1; no restoration time recorded.",
+      "Client CL-GOV: delivery verified after the incident on R:GW-BTZ:SAT-B:T-GOV-2; no restoration time recorded.",
+      "Client CL-MIL: not restored; the recovery plan assigns it no route. Rejected routes: R:GW-BTZ:SAT-C:T-MIL-2 CAPACITY_EXCEEDED; R:GW-BUC:SAT-C:T-MIL-2 CAPACITY_EXCEEDED; R:GW-FRA:SAT-A:T-MIL-1 ROUTE_UNAVAILABLE."
+    ]
+  },
+  "false_report": {
+    "status": 201,
+    "restorations": [
+      {
+        "client_id": "command",
+        "rto_seconds": 2.0,
+        "observed_restore_seconds": 0.001,
+        "sla_met": true
+      },
+      {
+        "client_id": "emergency",
+        "rto_seconds": 2.0,
+        "observed_restore_seconds": 0.001,
+        "sla_met": true
+      }
+    ],
+    "limitations": []
+  }
+}
