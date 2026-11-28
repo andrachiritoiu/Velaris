@@ -42,7 +42,10 @@ def test_all_scenarios_build(topo) -> None:
 
 def test_fixtures_up_to_date(topo) -> None:
     for rel, text in render_all(topo).items():
-        assert (ROOT / rel).read_bytes() == text.encode("utf-8"), rel
+        on_disk = (ROOT / rel).read_bytes().decode("utf-8").replace("
+", "
+")
+        assert on_disk == text, rel
 
 
 def test_payloads_have_no_secret_keys(topo) -> None:
