@@ -1,0 +1,11 @@
+{
+  "file_name": "BRDC00WRD_S_20263310000_01D_MN.rnx.gz",
+  "source_url": "https://igs.bkg.bund.de/root_ftp/IGS/BRDC/2026/331/BRDC00WRD_S_20263310000_01D_MN.rnx.gz",
+  "source_archive": "BKG GNSS Data Center, IGS broadcast ephemeris (merged daily BRDC)",
+  "retrieved_at": "2026-11-28T15:06:28+00:00",
+  "sha256": "56a8a5b213763ae8fe63951aa4e2cfeb069311d6b32b8367991c22f6aab0f64c",
+  "size_bytes": 1388261,
+  "label": "REAL_RECORDED",
+  "data_day": "2026-331 (year-day of year, UTC)",
+  "notes": "Merged broadcast navigation messages as recorded by IGS stations; P2 uses Galileo records only."
+}

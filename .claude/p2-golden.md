@@ -65,3 +65,19 @@ S4: GOV SPOF · EMS FALSE_REDUNDANCY · CI SPOF · MIL SINGLE_ROUTE (BTZ-C-MIL2)
 Severity: NO_ROUTE CRITICAL; SINGLE_ROUTE, SPOF, FALSE_REDUNDANCY HIGH; DATA_GAP MEDIUM.
 DATA_GAP: a gateway with empty failure_domains (or dangling refs) on a client's routes -> that client gets DATA_GAP
 instead of a classification. Satellites/terminals may have no declared FDs.
+
+## Galileo (hand-checked by lead from the real file)
+Cached file: data/galileo/BRDC00WRD_S_20263310000_01D_MN.rnx.gz (RINEX 3.05 mixed, gzip; provenance.json holds
+URL, sha256, retrieved_at, label REAL_RECORDED). Galileo record = 8 lines: SV/epoch/clock line + 7 orbit lines, fields
+19 chars wide starting at col 4 (col 23 for 2nd value of the first line). BO5 field 1 = data sources (bit0 I/NAV E1-B,
+bit1 F/NAV E5a, bit2 I/NAV E5b); BO6 field 0 = SISA (m; 255 = NAPA -> unusable), field 1 = SV health:
+bit0 E1B DVS, bits1-2 E1B HS, bit3 E5a DVS, bits4-5 E5a HS, bit6 E5b DVS, bits7-8 E5b HS.
+Usable = SISA != 255 and HS=0 and DVS=0 on the signals of the record's source (I/NAV: E1B+E5b; F/NAV: E5a) and
+record age <= 4 h at the evaluation time. Per SV use the latest I/NAV record with toc <= at (F/NAV only if no I/NAV).
+Other constellations (G, R, C, J, S, I lines) are skipped (GPS/BDS/QZSS/IRNSS records 8 lines, GLONASS/SBAS 4).
+tests/data/rinex_snippet.rnx: G06 (skip) · E11 I/NAV ds 517 health 0 SISA 3.12 -> usable ·
+  E09 I/NAV ds 517 health 130 -> E1B HS=1, E5b HS=1 -> unusable · E18 F/NAV ds 258 health 24 -> E5a DVS=1, HS=1 -> unusable.
+tests/data/rinex_snippet_corrupt.rnx: E11 ok + E09 with garbage health field -> 1 record, 1 error (no crash).
+Real file at 2026-11-27T12:00:00Z: 30 Galileo SVs, 27 usable, unusable E09, E14, E18 (health 130). TimingStatus
+VERIFIED for both sites (27 >= 4) in real mode; what_if marking all but 3 usable unusable -> DEGRADED.
+Missing file or sha mismatch -> UNKNOWN; UNKNOWN timing -> gateways DEGRADED with reason TIMING_UNKNOWN.
