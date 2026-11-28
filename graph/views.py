@@ -69,6 +69,7 @@ class RejectedRoute(_Frozen):
 
 class RouteEvaluation(_Frozen):
     topology_version: int
+    exclude_degraded: bool = True
     available_key_sources: tuple[KeySource, ...]
     eligible: tuple[EligibleRoute, ...]       # sorted by route_id
     rejected: tuple[RejectedRoute, ...]       # sorted by route_id

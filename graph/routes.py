@@ -118,7 +118,7 @@ def evaluate_routes(
                 verification=Verification.UNVERIFIED, encryption=r.encryption,
                 supported_key_sources=tuple(keys), qkd_link_id=gw.qkd_link_id))
     return RouteEvaluation(
-        topology_version=s.version,
+        topology_version=s.version, exclude_degraded=exclude_degraded,
         available_key_sources=tuple(sorted(available_key_sources, key=lambda k: k.value)),
         eligible=tuple(eligible), rejected=tuple(rejected))
 

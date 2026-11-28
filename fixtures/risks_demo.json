@@ -1,0 +1,532 @@
+{
+  "S0": [
+    {
+      "apparent_redundancy": 2,
+      "client_id": "CL-CI",
+      "cut_domains": [
+        [
+          "FD-TIMING-SITE-LUX"
+        ],
+        [
+          "NODE:SAT-B"
+        ],
+        [
+          "NODE:T-CI-1"
+        ]
+      ],
+      "effective_redundancy": 1,
+      "finding": "SPOF",
+      "message": "CL-CI: 2 routes share a single point of failure (FD-TIMING-SITE-LUX, NODE:SAT-B, NODE:T-CI-1)",
+      "observed_encryption": null,
+      "recommended_encryption": null,
+      "recommended_key_source": null,
+      "route_id": null,
+      "route_ids": [
+        "R:GW-BTZ:SAT-B:T-CI-1",
+        "R:GW-FRA:SAT-B:T-CI-1"
+      ],
+      "severity": "HIGH",
+      "status": "OPEN"
+    },
+    {
+      "apparent_redundancy": 1,
+      "client_id": "CL-COM",
+      "cut_domains": [
+        [
+          "FD-POWER-DE"
+        ],
+        [
+          "FD-TIMING-SITE-LUX"
+        ],
+        [
+          "NODE:GW-FRA"
+        ],
+        [
+          "NODE:SAT-A"
+        ],
+        [
+          "NODE:T-COM-1"
+        ]
+      ],
+      "effective_redundancy": 1,
+      "finding": "SINGLE_ROUTE",
+      "message": "CL-COM: only one usable route",
+      "observed_encryption": null,
+      "recommended_encryption": null,
+      "recommended_key_source": null,
+      "route_id": null,
+      "route_ids": [
+        "R:GW-FRA:SAT-A:T-COM-1"
+      ],
+      "severity": "HIGH",
+      "status": "OPEN"
+    },
+    {
+      "apparent_redundancy": 3,
+      "client_id": "CL-GOV",
+      "cut_domains": [
+        [
+          "FD-TIMING-SITE-LUX"
+        ]
+      ],
+      "effective_redundancy": 1,
+      "finding": "FALSE_REDUNDANCY",
+      "message": "CL-GOV: 3 routes depend on shared domain FD-TIMING-SITE-LUX",
+      "observed_encryption": null,
+      "recommended_encryption": null,
+      "recommended_key_source": null,
+      "route_id": null,
+      "route_ids": [
+        "R:GW-BTZ:SAT-B:T-GOV-2",
+        "R:GW-FRA:SAT-A:T-GOV-1",
+        "R:GW-FRA:SAT-B:T-GOV-2"
+      ],
+      "severity": "HIGH",
+      "status": "OPEN"
+    }
+  ],
+  "S1": [
+    {
+      "apparent_redundancy": 2,
+      "client_id": "CL-CI",
+      "cut_domains": [
+        [
+          "FD-TIMING-SITE-LUX"
+        ],
+        [
+          "NODE:SAT-B"
+        ],
+        [
+          "NODE:T-CI-1"
+        ]
+      ],
+      "effective_redundancy": 1,
+      "finding": "SPOF",
+      "message": "CL-CI: 2 routes share a single point of failure (FD-TIMING-SITE-LUX, NODE:SAT-B, NODE:T-CI-1)",
+      "observed_encryption": null,
+      "recommended_encryption": null,
+      "recommended_key_source": null,
+      "route_id": null,
+      "route_ids": [
+        "R:GW-BTZ:SAT-B:T-CI-1",
+        "R:GW-FRA:SAT-B:T-CI-1"
+      ],
+      "severity": "HIGH",
+      "status": "OPEN"
+    },
+    {
+      "apparent_redundancy": 0,
+      "client_id": "CL-COM",
+      "cut_domains": [],
+      "effective_redundancy": 0,
+      "finding": "NO_ROUTE",
+      "message": "CL-COM: no usable route",
+      "observed_encryption": null,
+      "recommended_encryption": null,
+      "recommended_key_source": null,
+      "route_id": null,
+      "route_ids": [],
+      "severity": "CRITICAL",
+      "status": "OPEN"
+    },
+    {
+      "apparent_redundancy": 2,
+      "client_id": "CL-GOV",
+      "cut_domains": [
+        [
+          "FD-TIMING-SITE-LUX"
+        ],
+        [
+          "NODE:SAT-B"
+        ],
+        [
+          "NODE:T-GOV-2"
+        ]
+      ],
+      "effective_redundancy": 1,
+      "finding": "SPOF",
+      "message": "CL-GOV: 2 routes share a single point of failure (FD-TIMING-SITE-LUX, NODE:SAT-B, NODE:T-GOV-2)",
+      "observed_encryption": null,
+      "recommended_encryption": null,
+      "recommended_key_source": null,
+      "route_id": null,
+      "route_ids": [
+        "R:GW-BTZ:SAT-B:T-GOV-2",
+        "R:GW-FRA:SAT-B:T-GOV-2"
+      ],
+      "severity": "HIGH",
+      "status": "OPEN"
+    },
+    {
+      "apparent_redundancy": 2,
+      "client_id": "CL-MIL",
+      "cut_domains": [
+        [
+          "NODE:SAT-C"
+        ],
+        [
+          "NODE:T-MIL-2"
+        ]
+      ],
+      "effective_redundancy": 1,
+      "finding": "SPOF",
+      "message": "CL-MIL: 2 routes share a single point of failure (NODE:SAT-C, NODE:T-MIL-2)",
+      "observed_encryption": null,
+      "recommended_encryption": null,
+      "recommended_key_source": null,
+      "route_id": null,
+      "route_ids": [
+        "R:GW-BTZ:SAT-C:T-MIL-2",
+        "R:GW-BUC:SAT-C:T-MIL-2"
+      ],
+      "severity": "HIGH",
+      "status": "OPEN"
+    }
+  ],
+  "S2": [
+    {
+      "apparent_redundancy": 2,
+      "client_id": "CL-CI",
+      "cut_domains": [
+        [
+          "FD-TIMING-SITE-LUX"
+        ],
+        [
+          "NODE:SAT-B"
+        ],
+        [
+          "NODE:T-CI-1"
+        ]
+      ],
+      "effective_redundancy": 1,
+      "finding": "SPOF",
+      "message": "CL-CI: 2 routes share a single point of failure (FD-TIMING-SITE-LUX, NODE:SAT-B, NODE:T-CI-1)",
+      "observed_encryption": null,
+      "recommended_encryption": null,
+      "recommended_key_source": null,
+      "route_id": null,
+      "route_ids": [
+        "R:GW-BTZ:SAT-B:T-CI-1",
+        "R:GW-FRA:SAT-B:T-CI-1"
+      ],
+      "severity": "HIGH",
+      "status": "OPEN"
+    },
+    {
+      "apparent_redundancy": 1,
+      "client_id": "CL-COM",
+      "cut_domains": [
+        [
+          "FD-POWER-DE"
+        ],
+        [
+          "FD-TIMING-SITE-LUX"
+        ],
+        [
+          "NODE:GW-FRA"
+        ],
+        [
+          "NODE:SAT-A"
+        ],
+        [
+          "NODE:T-COM-1"
+        ]
+      ],
+      "effective_redundancy": 1,
+      "finding": "SINGLE_ROUTE",
+      "message": "CL-COM: only one usable route",
+      "observed_encryption": null,
+      "recommended_encryption": null,
+      "recommended_key_source": null,
+      "route_id": null,
+      "route_ids": [
+        "R:GW-FRA:SAT-A:T-COM-1"
+      ],
+      "severity": "HIGH",
+      "status": "OPEN"
+    },
+    {
+      "apparent_redundancy": 3,
+      "client_id": "CL-EMS",
+      "cut_domains": [
+        [
+          "FD-TIMING-SITE-LUX"
+        ]
+      ],
+      "effective_redundancy": 1,
+      "finding": "FALSE_REDUNDANCY",
+      "message": "CL-EMS: 3 routes depend on shared domain FD-TIMING-SITE-LUX",
+      "observed_encryption": null,
+      "recommended_encryption": null,
+      "recommended_key_source": null,
+      "route_id": null,
+      "route_ids": [
+        "R:GW-BTZ:SAT-B:T-EMS-2",
+        "R:GW-BTZ:SAT-C:T-EMS-1",
+        "R:GW-FRA:SAT-B:T-EMS-2"
+      ],
+      "severity": "HIGH",
+      "status": "OPEN"
+    },
+    {
+      "apparent_redundancy": 3,
+      "client_id": "CL-GOV",
+      "cut_domains": [
+        [
+          "FD-TIMING-SITE-LUX"
+        ]
+      ],
+      "effective_redundancy": 1,
+      "finding": "FALSE_REDUNDANCY",
+      "message": "CL-GOV: 3 routes depend on shared domain FD-TIMING-SITE-LUX",
+      "observed_encryption": null,
+      "recommended_encryption": null,
+      "recommended_key_source": null,
+      "route_id": null,
+      "route_ids": [
+        "R:GW-BTZ:SAT-B:T-GOV-2",
+        "R:GW-FRA:SAT-A:T-GOV-1",
+        "R:GW-FRA:SAT-B:T-GOV-2"
+      ],
+      "severity": "HIGH",
+      "status": "OPEN"
+    },
+    {
+      "apparent_redundancy": 2,
+      "client_id": "CL-MIL",
+      "cut_domains": [
+        [
+          "FD-TIMING-SITE-LUX"
+        ]
+      ],
+      "effective_redundancy": 1,
+      "finding": "FALSE_REDUNDANCY",
+      "message": "CL-MIL: 2 routes depend on shared domain FD-TIMING-SITE-LUX",
+      "observed_encryption": null,
+      "recommended_encryption": null,
+      "recommended_key_source": null,
+      "route_id": null,
+      "route_ids": [
+        "R:GW-BTZ:SAT-C:T-MIL-2",
+        "R:GW-FRA:SAT-A:T-MIL-1"
+      ],
+      "severity": "HIGH",
+      "status": "OPEN"
+    }
+  ],
+  "S3": [
+    {
+      "apparent_redundancy": 2,
+      "client_id": "CL-CI",
+      "cut_domains": [
+        [
+          "FD-TIMING-SITE-LUX"
+        ],
+        [
+          "NODE:SAT-B"
+        ],
+        [
+          "NODE:T-CI-1"
+        ]
+      ],
+      "effective_redundancy": 1,
+      "finding": "SPOF",
+      "message": "CL-CI: 2 routes share a single point of failure (FD-TIMING-SITE-LUX, NODE:SAT-B, NODE:T-CI-1)",
+      "observed_encryption": null,
+      "recommended_encryption": null,
+      "recommended_key_source": null,
+      "route_id": null,
+      "route_ids": [
+        "R:GW-BTZ:SAT-B:T-CI-1",
+        "R:GW-FRA:SAT-B:T-CI-1"
+      ],
+      "severity": "HIGH",
+      "status": "OPEN"
+    },
+    {
+      "apparent_redundancy": 1,
+      "client_id": "CL-COM",
+      "cut_domains": [
+        [
+          "FD-POWER-DE"
+        ],
+        [
+          "FD-TIMING-SITE-LUX"
+        ],
+        [
+          "NODE:GW-FRA"
+        ],
+        [
+          "NODE:SAT-A"
+        ],
+        [
+          "NODE:T-COM-1"
+        ]
+      ],
+      "effective_redundancy": 1,
+      "finding": "SINGLE_ROUTE",
+      "message": "CL-COM: only one usable route",
+      "observed_encryption": null,
+      "recommended_encryption": null,
+      "recommended_key_source": null,
+      "route_id": null,
+      "route_ids": [
+        "R:GW-FRA:SAT-A:T-COM-1"
+      ],
+      "severity": "HIGH",
+      "status": "OPEN"
+    },
+    {
+      "apparent_redundancy": 3,
+      "client_id": "CL-GOV",
+      "cut_domains": [
+        [
+          "FD-TIMING-SITE-LUX"
+        ]
+      ],
+      "effective_redundancy": 1,
+      "finding": "FALSE_REDUNDANCY",
+      "message": "CL-GOV: 3 routes depend on shared domain FD-TIMING-SITE-LUX",
+      "observed_encryption": null,
+      "recommended_encryption": null,
+      "recommended_key_source": null,
+      "route_id": null,
+      "route_ids": [
+        "R:GW-BTZ:SAT-B:T-GOV-2",
+        "R:GW-FRA:SAT-A:T-GOV-1",
+        "R:GW-FRA:SAT-B:T-GOV-2"
+      ],
+      "severity": "HIGH",
+      "status": "OPEN"
+    }
+  ],
+  "S4": [
+    {
+      "apparent_redundancy": 2,
+      "client_id": "CL-CI",
+      "cut_domains": [
+        [
+          "FD-TIMING-SITE-LUX"
+        ],
+        [
+          "NODE:SAT-B"
+        ],
+        [
+          "NODE:T-CI-1"
+        ]
+      ],
+      "effective_redundancy": 1,
+      "finding": "SPOF",
+      "message": "CL-CI: 2 routes share a single point of failure (FD-TIMING-SITE-LUX, NODE:SAT-B, NODE:T-CI-1)",
+      "observed_encryption": null,
+      "recommended_encryption": null,
+      "recommended_key_source": null,
+      "route_id": null,
+      "route_ids": [
+        "R:GW-BTZ:SAT-B:T-CI-1",
+        "R:GW-FRA:SAT-B:T-CI-1"
+      ],
+      "severity": "HIGH",
+      "status": "OPEN"
+    },
+    {
+      "apparent_redundancy": 0,
+      "client_id": "CL-COM",
+      "cut_domains": [],
+      "effective_redundancy": 0,
+      "finding": "NO_ROUTE",
+      "message": "CL-COM: no usable route",
+      "observed_encryption": null,
+      "recommended_encryption": null,
+      "recommended_key_source": null,
+      "route_id": null,
+      "route_ids": [],
+      "severity": "CRITICAL",
+      "status": "OPEN"
+    },
+    {
+      "apparent_redundancy": 3,
+      "client_id": "CL-EMS",
+      "cut_domains": [
+        [
+          "FD-TIMING-SITE-LUX"
+        ]
+      ],
+      "effective_redundancy": 1,
+      "finding": "FALSE_REDUNDANCY",
+      "message": "CL-EMS: 3 routes depend on shared domain FD-TIMING-SITE-LUX",
+      "observed_encryption": null,
+      "recommended_encryption": null,
+      "recommended_key_source": null,
+      "route_id": null,
+      "route_ids": [
+        "R:GW-BTZ:SAT-B:T-EMS-2",
+        "R:GW-BTZ:SAT-C:T-EMS-1",
+        "R:GW-FRA:SAT-B:T-EMS-2"
+      ],
+      "severity": "HIGH",
+      "status": "OPEN"
+    },
+    {
+      "apparent_redundancy": 2,
+      "client_id": "CL-GOV",
+      "cut_domains": [
+        [
+          "FD-TIMING-SITE-LUX"
+        ],
+        [
+          "NODE:SAT-B"
+        ],
+        [
+          "NODE:T-GOV-2"
+        ]
+      ],
+      "effective_redundancy": 1,
+      "finding": "SPOF",
+      "message": "CL-GOV: 2 routes share a single point of failure (FD-TIMING-SITE-LUX, NODE:SAT-B, NODE:T-GOV-2)",
+      "observed_encryption": null,
+      "recommended_encryption": null,
+      "recommended_key_source": null,
+      "route_id": null,
+      "route_ids": [
+        "R:GW-BTZ:SAT-B:T-GOV-2",
+        "R:GW-FRA:SAT-B:T-GOV-2"
+      ],
+      "severity": "HIGH",
+      "status": "OPEN"
+    },
+    {
+      "apparent_redundancy": 1,
+      "client_id": "CL-MIL",
+      "cut_domains": [
+        [
+          "FD-POWER-LU"
+        ],
+        [
+          "FD-TIMING-SITE-LUX"
+        ],
+        [
+          "NODE:GW-BTZ"
+        ],
+        [
+          "NODE:SAT-C"
+        ],
+        [
+          "NODE:T-MIL-2"
+        ]
+      ],
+      "effective_redundancy": 1,
+      "finding": "SINGLE_ROUTE",
+      "message": "CL-MIL: only one usable route",
+      "observed_encryption": null,
+      "recommended_encryption": null,
+      "recommended_key_source": null,
+      "route_id": null,
+      "route_ids": [
+        "R:GW-BTZ:SAT-C:T-MIL-2"
+      ],
+      "severity": "HIGH",
+      "status": "OPEN"
+    }
+  ]
+}

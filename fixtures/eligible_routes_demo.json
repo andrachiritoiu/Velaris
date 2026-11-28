@@ -1,0 +1,1311 @@
+{
+  "clients": [
+    {
+      "allowed_key_sources": [
+        "PQC",
+        "QKD"
+      ],
+      "bandwidth_mbps": 20.0,
+      "id": "CL-CI",
+      "name": "Critical Infrastructure",
+      "priority": 3
+    },
+    {
+      "allowed_key_sources": [
+        "PQC",
+        "QKD"
+      ],
+      "bandwidth_mbps": 15.0,
+      "id": "CL-COM",
+      "name": "Commercial Services",
+      "priority": 1
+    },
+    {
+      "allowed_key_sources": [
+        "QKD",
+        "PQC"
+      ],
+      "bandwidth_mbps": 30.0,
+      "id": "CL-EMS",
+      "name": "Emergency Services",
+      "priority": 5
+    },
+    {
+      "allowed_key_sources": [
+        "QKD",
+        "PQC"
+      ],
+      "bandwidth_mbps": 25.0,
+      "id": "CL-GOV",
+      "name": "Government",
+      "priority": 4
+    },
+    {
+      "allowed_key_sources": [
+        "QKD"
+      ],
+      "bandwidth_mbps": 20.0,
+      "id": "CL-MIL",
+      "name": "Military Command",
+      "priority": 5
+    }
+  ],
+  "meta": {
+    "generated_by": "scripts/export_fixtures.py",
+    "provisional": true,
+    "schema": "p2-provisional-0"
+  },
+  "scenarios": {
+    "S0": {
+      "available_key_sources": [
+        "PQC",
+        "QKD"
+      ],
+      "capacity": {
+        "gateway_capacity": {
+          "GW-BTZ": 60.0,
+          "GW-BUC": 40.0,
+          "GW-FRA": 80.0
+        },
+        "gateways_up_mbps": 180.0,
+        "max_deliverable_mbps": 135.0,
+        "satellite_capacity": {
+          "SAT-A": 60.0,
+          "SAT-B": 45.0,
+          "SAT-C": 30.0
+        },
+        "satellites_up_mbps": 135.0
+      },
+      "eligible": [
+        {
+          "capacity_mbps": 45.0,
+          "client_id": "CL-CI",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-BTZ",
+          "qkd_link_id": "QKD-GW-BTZ",
+          "route_id": "R:GW-BTZ:SAT-B:T-CI-1",
+          "satellite_id": "SAT-B",
+          "status": "UP",
+          "supported_key_sources": [
+            "PQC",
+            "QKD"
+          ],
+          "terminal_id": "T-CI-1",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 45.0,
+          "client_id": "CL-EMS",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-BTZ",
+          "qkd_link_id": "QKD-GW-BTZ",
+          "route_id": "R:GW-BTZ:SAT-B:T-EMS-2",
+          "satellite_id": "SAT-B",
+          "status": "UP",
+          "supported_key_sources": [
+            "QKD",
+            "PQC"
+          ],
+          "terminal_id": "T-EMS-2",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 45.0,
+          "client_id": "CL-GOV",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-BTZ",
+          "qkd_link_id": "QKD-GW-BTZ",
+          "route_id": "R:GW-BTZ:SAT-B:T-GOV-2",
+          "satellite_id": "SAT-B",
+          "status": "UP",
+          "supported_key_sources": [
+            "QKD",
+            "PQC"
+          ],
+          "terminal_id": "T-GOV-2",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 30.0,
+          "client_id": "CL-EMS",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-BTZ",
+          "qkd_link_id": "QKD-GW-BTZ",
+          "route_id": "R:GW-BTZ:SAT-C:T-EMS-1",
+          "satellite_id": "SAT-C",
+          "status": "UP",
+          "supported_key_sources": [
+            "QKD",
+            "PQC"
+          ],
+          "terminal_id": "T-EMS-1",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 30.0,
+          "client_id": "CL-MIL",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-BTZ",
+          "qkd_link_id": "QKD-GW-BTZ",
+          "route_id": "R:GW-BTZ:SAT-C:T-MIL-2",
+          "satellite_id": "SAT-C",
+          "status": "UP",
+          "supported_key_sources": [
+            "QKD"
+          ],
+          "terminal_id": "T-MIL-2",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 30.0,
+          "client_id": "CL-EMS",
+          "encryption": "NONE",
+          "gateway_id": "GW-BUC",
+          "qkd_link_id": "QKD-GW-BUC",
+          "route_id": "R:GW-BUC:SAT-C:T-EMS-1",
+          "satellite_id": "SAT-C",
+          "status": "UP",
+          "supported_key_sources": [
+            "QKD",
+            "PQC"
+          ],
+          "terminal_id": "T-EMS-1",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 30.0,
+          "client_id": "CL-MIL",
+          "encryption": "NONE",
+          "gateway_id": "GW-BUC",
+          "qkd_link_id": "QKD-GW-BUC",
+          "route_id": "R:GW-BUC:SAT-C:T-MIL-2",
+          "satellite_id": "SAT-C",
+          "status": "UP",
+          "supported_key_sources": [
+            "QKD"
+          ],
+          "terminal_id": "T-MIL-2",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 60.0,
+          "client_id": "CL-COM",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-FRA",
+          "qkd_link_id": "QKD-GW-FRA",
+          "route_id": "R:GW-FRA:SAT-A:T-COM-1",
+          "satellite_id": "SAT-A",
+          "status": "UP",
+          "supported_key_sources": [
+            "PQC",
+            "QKD"
+          ],
+          "terminal_id": "T-COM-1",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 60.0,
+          "client_id": "CL-GOV",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-FRA",
+          "qkd_link_id": "QKD-GW-FRA",
+          "route_id": "R:GW-FRA:SAT-A:T-GOV-1",
+          "satellite_id": "SAT-A",
+          "status": "UP",
+          "supported_key_sources": [
+            "QKD",
+            "PQC"
+          ],
+          "terminal_id": "T-GOV-1",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 60.0,
+          "client_id": "CL-MIL",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-FRA",
+          "qkd_link_id": "QKD-GW-FRA",
+          "route_id": "R:GW-FRA:SAT-A:T-MIL-1",
+          "satellite_id": "SAT-A",
+          "status": "UP",
+          "supported_key_sources": [
+            "QKD"
+          ],
+          "terminal_id": "T-MIL-1",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 45.0,
+          "client_id": "CL-CI",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-FRA",
+          "qkd_link_id": "QKD-GW-FRA",
+          "route_id": "R:GW-FRA:SAT-B:T-CI-1",
+          "satellite_id": "SAT-B",
+          "status": "UP",
+          "supported_key_sources": [
+            "PQC",
+            "QKD"
+          ],
+          "terminal_id": "T-CI-1",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 45.0,
+          "client_id": "CL-EMS",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-FRA",
+          "qkd_link_id": "QKD-GW-FRA",
+          "route_id": "R:GW-FRA:SAT-B:T-EMS-2",
+          "satellite_id": "SAT-B",
+          "status": "UP",
+          "supported_key_sources": [
+            "QKD",
+            "PQC"
+          ],
+          "terminal_id": "T-EMS-2",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 45.0,
+          "client_id": "CL-GOV",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-FRA",
+          "qkd_link_id": "QKD-GW-FRA",
+          "route_id": "R:GW-FRA:SAT-B:T-GOV-2",
+          "satellite_id": "SAT-B",
+          "status": "UP",
+          "supported_key_sources": [
+            "QKD",
+            "PQC"
+          ],
+          "terminal_id": "T-GOV-2",
+          "verification": "UNVERIFIED"
+        }
+      ],
+      "rejected": [],
+      "topology_version": 1
+    },
+    "S1": {
+      "available_key_sources": [
+        "PQC",
+        "QKD"
+      ],
+      "capacity": {
+        "gateway_capacity": {
+          "GW-BTZ": 60.0,
+          "GW-BUC": 40.0,
+          "GW-FRA": 80.0
+        },
+        "gateways_up_mbps": 180.0,
+        "max_deliverable_mbps": 75.0,
+        "satellite_capacity": {
+          "SAT-B": 45.0,
+          "SAT-C": 30.0
+        },
+        "satellites_up_mbps": 75.0
+      },
+      "eligible": [
+        {
+          "capacity_mbps": 45.0,
+          "client_id": "CL-CI",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-BTZ",
+          "qkd_link_id": "QKD-GW-BTZ",
+          "route_id": "R:GW-BTZ:SAT-B:T-CI-1",
+          "satellite_id": "SAT-B",
+          "status": "UP",
+          "supported_key_sources": [
+            "PQC",
+            "QKD"
+          ],
+          "terminal_id": "T-CI-1",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 45.0,
+          "client_id": "CL-EMS",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-BTZ",
+          "qkd_link_id": "QKD-GW-BTZ",
+          "route_id": "R:GW-BTZ:SAT-B:T-EMS-2",
+          "satellite_id": "SAT-B",
+          "status": "UP",
+          "supported_key_sources": [
+            "QKD",
+            "PQC"
+          ],
+          "terminal_id": "T-EMS-2",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 45.0,
+          "client_id": "CL-GOV",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-BTZ",
+          "qkd_link_id": "QKD-GW-BTZ",
+          "route_id": "R:GW-BTZ:SAT-B:T-GOV-2",
+          "satellite_id": "SAT-B",
+          "status": "UP",
+          "supported_key_sources": [
+            "QKD",
+            "PQC"
+          ],
+          "terminal_id": "T-GOV-2",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 30.0,
+          "client_id": "CL-EMS",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-BTZ",
+          "qkd_link_id": "QKD-GW-BTZ",
+          "route_id": "R:GW-BTZ:SAT-C:T-EMS-1",
+          "satellite_id": "SAT-C",
+          "status": "UP",
+          "supported_key_sources": [
+            "QKD",
+            "PQC"
+          ],
+          "terminal_id": "T-EMS-1",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 30.0,
+          "client_id": "CL-MIL",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-BTZ",
+          "qkd_link_id": "QKD-GW-BTZ",
+          "route_id": "R:GW-BTZ:SAT-C:T-MIL-2",
+          "satellite_id": "SAT-C",
+          "status": "UP",
+          "supported_key_sources": [
+            "QKD"
+          ],
+          "terminal_id": "T-MIL-2",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 30.0,
+          "client_id": "CL-EMS",
+          "encryption": "NONE",
+          "gateway_id": "GW-BUC",
+          "qkd_link_id": "QKD-GW-BUC",
+          "route_id": "R:GW-BUC:SAT-C:T-EMS-1",
+          "satellite_id": "SAT-C",
+          "status": "UP",
+          "supported_key_sources": [
+            "QKD",
+            "PQC"
+          ],
+          "terminal_id": "T-EMS-1",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 30.0,
+          "client_id": "CL-MIL",
+          "encryption": "NONE",
+          "gateway_id": "GW-BUC",
+          "qkd_link_id": "QKD-GW-BUC",
+          "route_id": "R:GW-BUC:SAT-C:T-MIL-2",
+          "satellite_id": "SAT-C",
+          "status": "UP",
+          "supported_key_sources": [
+            "QKD"
+          ],
+          "terminal_id": "T-MIL-2",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 45.0,
+          "client_id": "CL-CI",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-FRA",
+          "qkd_link_id": "QKD-GW-FRA",
+          "route_id": "R:GW-FRA:SAT-B:T-CI-1",
+          "satellite_id": "SAT-B",
+          "status": "UP",
+          "supported_key_sources": [
+            "PQC",
+            "QKD"
+          ],
+          "terminal_id": "T-CI-1",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 45.0,
+          "client_id": "CL-EMS",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-FRA",
+          "qkd_link_id": "QKD-GW-FRA",
+          "route_id": "R:GW-FRA:SAT-B:T-EMS-2",
+          "satellite_id": "SAT-B",
+          "status": "UP",
+          "supported_key_sources": [
+            "QKD",
+            "PQC"
+          ],
+          "terminal_id": "T-EMS-2",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 45.0,
+          "client_id": "CL-GOV",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-FRA",
+          "qkd_link_id": "QKD-GW-FRA",
+          "route_id": "R:GW-FRA:SAT-B:T-GOV-2",
+          "satellite_id": "SAT-B",
+          "status": "UP",
+          "supported_key_sources": [
+            "QKD",
+            "PQC"
+          ],
+          "terminal_id": "T-GOV-2",
+          "verification": "UNVERIFIED"
+        }
+      ],
+      "rejected": [
+        {
+          "client_id": "CL-COM",
+          "reasons": [
+            {
+              "code": "NODE_DOWN",
+              "subject": "SAT-A"
+            }
+          ],
+          "route_id": "R:GW-FRA:SAT-A:T-COM-1",
+          "status": "DOWN"
+        },
+        {
+          "client_id": "CL-GOV",
+          "reasons": [
+            {
+              "code": "NODE_DOWN",
+              "subject": "SAT-A"
+            }
+          ],
+          "route_id": "R:GW-FRA:SAT-A:T-GOV-1",
+          "status": "DOWN"
+        },
+        {
+          "client_id": "CL-MIL",
+          "reasons": [
+            {
+              "code": "NODE_DOWN",
+              "subject": "SAT-A"
+            }
+          ],
+          "route_id": "R:GW-FRA:SAT-A:T-MIL-1",
+          "status": "DOWN"
+        }
+      ],
+      "topology_version": 2
+    },
+    "S2": {
+      "available_key_sources": [
+        "PQC",
+        "QKD"
+      ],
+      "capacity": {
+        "gateway_capacity": {
+          "GW-BTZ": 60.0,
+          "GW-FRA": 80.0
+        },
+        "gateways_up_mbps": 140.0,
+        "max_deliverable_mbps": 135.0,
+        "satellite_capacity": {
+          "SAT-A": 60.0,
+          "SAT-B": 45.0,
+          "SAT-C": 30.0
+        },
+        "satellites_up_mbps": 135.0
+      },
+      "eligible": [
+        {
+          "capacity_mbps": 45.0,
+          "client_id": "CL-CI",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-BTZ",
+          "qkd_link_id": "QKD-GW-BTZ",
+          "route_id": "R:GW-BTZ:SAT-B:T-CI-1",
+          "satellite_id": "SAT-B",
+          "status": "UP",
+          "supported_key_sources": [
+            "PQC",
+            "QKD"
+          ],
+          "terminal_id": "T-CI-1",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 45.0,
+          "client_id": "CL-EMS",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-BTZ",
+          "qkd_link_id": "QKD-GW-BTZ",
+          "route_id": "R:GW-BTZ:SAT-B:T-EMS-2",
+          "satellite_id": "SAT-B",
+          "status": "UP",
+          "supported_key_sources": [
+            "QKD",
+            "PQC"
+          ],
+          "terminal_id": "T-EMS-2",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 45.0,
+          "client_id": "CL-GOV",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-BTZ",
+          "qkd_link_id": "QKD-GW-BTZ",
+          "route_id": "R:GW-BTZ:SAT-B:T-GOV-2",
+          "satellite_id": "SAT-B",
+          "status": "UP",
+          "supported_key_sources": [
+            "QKD",
+            "PQC"
+          ],
+          "terminal_id": "T-GOV-2",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 30.0,
+          "client_id": "CL-EMS",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-BTZ",
+          "qkd_link_id": "QKD-GW-BTZ",
+          "route_id": "R:GW-BTZ:SAT-C:T-EMS-1",
+          "satellite_id": "SAT-C",
+          "status": "UP",
+          "supported_key_sources": [
+            "QKD",
+            "PQC"
+          ],
+          "terminal_id": "T-EMS-1",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 30.0,
+          "client_id": "CL-MIL",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-BTZ",
+          "qkd_link_id": "QKD-GW-BTZ",
+          "route_id": "R:GW-BTZ:SAT-C:T-MIL-2",
+          "satellite_id": "SAT-C",
+          "status": "UP",
+          "supported_key_sources": [
+            "QKD"
+          ],
+          "terminal_id": "T-MIL-2",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 60.0,
+          "client_id": "CL-COM",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-FRA",
+          "qkd_link_id": "QKD-GW-FRA",
+          "route_id": "R:GW-FRA:SAT-A:T-COM-1",
+          "satellite_id": "SAT-A",
+          "status": "UP",
+          "supported_key_sources": [
+            "PQC",
+            "QKD"
+          ],
+          "terminal_id": "T-COM-1",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 60.0,
+          "client_id": "CL-GOV",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-FRA",
+          "qkd_link_id": "QKD-GW-FRA",
+          "route_id": "R:GW-FRA:SAT-A:T-GOV-1",
+          "satellite_id": "SAT-A",
+          "status": "UP",
+          "supported_key_sources": [
+            "QKD",
+            "PQC"
+          ],
+          "terminal_id": "T-GOV-1",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 60.0,
+          "client_id": "CL-MIL",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-FRA",
+          "qkd_link_id": "QKD-GW-FRA",
+          "route_id": "R:GW-FRA:SAT-A:T-MIL-1",
+          "satellite_id": "SAT-A",
+          "status": "UP",
+          "supported_key_sources": [
+            "QKD"
+          ],
+          "terminal_id": "T-MIL-1",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 45.0,
+          "client_id": "CL-CI",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-FRA",
+          "qkd_link_id": "QKD-GW-FRA",
+          "route_id": "R:GW-FRA:SAT-B:T-CI-1",
+          "satellite_id": "SAT-B",
+          "status": "UP",
+          "supported_key_sources": [
+            "PQC",
+            "QKD"
+          ],
+          "terminal_id": "T-CI-1",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 45.0,
+          "client_id": "CL-EMS",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-FRA",
+          "qkd_link_id": "QKD-GW-FRA",
+          "route_id": "R:GW-FRA:SAT-B:T-EMS-2",
+          "satellite_id": "SAT-B",
+          "status": "UP",
+          "supported_key_sources": [
+            "QKD",
+            "PQC"
+          ],
+          "terminal_id": "T-EMS-2",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 45.0,
+          "client_id": "CL-GOV",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-FRA",
+          "qkd_link_id": "QKD-GW-FRA",
+          "route_id": "R:GW-FRA:SAT-B:T-GOV-2",
+          "satellite_id": "SAT-B",
+          "status": "UP",
+          "supported_key_sources": [
+            "QKD",
+            "PQC"
+          ],
+          "terminal_id": "T-GOV-2",
+          "verification": "UNVERIFIED"
+        }
+      ],
+      "rejected": [
+        {
+          "client_id": "CL-EMS",
+          "reasons": [
+            {
+              "code": "NODE_QUARANTINED",
+              "subject": "GW-BUC"
+            }
+          ],
+          "route_id": "R:GW-BUC:SAT-C:T-EMS-1",
+          "status": "EXCLUDED"
+        },
+        {
+          "client_id": "CL-MIL",
+          "reasons": [
+            {
+              "code": "NODE_QUARANTINED",
+              "subject": "GW-BUC"
+            }
+          ],
+          "route_id": "R:GW-BUC:SAT-C:T-MIL-2",
+          "status": "EXCLUDED"
+        }
+      ],
+      "topology_version": 2
+    },
+    "S3": {
+      "available_key_sources": [
+        "PQC"
+      ],
+      "capacity": {
+        "gateway_capacity": {
+          "GW-BTZ": 60.0,
+          "GW-BUC": 40.0,
+          "GW-FRA": 80.0
+        },
+        "gateways_up_mbps": 180.0,
+        "max_deliverable_mbps": 135.0,
+        "satellite_capacity": {
+          "SAT-A": 60.0,
+          "SAT-B": 45.0,
+          "SAT-C": 30.0
+        },
+        "satellites_up_mbps": 135.0
+      },
+      "eligible": [
+        {
+          "capacity_mbps": 45.0,
+          "client_id": "CL-CI",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-BTZ",
+          "qkd_link_id": "QKD-GW-BTZ",
+          "route_id": "R:GW-BTZ:SAT-B:T-CI-1",
+          "satellite_id": "SAT-B",
+          "status": "UP",
+          "supported_key_sources": [
+            "PQC"
+          ],
+          "terminal_id": "T-CI-1",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 45.0,
+          "client_id": "CL-EMS",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-BTZ",
+          "qkd_link_id": "QKD-GW-BTZ",
+          "route_id": "R:GW-BTZ:SAT-B:T-EMS-2",
+          "satellite_id": "SAT-B",
+          "status": "UP",
+          "supported_key_sources": [
+            "PQC"
+          ],
+          "terminal_id": "T-EMS-2",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 45.0,
+          "client_id": "CL-GOV",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-BTZ",
+          "qkd_link_id": "QKD-GW-BTZ",
+          "route_id": "R:GW-BTZ:SAT-B:T-GOV-2",
+          "satellite_id": "SAT-B",
+          "status": "UP",
+          "supported_key_sources": [
+            "PQC"
+          ],
+          "terminal_id": "T-GOV-2",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 30.0,
+          "client_id": "CL-EMS",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-BTZ",
+          "qkd_link_id": "QKD-GW-BTZ",
+          "route_id": "R:GW-BTZ:SAT-C:T-EMS-1",
+          "satellite_id": "SAT-C",
+          "status": "UP",
+          "supported_key_sources": [
+            "PQC"
+          ],
+          "terminal_id": "T-EMS-1",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 30.0,
+          "client_id": "CL-EMS",
+          "encryption": "NONE",
+          "gateway_id": "GW-BUC",
+          "qkd_link_id": "QKD-GW-BUC",
+          "route_id": "R:GW-BUC:SAT-C:T-EMS-1",
+          "satellite_id": "SAT-C",
+          "status": "UP",
+          "supported_key_sources": [
+            "PQC"
+          ],
+          "terminal_id": "T-EMS-1",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 60.0,
+          "client_id": "CL-COM",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-FRA",
+          "qkd_link_id": "QKD-GW-FRA",
+          "route_id": "R:GW-FRA:SAT-A:T-COM-1",
+          "satellite_id": "SAT-A",
+          "status": "UP",
+          "supported_key_sources": [
+            "PQC"
+          ],
+          "terminal_id": "T-COM-1",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 60.0,
+          "client_id": "CL-GOV",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-FRA",
+          "qkd_link_id": "QKD-GW-FRA",
+          "route_id": "R:GW-FRA:SAT-A:T-GOV-1",
+          "satellite_id": "SAT-A",
+          "status": "UP",
+          "supported_key_sources": [
+            "PQC"
+          ],
+          "terminal_id": "T-GOV-1",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 45.0,
+          "client_id": "CL-CI",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-FRA",
+          "qkd_link_id": "QKD-GW-FRA",
+          "route_id": "R:GW-FRA:SAT-B:T-CI-1",
+          "satellite_id": "SAT-B",
+          "status": "UP",
+          "supported_key_sources": [
+            "PQC"
+          ],
+          "terminal_id": "T-CI-1",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 45.0,
+          "client_id": "CL-EMS",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-FRA",
+          "qkd_link_id": "QKD-GW-FRA",
+          "route_id": "R:GW-FRA:SAT-B:T-EMS-2",
+          "satellite_id": "SAT-B",
+          "status": "UP",
+          "supported_key_sources": [
+            "PQC"
+          ],
+          "terminal_id": "T-EMS-2",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 45.0,
+          "client_id": "CL-GOV",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-FRA",
+          "qkd_link_id": "QKD-GW-FRA",
+          "route_id": "R:GW-FRA:SAT-B:T-GOV-2",
+          "satellite_id": "SAT-B",
+          "status": "UP",
+          "supported_key_sources": [
+            "PQC"
+          ],
+          "terminal_id": "T-GOV-2",
+          "verification": "UNVERIFIED"
+        }
+      ],
+      "rejected": [
+        {
+          "client_id": "CL-MIL",
+          "reasons": [
+            {
+              "code": "KEY_SOURCE_UNAVAILABLE",
+              "subject": null
+            }
+          ],
+          "route_id": "R:GW-BTZ:SAT-C:T-MIL-2",
+          "status": "UP"
+        },
+        {
+          "client_id": "CL-MIL",
+          "reasons": [
+            {
+              "code": "KEY_SOURCE_UNAVAILABLE",
+              "subject": null
+            }
+          ],
+          "route_id": "R:GW-BUC:SAT-C:T-MIL-2",
+          "status": "UP"
+        },
+        {
+          "client_id": "CL-MIL",
+          "reasons": [
+            {
+              "code": "KEY_SOURCE_UNAVAILABLE",
+              "subject": null
+            }
+          ],
+          "route_id": "R:GW-FRA:SAT-A:T-MIL-1",
+          "status": "UP"
+        }
+      ],
+      "topology_version": 1
+    },
+    "S4": {
+      "available_key_sources": [
+        "PQC"
+      ],
+      "capacity": {
+        "gateway_capacity": {
+          "GW-BTZ": 60.0,
+          "GW-FRA": 80.0
+        },
+        "gateways_up_mbps": 140.0,
+        "max_deliverable_mbps": 75.0,
+        "satellite_capacity": {
+          "SAT-B": 45.0,
+          "SAT-C": 30.0
+        },
+        "satellites_up_mbps": 75.0
+      },
+      "eligible": [
+        {
+          "capacity_mbps": 45.0,
+          "client_id": "CL-CI",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-BTZ",
+          "qkd_link_id": "QKD-GW-BTZ",
+          "route_id": "R:GW-BTZ:SAT-B:T-CI-1",
+          "satellite_id": "SAT-B",
+          "status": "UP",
+          "supported_key_sources": [
+            "PQC"
+          ],
+          "terminal_id": "T-CI-1",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 45.0,
+          "client_id": "CL-EMS",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-BTZ",
+          "qkd_link_id": "QKD-GW-BTZ",
+          "route_id": "R:GW-BTZ:SAT-B:T-EMS-2",
+          "satellite_id": "SAT-B",
+          "status": "UP",
+          "supported_key_sources": [
+            "PQC"
+          ],
+          "terminal_id": "T-EMS-2",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 45.0,
+          "client_id": "CL-GOV",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-BTZ",
+          "qkd_link_id": "QKD-GW-BTZ",
+          "route_id": "R:GW-BTZ:SAT-B:T-GOV-2",
+          "satellite_id": "SAT-B",
+          "status": "UP",
+          "supported_key_sources": [
+            "PQC"
+          ],
+          "terminal_id": "T-GOV-2",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 30.0,
+          "client_id": "CL-EMS",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-BTZ",
+          "qkd_link_id": "QKD-GW-BTZ",
+          "route_id": "R:GW-BTZ:SAT-C:T-EMS-1",
+          "satellite_id": "SAT-C",
+          "status": "UP",
+          "supported_key_sources": [
+            "PQC"
+          ],
+          "terminal_id": "T-EMS-1",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 45.0,
+          "client_id": "CL-CI",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-FRA",
+          "qkd_link_id": "QKD-GW-FRA",
+          "route_id": "R:GW-FRA:SAT-B:T-CI-1",
+          "satellite_id": "SAT-B",
+          "status": "UP",
+          "supported_key_sources": [
+            "PQC"
+          ],
+          "terminal_id": "T-CI-1",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 45.0,
+          "client_id": "CL-EMS",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-FRA",
+          "qkd_link_id": "QKD-GW-FRA",
+          "route_id": "R:GW-FRA:SAT-B:T-EMS-2",
+          "satellite_id": "SAT-B",
+          "status": "UP",
+          "supported_key_sources": [
+            "PQC"
+          ],
+          "terminal_id": "T-EMS-2",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 45.0,
+          "client_id": "CL-GOV",
+          "encryption": "CLASSICAL",
+          "gateway_id": "GW-FRA",
+          "qkd_link_id": "QKD-GW-FRA",
+          "route_id": "R:GW-FRA:SAT-B:T-GOV-2",
+          "satellite_id": "SAT-B",
+          "status": "UP",
+          "supported_key_sources": [
+            "PQC"
+          ],
+          "terminal_id": "T-GOV-2",
+          "verification": "UNVERIFIED"
+        }
+      ],
+      "rejected": [
+        {
+          "client_id": "CL-MIL",
+          "reasons": [
+            {
+              "code": "KEY_SOURCE_UNAVAILABLE",
+              "subject": null
+            }
+          ],
+          "route_id": "R:GW-BTZ:SAT-C:T-MIL-2",
+          "status": "UP"
+        },
+        {
+          "client_id": "CL-EMS",
+          "reasons": [
+            {
+              "code": "NODE_QUARANTINED",
+              "subject": "GW-BUC"
+            }
+          ],
+          "route_id": "R:GW-BUC:SAT-C:T-EMS-1",
+          "status": "EXCLUDED"
+        },
+        {
+          "client_id": "CL-MIL",
+          "reasons": [
+            {
+              "code": "NODE_QUARANTINED",
+              "subject": "GW-BUC"
+            },
+            {
+              "code": "KEY_SOURCE_UNAVAILABLE",
+              "subject": null
+            }
+          ],
+          "route_id": "R:GW-BUC:SAT-C:T-MIL-2",
+          "status": "EXCLUDED"
+        },
+        {
+          "client_id": "CL-COM",
+          "reasons": [
+            {
+              "code": "NODE_DOWN",
+              "subject": "SAT-A"
+            }
+          ],
+          "route_id": "R:GW-FRA:SAT-A:T-COM-1",
+          "status": "DOWN"
+        },
+        {
+          "client_id": "CL-GOV",
+          "reasons": [
+            {
+              "code": "NODE_DOWN",
+              "subject": "SAT-A"
+            }
+          ],
+          "route_id": "R:GW-FRA:SAT-A:T-GOV-1",
+          "status": "DOWN"
+        },
+        {
+          "client_id": "CL-MIL",
+          "reasons": [
+            {
+              "code": "NODE_DOWN",
+              "subject": "SAT-A"
+            },
+            {
+              "code": "KEY_SOURCE_UNAVAILABLE",
+              "subject": null
+            }
+          ],
+          "route_id": "R:GW-FRA:SAT-A:T-MIL-1",
+          "status": "DOWN"
+        }
+      ],
+      "topology_version": 3
+    },
+    "S5": {
+      "available_key_sources": [
+        "PQC",
+        "QKD"
+      ],
+      "capacity": {
+        "gateway_capacity": {
+          "GW-BUC": 40.0
+        },
+        "gateways_up_mbps": 40.0,
+        "max_deliverable_mbps": 30.0,
+        "satellite_capacity": {
+          "SAT-C": 30.0
+        },
+        "satellites_up_mbps": 30.0
+      },
+      "eligible": [
+        {
+          "capacity_mbps": 30.0,
+          "client_id": "CL-EMS",
+          "encryption": "NONE",
+          "gateway_id": "GW-BUC",
+          "qkd_link_id": "QKD-GW-BUC",
+          "route_id": "R:GW-BUC:SAT-C:T-EMS-1",
+          "satellite_id": "SAT-C",
+          "status": "UP",
+          "supported_key_sources": [
+            "QKD",
+            "PQC"
+          ],
+          "terminal_id": "T-EMS-1",
+          "verification": "UNVERIFIED"
+        },
+        {
+          "capacity_mbps": 30.0,
+          "client_id": "CL-MIL",
+          "encryption": "NONE",
+          "gateway_id": "GW-BUC",
+          "qkd_link_id": "QKD-GW-BUC",
+          "route_id": "R:GW-BUC:SAT-C:T-MIL-2",
+          "satellite_id": "SAT-C",
+          "status": "UP",
+          "supported_key_sources": [
+            "QKD"
+          ],
+          "terminal_id": "T-MIL-2",
+          "verification": "UNVERIFIED"
+        }
+      ],
+      "rejected": [
+        {
+          "client_id": "CL-CI",
+          "reasons": [
+            {
+              "code": "TIMING_UNVERIFIED",
+              "subject": "TS-LUX"
+            }
+          ],
+          "route_id": "R:GW-BTZ:SAT-B:T-CI-1",
+          "status": "DEGRADED"
+        },
+        {
+          "client_id": "CL-EMS",
+          "reasons": [
+            {
+              "code": "TIMING_UNVERIFIED",
+              "subject": "TS-LUX"
+            }
+          ],
+          "route_id": "R:GW-BTZ:SAT-B:T-EMS-2",
+          "status": "DEGRADED"
+        },
+        {
+          "client_id": "CL-GOV",
+          "reasons": [
+            {
+              "code": "TIMING_UNVERIFIED",
+              "subject": "TS-LUX"
+            }
+          ],
+          "route_id": "R:GW-BTZ:SAT-B:T-GOV-2",
+          "status": "DEGRADED"
+        },
+        {
+          "client_id": "CL-EMS",
+          "reasons": [
+            {
+              "code": "TIMING_UNVERIFIED",
+              "subject": "TS-LUX"
+            }
+          ],
+          "route_id": "R:GW-BTZ:SAT-C:T-EMS-1",
+          "status": "DEGRADED"
+        },
+        {
+          "client_id": "CL-MIL",
+          "reasons": [
+            {
+              "code": "TIMING_UNVERIFIED",
+              "subject": "TS-LUX"
+            }
+          ],
+          "route_id": "R:GW-BTZ:SAT-C:T-MIL-2",
+          "status": "DEGRADED"
+        },
+        {
+          "client_id": "CL-COM",
+          "reasons": [
+            {
+              "code": "TIMING_UNVERIFIED",
+              "subject": "TS-LUX"
+            }
+          ],
+          "route_id": "R:GW-FRA:SAT-A:T-COM-1",
+          "status": "DEGRADED"
+        },
+        {
+          "client_id": "CL-GOV",
+          "reasons": [
+            {
+              "code": "TIMING_UNVERIFIED",
+              "subject": "TS-LUX"
+            }
+          ],
+          "route_id": "R:GW-FRA:SAT-A:T-GOV-1",
+          "status": "DEGRADED"
+        },
+        {
+          "client_id": "CL-MIL",
+          "reasons": [
+            {
+              "code": "TIMING_UNVERIFIED",
+              "subject": "TS-LUX"
+            }
+          ],
+          "route_id": "R:GW-FRA:SAT-A:T-MIL-1",
+          "status": "DEGRADED"
+        },
+        {
+          "client_id": "CL-CI",
+          "reasons": [
+            {
+              "code": "TIMING_UNVERIFIED",
+              "subject": "TS-LUX"
+            }
+          ],
+          "route_id": "R:GW-FRA:SAT-B:T-CI-1",
+          "status": "DEGRADED"
+        },
+        {
+          "client_id": "CL-EMS",
+          "reasons": [
+            {
+              "code": "TIMING_UNVERIFIED",
+              "subject": "TS-LUX"
+            }
+          ],
+          "route_id": "R:GW-FRA:SAT-B:T-EMS-2",
+          "status": "DEGRADED"
+        },
+        {
+          "client_id": "CL-GOV",
+          "reasons": [
+            {
+              "code": "TIMING_UNVERIFIED",
+              "subject": "TS-LUX"
+            }
+          ],
+          "route_id": "R:GW-FRA:SAT-B:T-GOV-2",
+          "status": "DEGRADED"
+        }
+      ],
+      "topology_version": 2
+    }
+  }
+}
