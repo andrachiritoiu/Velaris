@@ -16,6 +16,7 @@ from api.contracts import (
 )
 from models.operations import Incident, RecoveryPlan, RecoveryReceipt, Report, RunReference, RunState
 from models.topology import Identifier, Topology
+from orchestration.defaults import default_integrations
 from orchestration.integrations import Integrations
 from orchestration.storage import StateStore
 from orchestration.workflow import Workflow, WorkflowError
@@ -164,4 +165,4 @@ def create_app(database_path: Path | None = None, *, integrations: Integrations 
     return application
 
 
-app = create_app()
+app = create_app(integrations=default_integrations())

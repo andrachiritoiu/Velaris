@@ -1,4 +1,3 @@
-import { CursorIcon } from './Icons'
 import { DeviceHologram } from './DeviceHologram'
 
 const toneColor = {
@@ -23,11 +22,13 @@ const typeLabel = {
   service: 'MISSION SERVICE',
 }
 
-export function DeviceInspector({ node, failure, keyRotation, log, onSelectSource }) {
-  const isolated = failure && node.id === 'west'
-  const trust = isolated ? 'Isolated' : keyRotation ? 'Rotating' : 'Verified'
-  const trustTone = isolated ? 'bad' : keyRotation ? 'warn' : 'ok'
+export function DeviceInspector({ node, log, plan }) {
+  const isolated = Boolean(node.isolated)
+  const trust = isolated ? 'Isolated' : node.status === 'available' ? 'Available' : node.status || 'Unknown'
+  const trustTone = isolated ? 'bad' : node.status === 'available' ? 'ok' : 'warn'
   const accent = isolated ? '#ff7a6b' : node.color
+  const allocation = plan?.allocations.find((a) => a.client_id === node.id)
+  const routeText = node.type !== 'service' ? null : allocation ? `${allocation.route_id} · ${allocation.key_source || 'no key'}` : plan ? 'Not restored' : 'No plan yet'
 
   return (
     <aside className="panel panel--notch relative z-10 flex min-h-[480px] flex-col p-5 sm:p-6" aria-live="polite">
@@ -60,15 +61,15 @@ export function DeviceInspector({ node, failure, keyRotation, log, onSelectSourc
 
       <dl className="mt-5">
         <ReadoutRow label="Address" value={node.address} />
-        <ReadoutRow label="Trust" value={trust} tone={trustTone} />
-        <ReadoutRow label="Link" value={isolated ? 'Quarantined' : 'Listening'} tone={isolated ? 'bad' : 'ok'} />
+        <ReadoutRow label="Status" value={trust} tone={trustTone} />
+        {routeText && <ReadoutRow label="Recovery" value={routeText} tone={allocation ? 'ok' : plan ? 'bad' : 'default'} />}
         <ReadoutRow label="Last event" value={log[log.length - 1]?.time || '00:00:00'} />
       </dl>
 
       <div className="mt-auto border-t border-space-line/70 pt-4">
         <span className="kicker">Event stream</span>
         <div className="mt-3 max-h-24 space-y-1.5 overflow-auto pr-1">
-          {log.slice(-4).map((event, index) => (
+          {log.slice(-6).map((event, index) => (
             <div key={`${event.time}-${event.tag}-${index}`} className="flex gap-2 font-mono text-[10px] leading-4">
               <span className="shrink-0 text-space-dim">{event.time}</span>
               <span
@@ -88,13 +89,6 @@ export function DeviceInspector({ node, failure, keyRotation, log, onSelectSourc
             </div>
           ))}
         </div>
-        <button
-          type="button"
-          onClick={onSelectSource}
-          className="mt-4 inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.1em] text-space-muted transition-colors hover:text-space-text"
-        >
-          <CursorIcon /> Focus source node
-        </button>
       </div>
     </aside>
   )
