@@ -35,6 +35,8 @@
 !reports/examples/**
 !benchmarks/
 !benchmarks/**
+!crypto_benchmark/
+!crypto_benchmark/**
 !backend/
 !backend/app/
 !backend/app/**
