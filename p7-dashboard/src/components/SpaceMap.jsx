@@ -1,470 +1,556 @@
-import { useEffect, useRef } from 'react'
-import { collectFaces, faceNormal, getModel, rotate, shadeToCss } from '../lib/models'
+import { useEffect, useRef, useState } from 'react'
+import * as THREE from 'three'
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { CITIES, assignStations, latLonToVector3 } from '../data/geoSites'
 
-const CAM = 3.75
+// A 3D Earth (globe) rendering of the topology, replacing the former Canvas 2D
+// map. Continents come from an equirectangular Earth texture (with a stylised
+// dark-globe fallback if it cannot load). Ground/client nodes sit on real
+// European ground-station coordinates (see geoSites.js — a display mapping, not
+// a claim of real hardware location); satellites float on a schematic orbit.
+//
+// Performance guardrails: devicePixelRatio capped at 2, markers batched in one
+// InstancedMesh, cities in one Points cloud, reusable scratch vectors (no
+// per-frame allocation), positions rebuilt only on data change, rendering
+// paused when the tab is hidden, and full .dispose() on unmount.
 
-const typeScale = {
-  satellite: 0.4,
-  ground: 0.42,
-  service: 0.34,
+const R = 1
+const SAT_R = 1.52
+const COLORS = {
+  satellite: new THREE.Color('#4fe3c7'),
+  service: new THREE.Color('#ffb15c'),
+  ground: new THREE.Color('#6ea8ff'),
+  isolated: new THREE.Color('#ff7a6b'),
+  selected: new THREE.Color('#ffffff'),
+}
+// Optional local override (drop a file at p7-dashboard/public/earth-dark.jpg),
+// then a well-known CDN texture; both are static assets (no user data sent).
+// Earth textures: a local override in public/earth/ first, then a CDN; the
+// globe falls back to a stylised sphere if neither loads. Blue-marble map
+// (blue oceans + land), topology bump (relief: plains/hills/mountains) and
+// water specular (ocean sheen).
+const TEX = (file) => [`/earth/${file}`, `https://unpkg.com/three-globe/example/img/${file}`]
+
+function colorFor(node) {
+  if (node.isolated) return COLORS.isolated
+  if (node.color) return new THREE.Color(node.color)
+  if (node.type === 'satellite') return COLORS.satellite
+  if (node.type === 'service') return COLORS.service
+  return COLORS.ground
 }
 
-function hexToRgb(hex) {
-  const v = hex.replace('#', '')
-  return [parseInt(v.slice(0, 2), 16), parseInt(v.slice(2, 4), 16), parseInt(v.slice(4, 6), 16)]
+function labelTexture(text) {
+  const pad = 10
+  const font = '500 26px "IBM Plex Mono", monospace'
+  const canvas = document.createElement('canvas')
+  const ctx = canvas.getContext('2d')
+  ctx.font = font
+  const width = Math.ceil(ctx.measureText(text).width) + pad * 2
+  canvas.width = width
+  canvas.height = 40
+  ctx.font = font
+  ctx.textBaseline = 'middle'
+  ctx.fillStyle = 'rgba(5,6,14,0.72)'
+  ctx.fillRect(0, 0, width, 40)
+  ctx.fillStyle = 'rgba(232,238,251,0.96)'
+  ctx.fillText(text, pad, 21)
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.anisotropy = 2
+  return { texture, aspect: width / 40 }
 }
-
-// Deterministic parallax starfield across three depth layers.
-const starLayers = [0.18, 0.42, 0.78].map((depth, layer) =>
-  Array.from({ length: layer === 2 ? 46 : 90 }, (_, index) => {
-    const seed = index * (layer + 2) * 12.9898
-    const a = (Math.sin(seed) * 43758.5453) % 1
-    const b = (Math.sin(seed * 1.37 + 2.1) * 24634.6345) % 1
-    const c = (Math.sin(seed * 2.11 + 4.7) * 15731.743) % 1
-    const warm = Math.abs(c) > 0.88
-    return {
-      x: Math.abs(a) * 2 - 1,
-      y: Math.abs(b) * 2 - 1,
-      depth,
-      size: (layer === 2 ? 1.5 : 0.7) + Math.abs(c) * (layer === 2 ? 1.1 : 0.7),
-      base: 0.18 + Math.abs(c) * (layer === 2 ? 0.6 : 0.4),
-      phase: Math.abs(a) * 7,
-      warm,
-    }
-  }),
-)
-
-// Orbit rings as true 3D circles in tilted planes.
-const orbitRings = [
-  { radius: 1.95, tiltX: 1.15, tiltZ: 0.1, color: 'rgba(120,150,230,ALPHA)' },
-  { radius: 2.35, tiltX: 0.55, tiltZ: -0.5, color: 'rgba(150,120,220,ALPHA)' },
-  { radius: 1.55, tiltX: 1.35, tiltZ: 0.4, color: 'rgba(90,220,200,ALPHA)' },
-].map((ring) => {
-  const pts = Array.from({ length: 72 }, (_, i) => {
-    const a = (i / 72) * Math.PI * 2
-    let p = { x: Math.cos(a) * ring.radius, y: 0, z: Math.sin(a) * ring.radius }
-    // tilt around X then Z
-    const cx = Math.cos(ring.tiltX)
-    const sx = Math.sin(ring.tiltX)
-    p = { x: p.x, y: p.y * cx - p.z * sx, z: p.y * sx + p.z * cx }
-    const cz = Math.cos(ring.tiltZ)
-    const sz = Math.sin(ring.tiltZ)
-    p = { x: p.x * cz - p.y * sz, y: p.x * sz + p.y * cz, z: p.z }
-    return p
-  })
-  return { pts, color: ring.color }
-})
 
 export function SpaceMap({ selectedId, affectedId, nodes, links, path, packet, onSelect }) {
-  const canvasRef = useRef(null)
-  const dataRef = useRef({ selectedId, affectedId, nodes, links, path, packet })
-  const callbackRef = useRef(onSelect)
-  const viewRef = useRef({ yaw: -0.5, pitch: -0.16, zoom: 1, pointer: null, hover: null, autoYaw: 0, idle: 0 })
+  const mountRef = useRef(null)
+  const propsRef = useRef({ packet, onSelect })
+  const coreRef = useRef(null)
+  const [failed, setFailed] = useState(false)
 
   useEffect(() => {
-    dataRef.current = { selectedId, affectedId, nodes, links, path, packet }
-    callbackRef.current = onSelect
-  }, [selectedId, affectedId, nodes, links, path, packet, onSelect])
+    propsRef.current = { packet, onSelect }
+  }, [packet, onSelect])
 
   useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return undefined
-    const ctx = canvas.getContext('2d')
+    const mount = mountRef.current
+    if (!mount) return undefined
+
+    let renderer
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
+    } catch {
+      setFailed(true)
+      return undefined
+    }
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    let frame = 0
-    let width = 0
-    let height = 0
-    let last = performance.now()
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+    renderer.setSize(mount.clientWidth || 1, mount.clientHeight || 1)
+    mount.appendChild(renderer.domElement)
+    renderer.domElement.style.cssText = 'display:block;width:100%;height:100%'
 
-    const resize = () => {
-      const rect = canvas.getBoundingClientRect()
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
-      width = rect.width
-      height = rect.height
-      canvas.width = Math.floor(width * dpr)
-      canvas.height = Math.floor(height * dpr)
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    const scene = new THREE.Scene()
+    const camera = new THREE.PerspectiveCamera(42, (mount.clientWidth || 1) / (mount.clientHeight || 1), 0.1, 100)
+    camera.position.set(0.4, 1.0, 3.3)
+
+    const controls = new OrbitControls(camera, renderer.domElement)
+    controls.enableDamping = true
+    controls.dampingFactor = 0.08
+    controls.enablePan = false
+    controls.minDistance = 1.5
+    controls.maxDistance = 6
+    controls.rotateSpeed = 0.6
+    controls.autoRotate = !reduceMotion
+    controls.autoRotateSpeed = 0.3
+
+    const root = new THREE.Group()
+    scene.add(root)
+
+    // Globe: dark fallback colour now; swap in the Earth texture once loaded.
+    const globeMat = new THREE.MeshPhongMaterial({ color: new THREE.Color('#0a1430'), specular: new THREE.Color('#0d2a4a'), shininess: 12, bumpScale: 0.012 })
+    const globe = new THREE.Mesh(new THREE.SphereGeometry(R, 64, 48), globeMat)
+    root.add(globe)
+
+    // Sun + fill so the bump-mapped relief reads as plains / hills / mountains.
+    const ambient = new THREE.AmbientLight(0x8092c0, 1.1)
+    const sun = new THREE.DirectionalLight(0xfff2e0, 1.1)
+    sun.position.set(-2, 1.4, 2.2)
+    scene.add(ambient, sun)
+
+    const earthTextures = []
+    const loader = new THREE.TextureLoader()
+    loader.setCrossOrigin('anonymous')
+    const loadInto = (urls, apply, srgb) => {
+      const attempt = (i) => {
+        if (i >= urls.length) return
+        loader.load(
+          urls[i],
+          (tex) => {
+            if (srgb) tex.colorSpace = THREE.SRGBColorSpace
+            earthTextures.push(tex)
+            apply(tex)
+            globeMat.needsUpdate = true
+          },
+          undefined,
+          () => attempt(i + 1),
+        )
+      }
+      attempt(0)
     }
+    loadInto(TEX('earth-blue-marble.jpg'), (t) => { globeMat.map = t; globeMat.color.set('#ffffff') }, true)
+    loadInto(TEX('earth-topology.png'), (t) => { globeMat.bumpMap = t }, false)
+    loadInto(TEX('earth-water.png'), (t) => { globeMat.specularMap = t }, false)
 
-    const center = () => ({ cx: width * 0.42, cy: height * 0.53, f: Math.min(width, height) * 0.52 * viewRef.current.zoom })
-
-    const projectView = (vp, c) => {
-      const depth = Math.max(0.4, CAM - vp.z)
-      const scale = c.f / depth
-      return { x: c.cx + vp.x * scale, y: c.cy + vp.y * scale, scale, depth }
+    // Lat/lon graticule (faint) — geographic reference over the texture.
+    const gratPts = []
+    const pushCircle = (fn) => {
+      const seg = 96
+      for (let i = 0; i < seg; i += 1) gratPts.push(fn((i / seg) * Math.PI * 2), fn(((i + 1) / seg) * Math.PI * 2))
     }
+    for (let lat = -60; lat <= 60; lat += 30) {
+      const rl = Math.cos((lat * Math.PI) / 180) * R * 1.002
+      const y = Math.sin((lat * Math.PI) / 180) * R * 1.002
+      pushCircle((a) => new THREE.Vector3(Math.cos(a) * rl, y, Math.sin(a) * rl))
+    }
+    for (let lon = 0; lon < 180; lon += 30) {
+      const tt = (lon * Math.PI) / 180
+      pushCircle((a) => new THREE.Vector3(Math.cos(a) * R * 1.002 * Math.cos(tt), Math.sin(a) * R * 1.002, Math.cos(a) * R * 1.002 * Math.sin(tt)))
+    }
+    const graticule = new THREE.LineSegments(
+      new THREE.BufferGeometry().setFromPoints(gratPts),
+      new THREE.LineBasicMaterial({ color: new THREE.Color('#5b74b0'), transparent: true, opacity: 0.18 }),
+    )
+    root.add(graticule)
 
-    const projectWorld = (p, c) => projectView(rotate(p, viewRef.current.yaw + viewRef.current.autoYaw, viewRef.current.pitch), c)
+    // Atmosphere halo.
+    const atmosphere = new THREE.Mesh(
+      new THREE.SphereGeometry(R * 1.12, 48, 32),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color('#4a74d0'), transparent: true, opacity: 0.12, side: THREE.BackSide, blending: THREE.AdditiveBlending, depthWrite: false }),
+    )
+    root.add(atmosphere)
 
-    const hitTest = (sx, sy) => {
-      const c = center()
-      let closest = null
+    // Starfield.
+    const starCount = 900
+    const starPos = new Float32Array(starCount * 3)
+    for (let i = 0; i < starCount; i += 1) {
+      const v = new THREE.Vector3().randomDirection().multiplyScalar(30 + Math.random() * 30)
+      starPos[i * 3] = v.x
+      starPos[i * 3 + 1] = v.y
+      starPos[i * 3 + 2] = v.z
+    }
+    const starGeo = new THREE.BufferGeometry()
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3))
+    const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: new THREE.Color('#aebfe6'), size: 0.09, sizeAttenuation: true, transparent: true, opacity: 0.7 }))
+    scene.add(stars)
+
+    // Major cities as faint reference dots (one draw call, no labels => no pileup).
+    const cityTmp = new THREE.Vector3()
+    const cityPos = new Float32Array(CITIES.length * 3)
+    CITIES.forEach((c, i) => {
+      latLonToVector3(c.lat, c.lon, R * 1.004, cityTmp)
+      cityPos[i * 3] = cityTmp.x
+      cityPos[i * 3 + 1] = cityTmp.y
+      cityPos[i * 3 + 2] = cityTmp.z
+    })
+    const cityGeo = new THREE.BufferGeometry()
+    cityGeo.setAttribute('position', new THREE.BufferAttribute(cityPos, 3))
+    const cities = new THREE.Points(cityGeo, new THREE.PointsMaterial({ color: new THREE.Color('#8fa6d8'), size: 0.02, sizeAttenuation: true, transparent: true, opacity: 0.55, depthWrite: false }))
+    cities.renderOrder = 1
+    root.add(cities)
+
+    const reticle = new THREE.Mesh(
+      new THREE.RingGeometry(0.045, 0.058, 32),
+      new THREE.MeshBasicMaterial({ color: COLORS.selected, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthTest: true }),
+    )
+    reticle.visible = false
+    reticle.renderOrder = 4
+    root.add(reticle)
+
+    const packetMesh = new THREE.Mesh(new THREE.SphereGeometry(0.03, 16, 16), new THREE.MeshBasicMaterial({ color: new THREE.Color('#4fe3c7') }))
+    packetMesh.visible = false
+    packetMesh.renderOrder = 5
+    root.add(packetMesh)
+
+    const dynamic = { markers: null, indexToId: [], positions: new Map(), nodeById: new Map(), arcs: [], pathCurves: [], pathSet: new Set(), labelById: new Map() }
+    const scratch = { pkt: new THREE.Vector3(), proj: new THREE.Vector3(), n: new THREE.Vector3(), view: new THREE.Vector3(), down: { x: 0, y: 0 } }
+    const core = { renderer, scene, camera, controls, root, globeMat, dynamic, scratch, reticle, packetMesh, raf: 0, running: true, selectedId: null, hovered: null }
+    coreRef.current = core
+
+    const updateLabels = () => {
+      dynamic.labelById.forEach((sprite, id) => {
+        sprite.visible = id === core.selectedId || id === core.hovered || dynamic.pathSet.has(id)
+      })
+    }
+    core.updateLabels = updateLabels
+
+    const pickAt = (clientX, clientY) => {
+      if (!dynamic.markers) return null
+      const rect = renderer.domElement.getBoundingClientRect()
+      const px = clientX - rect.left
+      const py = clientY - rect.top
       let best = 26
-      dataRef.current.nodes.forEach((node) => {
-        const p = projectWorld(node, c)
-        const d = Math.hypot(p.x - sx, p.y - sy)
+      let bestId = null
+      for (const id of dynamic.indexToId) {
+        const p = dynamic.positions.get(id)
+        if (!p) continue
+        scratch.n.copy(p).normalize()
+        scratch.view.copy(camera.position).sub(p).normalize()
+        if (scratch.n.dot(scratch.view) < -0.05) continue // on the far side of the globe
+        scratch.proj.copy(p).project(camera)
+        if (scratch.proj.z > 1) continue
+        const sx = (scratch.proj.x * 0.5 + 0.5) * rect.width
+        const sy = (-scratch.proj.y * 0.5 + 0.5) * rect.height
+        const d = Math.hypot(sx - px, sy - py)
         if (d < best) {
           best = d
-          closest = node
-        }
-      })
-      return closest
-    }
-
-    const isPathSegment = (path, a, b) =>
-      path.includes(a) && path.includes(b) && Math.abs(path.indexOf(a) - path.indexOf(b)) === 1
-
-    const drawBackdrop = (time) => {
-      const v = viewRef.current
-      const yaw = v.yaw + v.autoYaw
-      ctx.fillStyle = '#05060e'
-      ctx.fillRect(0, 0, width, height)
-
-      const clouds = [
-        { x: 0.24, y: 0.2, r: 0.62, stops: [[79, 70, 160, 0.26], [40, 46, 110, 0.08], [5, 6, 14, 0]] },
-        { x: 0.74, y: 0.34, r: 0.5, stops: [[48, 92, 170, 0.2], [30, 54, 110, 0.06], [5, 6, 14, 0]] },
-        { x: 0.62, y: 0.92, r: 0.55, stops: [[150, 92, 60, 0.14], [90, 60, 54, 0.04], [5, 6, 14, 0]] },
-        { x: 0.1, y: 0.86, r: 0.42, stops: [[120, 60, 150, 0.12], [60, 40, 90, 0.03], [5, 6, 14, 0]] },
-      ]
-      clouds.forEach((cloud) => {
-        const g = ctx.createRadialGradient(
-          width * cloud.x + yaw * 24,
-          height * cloud.y + v.pitch * 20,
-          2,
-          width * cloud.x + yaw * 24,
-          height * cloud.y + v.pitch * 20,
-          Math.max(width, height) * cloud.r,
-        )
-        cloud.stops.forEach((s, i) => g.addColorStop(i / (cloud.stops.length - 1), `rgba(${s[0]},${s[1]},${s[2]},${s[3]})`))
-        ctx.fillStyle = g
-        ctx.fillRect(0, 0, width, height)
-      })
-
-      starLayers.forEach((layer) => {
-        layer.forEach((star) => {
-          const px = width * 0.5 + star.x * width * 0.62 - yaw * star.depth * 70
-          const py = height * 0.5 + star.y * height * 0.62 - v.pitch * star.depth * 46
-          if (px < -4 || px > width + 4 || py < -4 || py > height + 4) return
-          const tw = reduceMotion ? 0.85 : 0.6 + Math.sin(time * 0.0016 + star.phase) * 0.4
-          const alpha = Math.min(0.9, star.base * tw)
-          ctx.fillStyle = star.warm
-            ? `rgba(255, 206, 150, ${alpha})`
-            : `rgba(206, 220, 255, ${alpha})`
-          if (star.size > 1.4) {
-            ctx.beginPath()
-            ctx.arc(px, py, star.size * 0.6, 0, Math.PI * 2)
-            ctx.fill()
-          } else {
-            ctx.fillRect(px, py, star.size, star.size)
-          }
-        })
-      })
-    }
-
-    const drawRings = (c) => {
-      const v = viewRef.current
-      orbitRings.forEach((ring) => {
-        for (let i = 0; i < ring.pts.length; i += 1) {
-          const a = rotate(ring.pts[i], v.yaw + v.autoYaw, v.pitch)
-          const b = rotate(ring.pts[(i + 1) % ring.pts.length], v.yaw + v.autoYaw, v.pitch)
-          const pa = projectView(a, c)
-          const pb = projectView(b, c)
-          const depthAlpha = 0.04 + Math.max(0, (a.z + 2) / 4) * 0.12
-          ctx.strokeStyle = ring.color.replace('ALPHA', depthAlpha.toFixed(3))
-          ctx.lineWidth = 1
-          ctx.beginPath()
-          ctx.moveTo(pa.x, pa.y)
-          ctx.lineTo(pb.x, pb.y)
-          ctx.stroke()
-        }
-      })
-    }
-
-    const drawLinks = (c, state) => {
-      const proj = new Map(state.nodes.map((n) => [n.id, projectWorld(n, c)]))
-      const isolated = new Set(state.nodes.filter((node) => node.isolated || node.id === state.affectedId).map((node) => node.id))
-      state.links.forEach(([a, b]) => {
-        const start = proj.get(a)
-        const end = proj.get(b)
-        if (!start || !end) return
-        const compromised = isolated.has(a) || isolated.has(b)
-        const route = isPathSegment(state.path, a, b)
-        ctx.beginPath()
-        ctx.moveTo(start.x, start.y)
-        ctx.lineTo(end.x, end.y)
-        ctx.lineWidth = route ? 1.7 : 0.9
-        ctx.setLineDash(compromised ? [4, 7] : route ? [] : [1, 9])
-        ctx.strokeStyle = compromised
-          ? 'rgba(255, 122, 107, 0.7)'
-          : route
-            ? 'rgba(79, 227, 199, 0.62)'
-            : 'rgba(110, 134, 180, 0.26)'
-        ctx.stroke()
-      })
-      ctx.setLineDash([])
-      return proj
-    }
-
-    const drawFrame = (now) => {
-      const dt = Math.min(64, now - last)
-      last = now
-      const v = viewRef.current
-      const state = dataRef.current
-
-      // Idle auto-rotation: resumes after interaction stops.
-      if (!reduceMotion && !v.pointer) {
-        v.idle += dt
-        if (v.idle > 2600) v.autoYaw += dt * 0.00006
-      }
-
-      drawBackdrop(now)
-      const c = center()
-      drawRings(c)
-      const proj = drawLinks(c, state)
-
-      // Build a single depth-sorted draw list across every model.
-      const drawList = []
-      const overlays = []
-      state.nodes.forEach((node) => {
-        const isolated = node.isolated || node.id === state.affectedId
-        const accent = isolated ? '#ff7a6b' : node.color
-        const model = getModel(node.type, accent)
-        const spin = reduceMotion ? 0 : (model.spin || 0) * now
-        const items = collectFaces(model, node, typeScale[node.type] || 0.4, spin, {
-          yaw: v.yaw + v.autoYaw,
-          pitch: v.pitch,
-        })
-        const centerVP = rotate(node, v.yaw + v.autoYaw, v.pitch)
-        items.forEach((item) => drawList.push({ ...item, node, accent, isolated }))
-        // Core glow + optional ring + label handled as overlays, depth-keyed.
-        drawList.push({
-          type: 'glow',
-          node,
-          accent,
-          isolated,
-          z: centerVP.z + 0.05,
-          core: model.core,
-        })
-        overlays.push({ node, accent, isolated, z: centerVP.z, point: proj.get(node.id) })
-      })
-
-      drawList.sort((a, b) => a.z - b.z)
-
-      drawList.forEach((item) => {
-        if (item.type === 'line') {
-          const c2 = center()
-          const pa = projectView(item.viewPts[0], c2)
-          const pb = projectView(item.viewPts[1], c2)
-          const rgb = item.line.color
-          ctx.strokeStyle = item.isolated
-            ? 'rgba(255,122,107,0.6)'
-            : `rgba(${rgb[0]},${rgb[1]},${rgb[2]},0.85)`
-          ctx.lineWidth = Math.max(0.6, item.line.width * (pa.scale / 150))
-          ctx.beginPath()
-          ctx.moveTo(pa.x, pa.y)
-          ctx.lineTo(pb.x, pb.y)
-          ctx.stroke()
-          return
-        }
-        if (item.type === 'glow') {
-          const c2 = center()
-          const core = item.core
-          const p = projectView(rotate({ x: item.node.x + core.x, y: item.node.y + core.y, z: item.node.z + core.z }, v.yaw + v.autoYaw, v.pitch), c2)
-          const rgb = hexToRgb(item.accent)
-          const radius = Math.max(6, core.size * p.scale)
-          const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, radius)
-          g.addColorStop(0, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${item.isolated ? 0.5 : 0.85})`)
-          g.addColorStop(0.5, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},0.28)`)
-          g.addColorStop(1, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},0)`)
-          ctx.save()
-          ctx.globalCompositeOperation = 'lighter'
-          ctx.fillStyle = g
-          ctx.beginPath()
-          ctx.arc(p.x, p.y, radius, 0, Math.PI * 2)
-          ctx.fill()
-          ctx.restore()
-          return
-        }
-
-        // face
-        const c2 = center()
-        const screen = item.viewPts.map((vp) => projectView(vp, c2))
-        const normal = faceNormal(item.viewPts)
-        const face = item.face
-        let color = face.color
-        if (item.isolated) color = [210, 110, 100]
-        const depthFade = Math.min(1, Math.max(0.55, (item.z + 1.6) / 3))
-        const alpha = (item.isolated ? 0.6 : 0.96) * depthFade
-        ctx.beginPath()
-        ctx.moveTo(screen[0].x, screen[0].y)
-        for (let i = 1; i < screen.length; i += 1) ctx.lineTo(screen[i].x, screen[i].y)
-        ctx.closePath()
-        ctx.fillStyle = shadeToCss(color, normal, alpha, {
-          ambient: face.ambient,
-          gain: face.gain,
-          rim: face.rim,
-        })
-        ctx.fill()
-        // Edge definition + solar-cell grid.
-        if (face.kind === 'panel') {
-          ctx.strokeStyle = `rgba(150,180,255,${0.22 * depthFade})`
-          ctx.lineWidth = 0.5
-          for (let g = 1; g < 5; g += 1) {
-            const t = g / 5
-            ctx.beginPath()
-            ctx.moveTo(screen[0].x + (screen[1].x - screen[0].x) * t, screen[0].y + (screen[1].y - screen[0].y) * t)
-            ctx.lineTo(screen[3].x + (screen[2].x - screen[3].x) * t, screen[3].y + (screen[2].y - screen[3].y) * t)
-            ctx.stroke()
-          }
-        } else if (screen.length <= 4) {
-          ctx.strokeStyle = `rgba(10,14,26,${0.4 * depthFade})`
-          ctx.lineWidth = 0.6
-          ctx.stroke()
-        }
-      })
-
-      // Labels + reticles on top, nearest last.
-      overlays.sort((a, b) => a.z - b.z)
-      overlays.forEach((ov) => {
-        const p = ov.point
-        const selected = state.selectedId === ov.node.id
-        const hovered = v.hover === ov.node.id
-        const rgb = hexToRgb(ov.accent)
-        if (selected || hovered) {
-          const r = 26 + Math.sin(now * 0.004) * 2
-          ctx.strokeStyle = `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${selected ? 0.85 : 0.5})`
-          ctx.lineWidth = 1
-          // corner brackets
-          const b = r * 0.5
-          ;[[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sy]) => {
-            ctx.beginPath()
-            ctx.moveTo(p.x + sx * r, p.y + sy * r - sy * b)
-            ctx.lineTo(p.x + sx * r, p.y + sy * r)
-            ctx.lineTo(p.x + sx * r - sx * b, p.y + sy * r)
-            ctx.stroke()
-          })
-        }
-        ctx.font = '600 11px "IBM Plex Mono", monospace'
-        ctx.fillStyle = selected ? `rgb(${rgb[0]},${rgb[1]},${rgb[2]})` : 'rgba(232,238,251,0.92)'
-        ctx.fillText(ov.node.name, p.x + 20, p.y - 7)
-        ctx.font = '10px "Space Grotesk", sans-serif'
-        ctx.fillStyle = 'rgba(138,150,184,0.9)'
-        ctx.fillText(ov.node.role, p.x + 20, p.y + 7)
-      })
-
-      // Playback of the recorded path.
-      if (state.packet) {
-        const start = proj.get(state.path[state.packet.edge])
-        const end = proj.get(state.path[state.packet.edge + 1])
-        if (start && end) {
-          const x = start.x + (end.x - start.x) * state.packet.progress
-          const y = start.y + (end.y - start.y) * state.packet.progress
-          const col = [79, 227, 199]
-          ctx.save()
-          ctx.globalCompositeOperation = 'lighter'
-          const g = ctx.createRadialGradient(x, y, 0, x, y, 22)
-          g.addColorStop(0, `rgba(${col[0]},${col[1]},${col[2]},0.9)`)
-          g.addColorStop(1, `rgba(${col[0]},${col[1]},${col[2]},0)`)
-          ctx.fillStyle = g
-          ctx.beginPath()
-          ctx.arc(x, y, 22, 0, Math.PI * 2)
-          ctx.fill()
-          ctx.restore()
-          ctx.fillStyle = `rgb(${col[0]},${col[1]},${col[2]})`
-          ctx.save()
-          ctx.translate(x, y)
-          ctx.rotate(reduceMotion ? 0.785 : now * 0.006)
-          ctx.fillRect(-4, -4, 8, 8)
-          ctx.restore()
+          bestId = id
         }
       }
-
-      frame = requestAnimationFrame(drawFrame)
+      return bestId
     }
 
-    const onPointerDown = (event) => {
-      canvas.setPointerCapture(event.pointerId)
-      const v = viewRef.current
-      v.pointer = { x: event.clientX, y: event.clientY, yaw: v.yaw, pitch: v.pitch }
-      v.idle = 0
-      canvas.classList.add('is-dragging')
+    const onPointerDown = (e) => {
+      scratch.down.x = e.clientX
+      scratch.down.y = e.clientY
     }
-
-    const onPointerMove = (event) => {
-      const rect = canvas.getBoundingClientRect()
-      const v = viewRef.current
-      if (v.pointer) {
-        v.yaw = v.pointer.yaw + (event.clientX - v.pointer.x) * 0.005
-        v.pitch = Math.max(-0.9, Math.min(0.9, v.pointer.pitch + (event.clientY - v.pointer.y) * 0.004))
-        v.idle = 0
-      } else {
-        const hit = hitTest(event.clientX - rect.left, event.clientY - rect.top)
-        v.hover = hit?.id || null
-        canvas.style.cursor = hit ? 'pointer' : 'grab'
+    const onPointerUp = (e) => {
+      if (Math.hypot(e.clientX - scratch.down.x, e.clientY - scratch.down.y) > 5) return
+      const id = pickAt(e.clientX, e.clientY)
+      if (id && propsRef.current.onSelect) propsRef.current.onSelect(id)
+    }
+    const onPointerMove = (e) => {
+      const id = pickAt(e.clientX, e.clientY)
+      renderer.domElement.style.cursor = id ? 'pointer' : 'grab'
+      if (id !== core.hovered) {
+        core.hovered = id
+        updateLabels()
       }
     }
-
-    const onPointerUp = (event) => {
-      const v = viewRef.current
-      const pointer = v.pointer
-      v.pointer = null
-      v.idle = 0
-      canvas.classList.remove('is-dragging')
-      if (!pointer || Math.abs(event.clientX - pointer.x) > 5 || Math.abs(event.clientY - pointer.y) > 5) return
-      const rect = canvas.getBoundingClientRect()
-      const hit = hitTest(event.clientX - rect.left, event.clientY - rect.top)
-      if (hit) callbackRef.current(hit.id)
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') controls.reset()
     }
+    renderer.domElement.addEventListener('pointerdown', onPointerDown)
+    renderer.domElement.addEventListener('pointerup', onPointerUp)
+    renderer.domElement.addEventListener('pointermove', onPointerMove)
+    mount.addEventListener('keydown', onKeyDown)
 
-    const onWheel = (event) => {
-      event.preventDefault()
-      const v = viewRef.current
-      v.zoom = Math.max(0.68, Math.min(1.5, v.zoom - event.deltaY * 0.0008))
-      v.idle = 0
+    const resize = () => {
+      const w = mount.clientWidth || 1
+      const h = mount.clientHeight || 1
+      renderer.setSize(w, h)
+      camera.aspect = w / h
+      camera.updateProjectionMatrix()
     }
-
-    const onKeyDown = (event) => {
-      if (event.key === 'Escape') {
-        const v = viewRef.current
-        v.yaw = -0.5
-        v.pitch = -0.16
-        v.zoom = 1
-        v.autoYaw = 0
-      }
-    }
-
-    resize()
     const observer = new ResizeObserver(resize)
-    observer.observe(canvas)
-    canvas.addEventListener('pointerdown', onPointerDown)
-    canvas.addEventListener('pointermove', onPointerMove)
-    canvas.addEventListener('pointerup', onPointerUp)
-    canvas.addEventListener('pointerleave', () => {
-      viewRef.current.hover = null
-    })
-    canvas.addEventListener('wheel', onWheel, { passive: false })
-    canvas.addEventListener('keydown', onKeyDown)
-    frame = requestAnimationFrame(drawFrame)
+    observer.observe(mount)
+
+    let t = 0
+    const loop = () => {
+      if (!core.running) return
+      t += 1
+      controls.update()
+      const pkt = propsRef.current.packet
+      if (pkt && dynamic.pathCurves[pkt.edge]) {
+        dynamic.pathCurves[pkt.edge].getPoint(Math.min(1, Math.max(0, pkt.progress)), scratch.pkt)
+        packetMesh.position.copy(scratch.pkt)
+        packetMesh.visible = true
+      } else {
+        packetMesh.visible = false
+      }
+      if (reticle.visible) {
+        reticle.quaternion.copy(camera.quaternion)
+        reticle.scale.setScalar(1 + Math.sin(t * 0.08) * 0.08)
+      }
+      renderer.render(scene, camera)
+      core.raf = requestAnimationFrame(loop)
+    }
+    const onVisibility = () => {
+      if (document.hidden) {
+        core.running = false
+        cancelAnimationFrame(core.raf)
+      } else if (!core.running) {
+        core.running = true
+        core.raf = requestAnimationFrame(loop)
+      }
+    }
+    document.addEventListener('visibilitychange', onVisibility)
+    core.raf = requestAnimationFrame(loop)
 
     return () => {
-      cancelAnimationFrame(frame)
+      core.running = false
+      cancelAnimationFrame(core.raf)
       observer.disconnect()
-      canvas.removeEventListener('pointerdown', onPointerDown)
-      canvas.removeEventListener('pointermove', onPointerMove)
-      canvas.removeEventListener('pointerup', onPointerUp)
-      canvas.removeEventListener('wheel', onWheel)
-      canvas.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('visibilitychange', onVisibility)
+      renderer.domElement.removeEventListener('pointerdown', onPointerDown)
+      renderer.domElement.removeEventListener('pointerup', onPointerUp)
+      renderer.domElement.removeEventListener('pointermove', onPointerMove)
+      mount.removeEventListener('keydown', onKeyDown)
+      controls.dispose()
+      disposeDynamic(dynamic)
+      globe.geometry.dispose(); globeMat.dispose(); earthTextures.forEach((t) => t.dispose())
+      graticule.geometry.dispose(); graticule.material.dispose()
+      atmosphere.geometry.dispose(); atmosphere.material.dispose()
+      starGeo.dispose(); stars.material.dispose()
+      cityGeo.dispose(); cities.material.dispose()
+      reticle.geometry.dispose(); reticle.material.dispose()
+      packetMesh.geometry.dispose(); packetMesh.material.dispose()
+      renderer.dispose()
+      if (renderer.domElement.parentNode === mount) mount.removeChild(renderer.domElement)
+      coreRef.current = null
     }
   }, [])
 
+  useEffect(() => {
+    const core = coreRef.current
+    if (!core) return
+    rebuild(core, nodes || [], links || [], path || [])
+    applyHighlight(core, selectedId, affectedId)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nodes, links, path])
+
+  useEffect(() => {
+    const core = coreRef.current
+    if (!core || !core.dynamic.markers) return
+    applyHighlight(core, selectedId, affectedId)
+  }, [selectedId, affectedId])
+
   return (
-    <canvas
-      ref={canvasRef}
-      className="space-canvas"
-      tabIndex={0}
-      role="img"
-      aria-label="Interactive 3D space network. Drag to rotate, scroll to zoom, click a device to inspect it."
-      title="Drag to rotate · scroll to zoom · click a device"
-    />
+    <>
+      <div ref={mountRef} className="space-canvas" tabIndex={0} role="img" aria-label="3D Earth mission map. Drag to orbit, scroll to zoom, click a device to inspect it." />
+      <div className="pointer-events-none absolute right-6 top-6 z-[4] flex flex-col items-end gap-1 text-right font-mono text-[9px] leading-[1.5] tracking-[0.12em] text-space-dim">
+        <span title="Aligned with the EU direction to move to quantum-safe cryptography (QKD here is emulated; PQC uses ML-KEM in the lab).">QUANTUM-SAFE TRANSITION</span>
+        <span title="Encryption follows established published standards; no compliance numbers are claimed.">ENCRYPTION · PUBLISHED STANDARDS</span>
+        <span title="Efficient routing and low-overhead rendering reduce compute, supporting carbon-reduction goals.">LOW-CARBON ROUTING</span>
+      </div>
+      {failed && (
+        <div className="absolute inset-0 z-[5] flex flex-col items-center justify-center gap-3 bg-space-void/90 p-6 text-center">
+          <p className="font-mono text-[11px] tracking-[0.1em] text-space-muted">3D MAP UNAVAILABLE — WEBGL NOT SUPPORTED</p>
+          <div className="flex max-w-[520px] flex-wrap justify-center gap-1.5">
+            {(nodes || []).map((node) => (
+              <button
+                key={node.id}
+                type="button"
+                onClick={() => onSelect && onSelect(node.id)}
+                className="border border-space-edge px-2 py-1 font-mono text-[10px] text-space-muted transition-colors hover:text-space-text"
+              >
+                {node.name || node.id}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </>
   )
+}
+
+// ---- helpers --------------------------------------------------------------
+
+function disposeDynamic(dynamic) {
+  if (dynamic.markers) {
+    dynamic.markers.parent?.remove(dynamic.markers)
+    dynamic.markers.geometry.dispose()
+    dynamic.markers.material.dispose()
+    dynamic.markers = null
+  }
+  dynamic.arcs.forEach(({ line }) => {
+    line.parent?.remove(line)
+    line.geometry.dispose()
+    line.material.dispose()
+  })
+  dynamic.arcs = []
+  dynamic.labelById.forEach((sprite) => {
+    sprite.parent?.remove(sprite)
+    sprite.material.map?.dispose()
+    sprite.material.dispose()
+  })
+  dynamic.labelById = new Map()
+  dynamic.pathCurves = []
+  dynamic.pathSet = new Set()
+  dynamic.indexToId = []
+  dynamic.positions = new Map()
+  dynamic.nodeById = new Map()
+}
+
+function computePositions(nodes, links) {
+  const latLon = new Map()
+  const grounds = nodes.filter((n) => n.type !== 'satellite')
+  const assigned = assignStations(grounds)
+  assigned.forEach((v, id) => latLon.set(id, { lat: v.lat, lon: v.lon }))
+
+  const sats = nodes.filter((n) => n.type === 'satellite')
+  sats.forEach((sat, i) => {
+    let lat = 0
+    let lon = 0
+    let count = 0
+    links.forEach(([a, b]) => {
+      const other = a === sat.id ? b : b === sat.id ? a : null
+      if (other && latLon.has(other)) {
+        lat += latLon.get(other).lat
+        lon += latLon.get(other).lon
+        count += 1
+      }
+    })
+    const spread = (i - (sats.length - 1) / 2) * 16 // keep co-routed satellites apart
+    if (count) latLon.set(sat.id, { lat: (lat / count) * 0.4, lon: lon / count + spread, sat: true })
+    else latLon.set(sat.id, { lat: 5, lon: ((i * 61) % 360) - 180, sat: true })
+  })
+
+  const positions = new Map()
+  const tmp = new THREE.Vector3()
+  latLon.forEach((v, id) => {
+    positions.set(id, latLonToVector3(v.lat, v.lon, v.sat ? SAT_R : R * 1.006, tmp).clone())
+  })
+  return positions
+}
+
+function makeArc(a, b) {
+  const mid = a.clone().add(b).multiplyScalar(0.5)
+  mid.setLength(Math.max(a.length(), b.length()) + 0.22)
+  return new THREE.QuadraticBezierCurve3(a.clone(), mid, b.clone())
+}
+
+function rebuild(core, nodes, links, path) {
+  const { root, dynamic } = core
+  disposeDynamic(dynamic)
+
+  const positions = computePositions(nodes, links)
+  dynamic.positions = positions
+  const drawn = nodes.filter((n) => positions.has(n.id))
+  dynamic.nodeById = new Map(drawn.map((n) => [n.id, n]))
+
+  const markers = new THREE.InstancedMesh(new THREE.SphereGeometry(0.02, 14, 14), new THREE.MeshBasicMaterial(), Math.max(1, drawn.length))
+  markers.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, drawn.length) * 3), 3)
+  const m = new THREE.Matrix4()
+  const indexToId = []
+  drawn.forEach((node, i) => {
+    const p = positions.get(node.id)
+    const s = node.type === 'satellite' ? 1.3 : 1
+    m.makeScale(s, s, s)
+    m.setPosition(p.x, p.y, p.z)
+    markers.setMatrixAt(i, m)
+    markers.setColorAt(i, colorFor(node))
+    indexToId[i] = node.id
+  })
+  markers.instanceMatrix.needsUpdate = true
+  if (markers.instanceColor) markers.instanceColor.needsUpdate = true
+  markers.renderOrder = 2
+  root.add(markers)
+  dynamic.markers = markers
+  dynamic.indexToId = indexToId
+
+  const pathSet = new Set()
+  const pathPairs = new Set()
+  for (let i = 0; i < path.length; i += 1) pathSet.add(path[i])
+  for (let i = 0; i < path.length - 1; i += 1) {
+    pathPairs.add(`${path[i]}|${path[i + 1]}`)
+    pathPairs.add(`${path[i + 1]}|${path[i]}`)
+  }
+  dynamic.pathSet = pathSet
+
+  links.forEach(([a, b]) => {
+    const pa = positions.get(a)
+    const pb = positions.get(b)
+    if (!pa || !pb) return
+    const onPath = pathPairs.has(`${a}|${b}`)
+    const line = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(makeArc(pa, pb).getPoints(40)),
+      new THREE.LineBasicMaterial({ transparent: true }),
+    )
+    line.renderOrder = 1
+    root.add(line)
+    dynamic.arcs.push({ line, a, b, onPath })
+  })
+
+  dynamic.pathCurves = []
+  for (let i = 0; i < path.length - 1; i += 1) {
+    const pa = positions.get(path[i])
+    const pb = positions.get(path[i + 1])
+    dynamic.pathCurves.push(pa && pb ? makeArc(pa, pb) : null)
+  }
+
+  drawn.forEach((node) => {
+    const p = positions.get(node.id)
+    const { texture, aspect } = labelTexture(node.name || node.id)
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: true }))
+    const h = 0.05
+    sprite.scale.set(h * aspect, h, 1)
+    sprite.position.copy(p).multiplyScalar(node.type === 'satellite' ? 1.08 : 1.11)
+    sprite.renderOrder = 3
+    sprite.visible = false
+    root.add(sprite)
+    dynamic.labelById.set(node.id, sprite)
+  })
+}
+
+function applyHighlight(core, selectedId, affectedId) {
+  const { dynamic, reticle } = core
+  const markers = dynamic.markers
+  if (!markers) return
+  core.selectedId = selectedId
+
+  const isIso = (id) => dynamic.nodeById.get(id)?.isolated || id === affectedId
+
+  dynamic.indexToId.forEach((id, i) => {
+    const node = dynamic.nodeById.get(id)
+    if (!node) return
+    let color = colorFor(node)
+    if (id === affectedId) color = COLORS.isolated
+    if (id === selectedId) color = COLORS.selected
+    markers.setColorAt(i, color)
+  })
+  if (markers.instanceColor) markers.instanceColor.needsUpdate = true
+
+  // Recolour arcs: compromised (touching an isolated/affected node) in coral,
+  // the active delivery path in teal, everything else faint.
+  dynamic.arcs.forEach(({ line, a, b, onPath }) => {
+    const compromised = isIso(a) || isIso(b)
+    line.material.color.set(compromised ? '#ff7a6b' : onPath ? '#4fe3c7' : '#2f6c86')
+    line.material.opacity = compromised ? 0.8 : onPath ? 0.85 : 0.28
+  })
+
+  const pos = selectedId ? dynamic.positions.get(selectedId) : null
+  if (pos) {
+    reticle.position.copy(pos).multiplyScalar(1.03)
+    reticle.visible = true
+  } else {
+    reticle.visible = false
+  }
+  core.updateLabels?.()
 }

@@ -6,8 +6,7 @@ import exampleTopology from '../../../fixtures/topology_p1_demo.json'
 const RUN_KEY = 'orbitalshield.run'
 const emptyRecords = { incident: null, plan: null, report: null, findings: [], results: [], key_providers: [], risks: [] }
 
-// P2 graph risks for the latest import; a 503 (no matching graph sidecar) just means none to show.
-const loadRisks = () => api.risks().then(({ findings }) => findings).catch(() => [])
+const loadRisks = (version) => api.risks(version).then(({ findings }) => findings).catch(() => [])
 
 function readSavedRun() {
   try { return JSON.parse(window.localStorage.getItem(RUN_KEY)) } catch { return null }
@@ -64,7 +63,7 @@ async function advanceRun(session, step, target) {
     case 'incident': return { incident: await api.incident(run, target.type, target.id) }
     case 'optimize': return { plan: await api.optimize(run) }
     case 'execute':
-      if (!plan) throw new Error('The saved plan is missing. Import the example to start a new run.')
+      if (!plan) throw new Error('The saved plan is missing. Import a topology to start a new run.')
       await api.execute(run, plan)
       return {}
     case 'validate':
@@ -88,7 +87,7 @@ export function useStagedLab(active) {
     setBusy(true)
     setError('')
     try {
-      await operation()
+      return await operation()
     } catch (problem) {
       if (problem instanceof ApiError && problem.code === 'offline') setConnection('offline')
       setError(problem.message)
@@ -112,7 +111,7 @@ export function useStagedLab(active) {
       return
     }
     const [topology, { results }, { reports }, risks] = await Promise.all([
-      api.topology(run.topology_version), api.results(run.run_id), api.reports(run.run_id), loadRisks(),
+      api.topology(run.topology_version), api.results(run.run_id), api.reports(run.run_id), loadRisks(run.topology_version),
     ])
     const restored = { ...emptyRecords, run, topology, results, risks, report: reports.at(-1) ?? null,
       findings: saved.findings || [], plan: saved.plan ?? null,
@@ -126,14 +125,24 @@ export function useStagedLab(active) {
 
   const next = NEXT_STEP[session?.run.stage]
 
+  const importRun = (topology, scanTraffic = false) => perform(async () => {
+    const run = await api.importTopology(topology)
+    const imported = { ...emptyRecords, run, topology, risks: await loadRisks(run.topology_version), path: [] }
+    setSession(imported)
+    saveRun(imported)
+    if (scanTraffic) {
+      const { findings } = await api.scan(run)
+      const scanned = { ...imported, findings, run: await api.run(run.run_id) }
+      saveRun(scanned)
+      setSession(scanned)
+    }
+    return true
+  })
+
   return {
     session, error, connection, busy, next, connect,
-    newRun: () => perform(async () => {
-      const run = await api.importTopology(exampleTopology)
-      const imported = { ...emptyRecords, run, topology: exampleTopology, risks: await loadRisks(), path: [] }
-      setSession(imported)
-      saveRun(imported)
-    }),
+    newRun: () => importRun(exampleTopology),
+    customRun: (topology) => importRun(topology, true),
     checkKeys: () => perform(async () => {
       if (!session) return
       const { providers } = await api.keyStatus(session.run.run_id)

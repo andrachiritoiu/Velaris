@@ -19,7 +19,12 @@ export function LabResults({ run }) {
   const crypto = run.crypto_map
   const keyProviders = run.key_providers || []
   const cost = report?.estimated_cost
-  if (!incident && !findings.length && !results.length && !plan && !report && !keyProviders.length && !risks.length) return null
+  const customScan = runState.topology_version?.startsWith('custom-') && runState.stage !== 'imported'
+  if (!customScan && !incident && !findings.length && !results.length && !plan && !report && !keyProviders.length && !risks.length) return null
+  const scanned = new Set(findings.map((finding) => finding.route_id))
+  const unchecked = customScan ? run.topology.routes.filter((route) => !scanned.has(route.id)) : []
+  const retests = new Map(results.filter((result) => result.test_name.startsWith('retest:') && result.observation)
+    .map((result) => [result.observation.route_id, result]))
   const previews = [
     ['Plaintext before protection', 'PLAINTEXT_CANARY'], ['Encrypted frame after protection', 'ACCEPTED'],
   ].flatMap(([title, outcome]) => {
@@ -29,7 +34,8 @@ export function LabResults({ run }) {
   return (
     <section className="relative mx-auto grid max-w-[1680px] gap-5 px-5 pb-8 sm:px-8 lg:grid-cols-2 lg:px-10" aria-label="Lab results">
       <div className="panel panel--notch min-w-0 p-5 sm:p-6">
-        <h2 className="font-display text-lg text-space-text">Findings and incident</h2>
+        <h2 className="font-display text-lg text-space-text">{customScan ? 'Traffic scan' : 'Findings and incident'}</h2>
+        {customScan && <p className="mt-1 text-xs text-space-muted">Synthetic lab probes for this topology</p>}
         {risks.length > 0 && <>
           <h3 className="mt-4 font-display text-sm text-space-text">Topology risks · P2 graph</h3>
           <ul className="mt-2 space-y-2 text-xs leading-5 text-space-muted" aria-label="Topology risks">
@@ -45,16 +51,32 @@ export function LabResults({ run }) {
         <ul className="mt-4 space-y-2 text-xs leading-5 text-space-muted">
           {findings.map((finding, index) => {
             const reference = run.scan_evidence?.[finding.route_id] || finding.evidence_ref
+            const plaintext = finding.observed_encryption === 'plaintext'
+            const encrypted = finding.observed_encryption === 'aes_256_gcm'
+            const retest = retests.get(finding.route_id)
             return (
             <li key={`${finding.route_id}-${index}`}>
               <span className="mr-2 font-mono text-space-text">{finding.route_id}</span>
-              {finding.finding} · {label(finding.observed_encryption)}
+              <strong className={plaintext ? 'text-space-coral' : encrypted ? 'text-space-teal' : 'text-space-gold'}>
+                {plaintext ? 'Plaintext observed' : encrypted ? 'AES-256-GCM verified' : 'Encryption inconclusive'}
+              </strong>
+              {encrypted && finding.observation?.key_source && <> · {label(finding.observation.key_source)}</>}
+              {!plaintext && !encrypted && <> · {label(finding.finding)}</>}
               {reference?.startsWith('p6-') && (
                 <EvidenceLink basePath={evidencePath} reference={reference}>Scan evidence</EvidenceLink>
+              )}
+              {plaintext && finding.recommended_encryption === 'aes_256_gcm' && (
+                <span className="block">Apply AES-256-GCM. {finding.recommended_key_source
+                  ? `Available policy-approved key source on this route: ${label(finding.recommended_key_source)}.`
+                  : 'Configure an eligible key provider or add a policy-approved backup route.'}</span>
+              )}
+              {retest?.verdict === 'pass' && retest.observation.data_cipher === 'aes_256_gcm' && (
+                <span className="block text-space-teal">Retest verified AES-256-GCM · {label(retest.observation.key_source)}</span>
               )}
             </li>
             )
           })}
+          {unchecked.map((route) => <li key={route.id}><code className="mr-2 text-space-text">{route.id}</code>Standby · no baseline traffic probe</li>)}
         </ul>
         {previews.length > 0 && (
           <dl className="mt-4 space-y-2 text-xs text-space-muted">

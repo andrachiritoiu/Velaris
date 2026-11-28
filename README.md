@@ -574,7 +574,7 @@ Environment: Windows 11 build 10.0.26300, CPython 3.12.8, native liboqs 0.16.0, 
 | --- | ---: | --- |
 | P4 PQC (`backend/tests`) | 160 | **160 passed** |
 | P5 QKD and key management (`tests/security`) | 262 | **262 passed** |
-| P1 backend/workflow and live lab (`tests/backend`) | 58 | **58 passed** |
+| P1 backend/workflow and live lab (`tests/backend`) | 62 | **62 passed** |
 | P2 graph (`tests/graph`) | 121 | **121 passed** |
 | P2 Galileo/space (`tests/space`) | 36 | **36 passed** |
 | P3 optimizer (`tests/optimizer`) | 28 | **28 passed** |
@@ -582,7 +582,7 @@ Environment: Windows 11 build 10.0.26300, CPython 3.12.8, native liboqs 0.16.0, 
 | P8 acceptance (`tests/acceptance`) | 39 | 38 passed, 1 xfailed |
 | Security evidence (`tests/security_evidence`) | 6 | **6 passed** |
 | Cryptographic benchmark (`tests/crypto_benchmark`) | 11 | **11 passed** |
-| **Full repository** | **769** | **768 passed, 1 xfailed** |
+| **Full repository** | **773** | **772 passed, 1 xfailed** |
 
 No tests are skipped on this host. The one expected xfail is `tests/acceptance/test_acceptance_receiver.py::test_total_backup_failure_still_produces_a_report`; it records an open product gap where a no-route recovery returns `409` and produces no report. It is not counted as a passing security check.
 
