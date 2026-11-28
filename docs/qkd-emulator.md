@@ -92,6 +92,18 @@ projected value varies with the seed, produced by `scripts/qkd_demo.py`):
 11 degrees and about 316 kbit at 58 degrees.) "Projected" scales the keys from
 the simulated detections (capped for speed) up to the full detection count.
 
+### Satellite-pass scenario (keys banked, then spent)
+
+`build_pass_manager` + `run_satellite_pass_scenario` (`security/qkd_scenarios.py`)
+replay one pass on a link with a `ChannelModel` and an EMPTY pool, on a manual
+`ScenarioClock` (no sleeping). Defaults: 60 degree pass from t=60 s, 10 s steps,
+60 s lead, 300 s tail, 2 keys requested per step through one `QKD_PREFERRED`
+session, pool capacity 32 (about 8 keys per in-pass round, so the pool fills in
+a few steps and lasts about 16 steps after the pass). Before the pass every key
+is PQC fallback, during it QKD, after it QKD from the reserve until
+`reserve_exhausted_t_s`, then PQC again (`QKD_ONLY` without PQC is blocked
+instead). `PassReport` holds metadata only, never key bytes. Demo section [G].
+
 ## Policies and decision table
 
 `policies.decide(policy, qkd_available, pqc_available, current_source)` is a

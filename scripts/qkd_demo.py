@@ -27,7 +27,10 @@ from security.pqc_bridge import (  # noqa: E402
 )
 from security.qkd_channel import ChannelModel, link_budget  # noqa: E402
 from security.qkd_emulator import QKDLink, QKDLinkConfig, RoundResult  # noqa: E402
-from security.qkd_scenarios import DEMO_LINKS, build_demo_manager, run_qkd_loss_scenario  # noqa: E402
+from security.qkd_scenarios import (  # noqa: E402
+    DEMO_LINKS, ScenarioClock, build_demo_manager, build_pass_manager,
+    run_qkd_loss_scenario, run_satellite_pass_scenario,
+)
 
 PLACEHOLDER_BANNER = "PQC: PLACEHOLDER (not ML-KEM) - P4 PQC/liboqs unavailable"
 PASS_ELEVATIONS = (11.0, 20.0, 30.0, 40.0, 50.0, 58.0)
@@ -215,6 +218,23 @@ def step_audit(o: Out, km: KeyManager) -> bool:
     return ok
 
 
+def step_sat_pass(o: Out, pqc: KeyProvider) -> None:
+    o.header("[G] Satellite pass: keys banked in the pass, spent after it")
+    clock = ScenarioClock()
+    km = build_pass_manager(pqc, clock=clock)
+    rep = run_satellite_pass_scenario(km, clock)
+    rows = []
+    for st in rep.steps:
+        if st.t_s % 60.0:
+            continue
+        rows.append([f"{st.t_s:.0f}", "-" if st.elevation_deg is None else f"{st.elevation_deg:.0f}",
+                     "-" if st.qber is None else f"{st.qber * 100:.1f}%", str(st.keys_added),
+                     str(st.pool_available), str(st.served_qkd), str(st.served_pqc)])
+    o.table(["t (s)", "elev deg", "QBER", "keys added", "pool", "served QKD", "served PQC"], rows)
+    o.line(f"first_qkd_t_s: {rep.first_qkd_t_s}  reserve_exhausted_t_s: {rep.reserve_exhausted_t_s}"
+           f"  (totals: {rep.totals.served_qkd} QKD, {rep.totals.served_pqc} PQC)")
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="C3-ORBIT P5 QKD terminal demo (EMULATED QKD)")
     ap.add_argument("--seed", type=int, default=7, help="seed for the standalone BB84 rounds")
@@ -240,6 +260,7 @@ def main(argv: list[str] | None = None) -> int:
         step_pass(o, args.seed)
         km = step_scenario(o, args.seed, pqc, clock)
         ok = step_audit(o, km)
+        step_sat_pass(o, pqc)
     finally:
         if real is not None:
             real.close()

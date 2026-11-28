@@ -28,7 +28,7 @@ def test_demo_runs(capsys: pytest.CaptureFixture[str]) -> None:
     demo = _load()
     assert demo.main(["--seed", "1", "--no-color"]) == 0
     out = capsys.readouterr().out
-    for header in ("[A]", "[B]", "[C]", "[D]", "[E]", "[F]"):
+    for header in ("[A]", "[B]", "[C]", "[D]", "[E]", "[F]", "[G]"):
         assert header in out
     assert "EMULATED" in out
     if pqc_available():
@@ -39,6 +39,8 @@ def test_demo_runs(capsys: pytest.CaptureFixture[str]) -> None:
     assert "ABORT: qber_above_threshold" in out
     assert "ABORT: auth_failed" in out
     assert "chain verify(): True" in out
+    assert "[G] Satellite pass: keys banked in the pass, spent after it" in out
+    assert "reserve_exhausted_t_s: " in out and "reserve_exhausted_t_s: None" not in out
     assert "\033[" not in out
     assert not re.search(r"\b[0-9a-fA-F]{64}\b", out)
 
