@@ -215,3 +215,21 @@ def test_no_shared_key_source(topo: Topology) -> None:
 def test_node_status_after_quarantine(scenario: Sc) -> None:
     s, _ = scenario("S2")
     assert s.node_status["GW-BUC"] == NodeStatus.QUARANTINED
+
+
+def test_per_link_qkd_outage_only_affects_that_gateway(topo) -> None:
+    from graph.constants import KeySource, Reason
+    from graph.incidents import initial_state
+    from graph.routes import evaluate_routes
+
+    ev = evaluate_routes(
+        initial_state(topo), frozenset({KeySource.QKD, KeySource.PQC}),
+        unavailable_qkd_links=frozenset({"QKD-GW-BTZ"}),
+    )
+    rejected = {r.route_id: r for r in ev.rejected}
+    # MIL is QKD-only: only its GW-BTZ route loses QKD
+    assert set(rejected) == {"R:GW-BTZ:SAT-C:T-MIL-2"}
+    assert rejected["R:GW-BTZ:SAT-C:T-MIL-2"].reasons[0].code == Reason.KEY_SOURCE_UNAVAILABLE
+    eligible = {e.route_id: e for e in ev.eligible}
+    assert eligible["R:GW-BTZ:SAT-B:T-GOV-2"].supported_key_sources == (KeySource.PQC,)
+    assert eligible["R:GW-FRA:SAT-B:T-GOV-2"].supported_key_sources == (KeySource.QKD, KeySource.PQC)
