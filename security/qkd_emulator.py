@@ -4,12 +4,19 @@ This is an EMULATION: a classical pseudo-random simulation of BB84 statistics.
 There is no physics and no real security. Simplifications: no photon loss or
 multi-photon (PNS) effects; error correction is real Cascade (4 passes, with
 back-tracking) run with both parties in one process (Alice's parities are read
-directly), the classical channel being unauthenticated; the leak counts only
+directly); the leak counts only
 Alice's disclosed parities plus a 64-bit BLAKE2b verification tag (a PRF, not a
 proven universal hash), with no sub-block parity reuse; a sampled QBER of 0 is
 floored to 0.005 for the Cascade block size;
 privacy amplification is Toeplitz (2-universal) with a seed from the round's
-Mersenne Twister, so it is public but not truly uniform; no finite-key analysis; the classical channel is unauthenticated; the
+Mersenne Twister, so it is public but not truly uniform; no finite-key analysis;
+the classical channel is authenticated with HMAC-SHA3-256 under a pre-shared
+bootstrap key (a QKDLink constructor argument, never part of the config) that is
+refreshed each round from the QKD output (computationally secure, NOT
+information-theoretic Wegman-Carter); the authenticated transcript binds link
+id, round id and endpoints and holds the public messages (bases, sample, QBER,
+EC leak count, PA seed) plus a SHA3-256 digest of every Cascade parity, the EC
+verification seed and tag; the
 eavesdropper is a full intercept-resend model only. Key bits come from a
 non-cryptographic PRNG (Mersenne Twister) whose 64-bit seed also drives public
 values (e.g. the PA seed), so keys are not unpredictable in principle. With no
@@ -21,9 +28,11 @@ The six module-level step functions are the upgrade points; signatures are fixed
 from __future__ import annotations
 
 import hashlib
+import hmac
 import math
 import random
 import secrets
+import struct
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
@@ -35,6 +44,7 @@ CASCADE_QBER_FLOOR = 0.005
 EC_VERIFY_BITS = 64
 EC_VERIFY_DOMAIN = b"C3-ORBIT/QKD-lite/EC-verify/v1"
 PA_SECURITY_MARGIN_BITS = 64
+AUTH_KEY_BYTES = 32
 PA_DOMAIN = b"C3-ORBIT/QKD-lite/PA/v1"  # public, unused: Toeplitz PA needs no domain
 
 State = Optional[tuple[int, int]]
@@ -56,7 +66,7 @@ class QKDECVerificationError(Exception):
 class QKDLinkConfig(BaseModel):
     """Configuration of one emulated QKD link."""
 
-    model_config = ConfigDict(frozen=True)
+    model_config = ConfigDict(frozen=True, hide_input_in_errors=True)
 
     link_id: str = Field(min_length=1)
     endpoint_a: str
@@ -172,16 +182,20 @@ def _sift(
 
 def _estimate_qber(
     rng: random.Random, a_sift: list[int], b_sift: list[int], sample_fraction: float
-) -> tuple[float, int, list[int], list[int]]:
-    """Disclose a random sample; return (qber, k, a_kept, b_kept). k < 1 -> qber 0.0."""
+) -> tuple[float, int, list[int], list[int], list[tuple[int, int, int]]]:
+    """Disclose a random sample; return (qber, k, a_kept, b_kept, sample).
+
+    sample = sorted (index, a_bit, b_bit) disclosed publicly. k < 1 -> qber 0.0.
+    """
     k = round(sample_fraction * len(a_sift))
     if k < 1:
-        return 0.0, 0, list(a_sift), list(b_sift)
+        return 0.0, 0, list(a_sift), list(b_sift), []
     idx = set(rng.sample(range(len(a_sift)), k))
+    sample = [(i, a_sift[i], b_sift[i]) for i in sorted(idx)]
     mism = sum(1 for i in idx if a_sift[i] != b_sift[i])
     a_kept = [v for i, v in enumerate(a_sift) if i not in idx]
     b_kept = [v for i, v in enumerate(b_sift) if i not in idx]
-    return mism / k, k, a_kept, b_kept
+    return mism / k, k, a_kept, b_kept, sample
 
 
 def _parity(bits: list[int], idx: list[int]) -> int:
@@ -193,13 +207,18 @@ def _parity(bits: list[int], idx: list[int]) -> int:
 
 def _cascade(
     rng: random.Random, a: list[int], b_kept: list[int], qber: float
-) -> tuple[list[int], int]:
-    """Cascade passes only. Returns (corrected Bob bits, parities disclosed by Alice)."""
+) -> tuple[list[int], int, bytes]:
+    """Cascade passes only.
+
+    Returns (corrected Bob bits, parities disclosed by Alice, SHA3-256 digest of
+    every disclosed parity pair in order).
+    """
     n = len(a)
     b = list(b_kept)
     leak = 0
+    dig = hashlib.sha3_256(b"C3-ORBIT/QKD/cascade-parities/v1")
     if n == 0:
-        return b, 0
+        return b, 0, dig.digest()
     k1 = min(n, max(4, round(0.73 / max(qber, CASCADE_QBER_FLOOR))))
     blocks: list[list[list[int]]] = []
     blk_of: list[list[int]] = []
@@ -212,7 +231,9 @@ def _cascade(
         while hi - lo > 1:
             mid = (lo + hi) // 2
             leak += 1  # Alice discloses the parity of a[blk[lo:mid]]
-            if _parity(a, blk[lo:mid]) != _parity(b, blk[lo:mid]):
+            pa_, pb_ = _parity(a, blk[lo:mid]), _parity(b, blk[lo:mid])
+            dig.update(bytes((pa_, pb_)))
+            if pa_ != pb_:
                 hi = mid
             else:
                 lo = mid
@@ -232,6 +253,7 @@ def _cascade(
         blk_of.append(of)
         a_par.append([_parity(a, blk) for blk in blks])
         b_par.append([_parity(b, blk) for blk in blks])
+        dig.update(bytes(a_par[i]) + bytes(b_par[i]))
         leak += len(blks)
         odd = {
             (jp, j)
@@ -250,14 +272,17 @@ def _cascade(
                     odd.remove(t)
                 else:
                     odd.add(t)
-    return b, leak
+    return b, leak, dig.digest()
 
 
 def _error_correct(
     rng: random.Random, a_kept: list[int], b_kept: list[int], qber: float
-) -> tuple[list[int], int]:
-    """Real Cascade + BLAKE2b verification tag; returns (b_corr, leak_ec_bits)."""
-    b_corr, leak = _cascade(rng, a_kept, b_kept, qber)
+) -> tuple[list[int], int, bytes]:
+    """Real Cascade + BLAKE2b tag; returns (b_corr, leak_ec_bits, public EC digest).
+
+    The digest covers all Cascade parities, the verification seed and Alice's tag.
+    """
+    b_corr, leak, par_digest = _cascade(rng, a_kept, b_kept, qber)
     vseed = rng.getrandbits(128).to_bytes(16, "big")
 
     def tag(x: list[int]) -> bytes:
@@ -277,9 +302,11 @@ def _error_correct(
         return h.digest()
 
     leak += EC_VERIFY_BITS
-    if tag(a_kept) != tag(b_corr):
+    tag_a = tag(a_kept)
+    if tag_a != tag(b_corr):
         raise QKDECVerificationError(leak, b_corr)
-    return b_corr, leak
+    ec_digest = hashlib.sha3_256(par_digest + vseed + tag_a).digest()
+    return b_corr, leak, ec_digest
 
 
 def _secret_key_length(n_kept: int, qber: float, leak_ec: int, margin: int) -> int:
@@ -287,9 +314,51 @@ def _secret_key_length(n_kept: int, qber: float, leak_ec: int, margin: int) -> i
     return math.floor(n_kept * (1 - _h(qber)) - leak_ec - margin)
 
 
-def _authenticate_classical(transcript: bytes) -> None:
-    """LITE no-op; an upgrade would raise QKDAuthError on failure."""
-    return None
+def _authenticate_classical(
+    transcript_a: bytes, transcript_b: bytes, key_a: bytes, key_b: bytes
+) -> None:
+    """Alice tags her transcript; Bob verifies against his; mismatch -> QKDAuthError."""
+    tag_a = hmac.new(key_a, transcript_a, "sha3_256").digest()
+    tag_b = hmac.new(key_b, transcript_b, "sha3_256").digest()
+    if not hmac.compare_digest(tag_a, tag_b):
+        raise QKDAuthError("classical channel authentication failed")
+
+
+TRANSCRIPT_DOMAIN = b"C3-ORBIT/QKD/auth/v1"
+
+
+def _build_transcript(
+    link_id: str, round_id: int, endpoint_a: str, endpoint_b: str,
+    a_bases: list[int], b_bases: list[int], sample: list[tuple[int, int, int]],
+    qber: float, leak: int, ec_digest: bytes, pa_seed: bytes,
+) -> bytearray:
+    """Length-prefixed concatenation of the round's public classical messages."""
+    out = bytearray(TRANSCRIPT_DOMAIN)
+
+    def field_(data: bytes) -> None:
+        out.extend(len(data).to_bytes(4, "big"))
+        out.extend(data)
+
+    def bits(x: list[int]) -> bytes:
+        return len(x).to_bytes(4, "big") + _pack_bits(x)
+
+    field_(link_id.encode())
+    field_(round_id.to_bytes(8, "big"))
+    field_(endpoint_a.encode())
+    field_(endpoint_b.encode())
+    field_(bits(a_bases))
+    field_(bits(b_bases))
+    field_(len(sample).to_bytes(4, "big") + b"".join(i.to_bytes(4, "big") for i, _, _ in sample))
+    field_(bits([x for _, x, _ in sample]))
+    field_(bits([y for _, _, y in sample]))
+    field_(struct.pack(">d", qber))
+    field_(leak.to_bytes(8, "big"))
+    field_(ec_digest)
+    field_(pa_seed)
+    return out
+
+
+MITM_FIELDS = ("a_bases", "b_bases", "sample", "qber", "leak", "ec_digest", "pa_seed")
 
 
 def _pack_bits(bits: list[int]) -> bytes:
@@ -322,15 +391,61 @@ def _privacy_amplify(bits: list[int], out_len_bytes: int, seed: bytes, ctx: byte
     return out
 
 
+def _check_psk(psk: object) -> bytes:
+    """Validate a pre-shared key without echoing it in any error."""
+    if type(psk) is not bytes or len(psk) != AUTH_KEY_BYTES:
+        raise ValueError("auth_psk must be 32 bytes")
+    return bytes(psk)
+
+
 class QKDLink:
     """One emulated QKD link; each run_round() call is one BB84-lite round."""
 
-    def __init__(self, config: QKDLinkConfig) -> None:
+    def __init__(self, config: QKDLinkConfig, auth_psk: Optional[bytes] = None) -> None:
         self.config = config
         self.online: bool = True
         self.eavesdropper: bool = False
         self._round_counter = 0
         self._seed: int = config.seed if config.seed is not None else secrets.randbits(64)
+        psk = secrets.token_bytes(AUTH_KEY_BYTES) if auth_psk is None else _check_psk(auth_psk)
+        self._auth_key_a: bytes = psk
+        self._auth_key_b: bytes = psk
+        self.mitm_classical: bool = False
+        self.mitm_field: str = "pa_seed"  # which in-transit message the MITM alters
+
+    def __reduce__(self) -> Any:
+        raise TypeError("QKDLink holds authentication keys and cannot be pickled")
+
+    def __copy__(self) -> "QKDLink":
+        raise TypeError("QKDLink holds authentication keys and cannot be copied")
+
+    def __deepcopy__(self, memo: Any) -> "QKDLink":
+        raise TypeError("QKDLink holds authentication keys and cannot be copied")
+
+    def rebootstrap_auth(self, psk: bytes) -> None:
+        """Reset both ends' authentication keys to a fresh out-of-band PSK."""
+        psk = _check_psk(psk)
+        self._auth_key_a = psk
+        self._auth_key_b = psk
+
+    def _tamper(self, view: dict[str, Any]) -> None:
+        """Alter one public message in transit (Bob's received copy)."""
+        f = self.mitm_field
+        if f in ("a_bases", "b_bases"):
+            view[f][0] ^= 1
+        elif f == "sample":
+            i, x, y = view["sample"][0]
+            view["sample"][0] = (i + 1, x, y)
+        elif f == "qber":
+            view["qber"] += 0.001
+        elif f == "leak":
+            view["leak"] += 1
+        elif f in ("ec_digest", "pa_seed"):
+            v = bytearray(view[f])
+            v[0] ^= 1
+            view[f] = bytes(v)
+        else:
+            raise ValueError(f"unknown mitm_field {f!r}")
 
     def _result(
         self,
@@ -394,7 +509,7 @@ class QKDLink:
         a_sift, b_sift = _sift(a_bases, b_bases, a_bits, b_bits)
         scratch.extend((a_sift, b_sift))
         sifted = len(a_sift)
-        qber, k, a_kept, b_kept = _estimate_qber(rng, a_sift, b_sift, cfg.sample_fraction)
+        qber, k, a_kept, b_kept, sample = _estimate_qber(rng, a_sift, b_sift, cfg.sample_fraction)
         scratch.extend((a_kept, b_kept))
         if k < 1:
             return self._result(rid, raw=n, sifted=sifted, reason="insufficient_sample")
@@ -408,7 +523,7 @@ class QKDLink:
                 reason="insufficient_key_material",
             )
         try:
-            b_corr, leak = _error_correct(rng, a_kept, b_kept, qber)
+            b_corr, leak, ec_digest = _error_correct(rng, a_kept, b_kept, qber)
         except QKDECVerificationError as e:
             if e.b_corr is not None:
                 scratch.append(e.b_corr)
@@ -419,21 +534,48 @@ class QKDLink:
         scratch.append(b_corr)
         n_final = _secret_key_length(len(a_kept), qber, leak, PA_SECURITY_MARGIN_BITS)
         ks = cfg.key_size_bytes
-        n_keys = max(n_final, 0) // (8 * ks)
-        if n_keys == 0:
+        # one extra block of PA output becomes the next authentication key
+        n_keys = (max(n_final, 0) - 8 * AUTH_KEY_BYTES) // (8 * ks)
+        if n_keys < 1:
             return self._result(
                 rid, raw=n, sifted=sifted, sample=k, qber=qber, leak=leak,
                 reason="insufficient_key_material",
             )
-        _authenticate_classical(
-            bytes(a_bases + b_bases) + f"|{k}|{leak}|{qber!r}".encode()
-        )
-        m = n_keys * ks * 8
+        out_bytes = n_keys * ks + AUTH_KEY_BYTES
+        m = out_bytes * 8
         seed_len = len(a_kept) + m - 1
         pa_seed = rng.getrandbits(seed_len).to_bytes((seed_len + 7) // 8, "big")
+        # Alice's view of the public messages, and Bob's view as received in transit
+        bob = {
+            "a_bases": list(a_bases), "b_bases": list(b_bases), "sample": list(sample),
+            "qber": qber, "leak": leak, "ec_digest": ec_digest, "pa_seed": pa_seed,
+        }
+        if self.mitm_classical:
+            self._tamper(bob)
+        tr_a = _build_transcript(
+            cfg.link_id, rid, cfg.endpoint_a, cfg.endpoint_b,
+            a_bases, b_bases, sample, qber, leak, ec_digest, pa_seed,
+        )
+        tr_b = _build_transcript(
+            cfg.link_id, rid, cfg.endpoint_a, cfg.endpoint_b,
+            bob["a_bases"], bob["b_bases"], bob["sample"], bob["qber"],
+            bob["leak"], bob["ec_digest"], bob["pa_seed"],
+        )
+        try:
+            _authenticate_classical(bytes(tr_a), bytes(tr_b), self._auth_key_a, self._auth_key_b)
+        except QKDAuthError:
+            return self._result(
+                rid, raw=n, sifted=sifted, sample=k, qber=qber, leak=leak,
+                reason="auth_failed",
+            )
+        finally:
+            tr_a.clear()
+            tr_b.clear()
         ctx = b""
-        out_a = _privacy_amplify(a_kept, n_keys * ks, pa_seed, ctx)
-        out_b = _privacy_amplify(b_corr, n_keys * ks, pa_seed, ctx)
+        out_a = _privacy_amplify(a_kept, out_bytes, pa_seed, ctx)
+        out_b = _privacy_amplify(b_corr, out_bytes, pa_seed, ctx)
+        self._auth_key_a = out_a[-AUTH_KEY_BYTES:]
+        self._auth_key_b = out_b[-AUTH_KEY_BYTES:]
         keys_a = [(f"{cfg.link_id}:r{rid}:k{i}", out_a[i * ks : (i + 1) * ks]) for i in range(n_keys)]
         keys_b = [(f"{cfg.link_id}:r{rid}:k{i}", out_b[i * ks : (i + 1) * ks]) for i in range(n_keys)]
         return self._result(

@@ -1,5 +1,6 @@
 """Tests for the BB84-lite QKD emulator."""
 import hashlib
+import hmac
 import math
 import random
 import statistics
@@ -110,7 +111,7 @@ def test_exact_key_length() -> None:
         n_kept = r.sifted_bits - r.sample_bits
         assert r.leak_ec_bits >= qe.EC_VERIFY_BITS
         n_final = math.floor(n_kept * (1 - _h(r.qber_estimate)) - r.leak_ec_bits - 64)
-        assert len(r.keys_a) == max(n_final, 0) // 256
+        assert len(r.keys_a) == (max(n_final, 0) - 256) // 256  # one block feeds auth
 
 
 def test_insufficient_sample() -> None:
@@ -135,7 +136,7 @@ def test_cascade_corrects_and_efficiency(q: float) -> None:
     for s in range(100):
         rng, a, b, qest = _synth(s, q)
         try:
-            out, leak = _error_correct(rng, a, b, qest)
+            out, leak, _ = _error_correct(rng, a, b, qest)
         except qe.QKDECVerificationError:
             continue
         ok += out == a
@@ -146,22 +147,22 @@ def test_cascade_corrects_and_efficiency(q: float) -> None:
 
 def test_cascade_leak_accounting() -> None:
     a = [random.Random(7).getrandbits(1) for _ in range(3277)]
-    out, leak = _cascade(random.Random(1), a, list(a), 0.02)
+    out, leak, _ = _cascade(random.Random(1), a, list(a), 0.02)
     assert out == a and leak == 173  # 4 passes of ceil(3277/k), k = 36..288
     b = list(a)
     b[0] ^= 1
-    out, leak = _cascade(random.Random(1), a, b, 0.02)
+    out, leak, _ = _cascade(random.Random(1), a, b, 0.02)
     assert out == a and leak == 178  # 173 + 5 BINARY steps (spec check 3)
-    out2, leak2 = _error_correct(random.Random(1), a, b, 0.02)
+    out2, leak2, _ = _error_correct(random.Random(1), a, b, 0.02)
     assert out2 == a and leak2 == leak + 64
     assert _cascade(random.Random(1), a, list(a), 0.0)[1] == 44
 
 
 def test_ec_verification_failure_aborts(monkeypatch: pytest.MonkeyPatch) -> None:
-    def bad(rng: random.Random, a: list[int], b: list[int], q: float) -> tuple[list[int], int]:
+    def bad(rng: random.Random, a: list[int], b: list[int], q: float) -> tuple[list[int], int, bytes]:
         out = list(a)
         out[0] ^= 1
-        return out, 100
+        return out, 100, bytes(32)
 
     monkeypatch.setattr(qe, "_cascade", bad)
     r = mk(0).run_round()
@@ -192,7 +193,7 @@ def test_leak_equals_disclosed_parities(q: float, monkeypatch: pytest.MonkeyPatc
         alice = a
         count = 0
         try:
-            _, leak = _error_correct(rng, a, b, qest)
+            _, leak, _ = _error_correct(rng, a, b, qest)
         except qe.QKDECVerificationError as e:
             leak = e.leak
         assert count + qe.EC_VERIFY_BITS == leak
@@ -246,3 +247,149 @@ def test_toeplitz_avalanche_and_speed() -> None:
         _privacy_amplify(bits, 250, seed[:-1], b"")
     with pytest.raises(ValueError):
         _privacy_amplify(bits[:100], 250, seed, b"")
+
+
+PSK = bytes(range(32))
+
+
+def mka(seed: int = 0, **kw: object) -> QKDLink:
+    return QKDLink(
+        QKDLinkConfig(link_id="L1", endpoint_a="A", endpoint_b="B", seed=seed, **kw),  # type: ignore[arg-type]
+        auth_psk=PSK,
+    )
+
+
+def test_auth_rotation() -> None:
+    link = mka(1)
+    assert hmac.compare_digest(link._auth_key_a, PSK)
+    counts = []
+    for _ in range(3):
+        old = link._auth_key_a
+        r = link.run_round()
+        assert not r.aborted
+        counts.append(len(r.keys_a))
+        assert not hmac.compare_digest(link._auth_key_a, old)
+        assert hmac.compare_digest(link._auth_key_a, link._auth_key_b)
+        assert all(link._auth_key_a != k for _, k in r.keys_a)
+    assert all(5 <= c <= 10 for c in counts)
+
+
+def test_key_count_minus_at_most_one() -> None:
+    for s in range(10):
+        r = mka(s).run_round()
+        n_kept = r.sifted_bits - r.sample_bits
+        n_final = math.floor(n_kept * (1 - _h(r.qber_estimate or 0.0)) - r.leak_ec_bits - 64)
+        assert len(r.keys_a) == (max(n_final, 0) - 256) // 256
+
+
+def test_mitm_auth_failed_no_rotation() -> None:
+    link = mka(2)
+    link.mitm_classical = True
+    r = link.run_round()
+    assert r.aborted and r.abort_reason == "auth_failed" and r.keys_a == [] and r.keys_b == []
+    assert link._auth_key_a == PSK and link._auth_key_b == PSK
+    link.mitm_classical = False
+    assert not link.run_round().aborted
+
+
+def test_diverged_keys_and_rebootstrap() -> None:
+    link = mka(3)
+    link._auth_key_b = bytes(32)
+    r = link.run_round()
+    assert r.aborted and r.abort_reason == "auth_failed"
+    link.rebootstrap_auth(b"\x07" * 32)
+    assert not link.run_round().aborted
+    with pytest.raises(ValueError):
+        link.rebootstrap_auth(b"short")
+
+
+def test_psk_not_in_config_and_validated() -> None:
+    assert "auth_psk" not in QKDLinkConfig.model_fields
+    bad = b"\x01\x02\x03" * 10 + b"\x04"  # 31 bytes
+    for evil in (bad, bytearray(PSK), "x" * 32, None and b""):
+        if evil is None:
+            continue
+        with pytest.raises(ValueError) as ei:
+            QKDLink(QKDLinkConfig(link_id="L", endpoint_a="A", endpoint_b="B"), auth_psk=evil)  # type: ignore[arg-type]
+        assert str(ei.value) == "auth_psk must be 32 bytes"
+    with pytest.raises(ValueError) as ei2:
+        mka(1).rebootstrap_auth(bad)
+    assert "x01" not in str(ei2.value) and bad.hex() not in str(ei2.value)
+
+
+def test_link_not_picklable_or_copyable() -> None:
+    import copy
+    import pickle
+
+    link = mka(1)
+    for fn in (pickle.dumps, copy.copy, copy.deepcopy):
+        with pytest.raises(TypeError):
+            fn(link)
+
+
+@pytest.mark.parametrize("field", list(qe.MITM_FIELDS))
+def test_mitm_each_field(field: str) -> None:
+    link = mka(4)
+    link.mitm_classical = True
+    link.mitm_field = field
+    r = link.run_round()
+    assert r.aborted and r.abort_reason == "auth_failed" and r.keys_a == []
+    assert link._auth_key_a == PSK
+
+
+def test_transcript_binds_every_argument() -> None:
+    base: dict[str, object] = dict(
+        link_id="L", round_id=1, endpoint_a="A", endpoint_b="B",
+        a_bases=[0, 1, 1], b_bases=[1, 0, 1], sample=[(0, 1, 1), (2, 0, 1)],
+        qber=0.02, leak=100, ec_digest=bytes(32), pa_seed=b"\x01\x02",
+    )
+    ref = bytes(qe._build_transcript(**base))  # type: ignore[arg-type]
+    alt: dict[str, object] = dict(
+        link_id="M", round_id=2, endpoint_a="C", endpoint_b="D",
+        a_bases=[1, 1, 1], b_bases=[1, 1, 1], sample=[(1, 1, 1), (2, 0, 1)],
+        qber=0.03, leak=101, ec_digest=b"\x01" * 32, pa_seed=b"\x01\x03",
+    )
+    for k, v in alt.items():
+        assert bytes(qe._build_transcript(**{**base, k: v})) != ref, k  # type: ignore[arg-type]
+    assert bytes(qe._build_transcript(**{**base, "sample": [(0, 0, 1), (2, 0, 1)]})) != ref  # type: ignore[arg-type]
+    assert ref.startswith(b"C3-ORBIT/QKD/auth/v1")
+
+
+def _boom(rng: random.Random, a: list[int], b: list[int], q: float) -> tuple[list[int], int, bytes]:
+    return [x ^ 1 for x in a], 10, bytes(32)
+
+
+@pytest.mark.parametrize("case", ["eve", "ec_fail", "no_material", "offline"])
+def test_aborts_keep_auth_keys(case: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    kw: dict[str, object] = {}
+    if case == "no_material":
+        kw = dict(qubits_per_round=512)
+    link = mka(1, **kw)
+    if case == "eve":
+        link.eavesdropper = True
+    elif case == "ec_fail":
+        monkeypatch.setattr(qe, "_cascade", _boom)
+    elif case == "offline":
+        link.online = False
+    r = link.run_round()
+    assert r.aborted and r.keys_a == []
+    assert {"eve": "qber_above_threshold", "ec_fail": "ec_verification_failed",
+            "no_material": "insufficient_key_material", "offline": "link_offline"}[case] == r.abort_reason
+    assert hmac.compare_digest(link._auth_key_a, PSK) and hmac.compare_digest(link._auth_key_b, PSK)
+
+
+def test_final_key_bits_exclude_auth_block() -> None:
+    r = mka(1).run_round()
+    assert r.final_key_bits == len(r.keys_a) * 256
+    r16 = mka(1, key_size_bytes=16).run_round()
+    n_kept = r16.sifted_bits - r16.sample_bits
+    n_final = math.floor(n_kept * (1 - _h(r16.qber_estimate or 0.0)) - r16.leak_ec_bits - 64)
+    assert len(r16.keys_a) == (n_final - 256) // 128
+    assert r16.final_key_bits == len(r16.keys_a) * 128
+    assert all(len(k) == 16 for _, k in r16.keys_a)
+
+
+def test_auth_determinism() -> None:
+    a, b = mka(5), mka(5)
+    for _ in range(3):
+        assert a.run_round() == b.run_round()
