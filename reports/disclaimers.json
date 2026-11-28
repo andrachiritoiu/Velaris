@@ -1,0 +1,9 @@
+{
+  "disclaimers": [
+    "QKD is emulated in software; no physical quantum key distribution is performed.",
+    "The laboratory, topology, clients and messages are synthetic and isolated; no live network is controlled or tested.",
+    "No customer is confirmed.",
+    "Government and programme budgets are market signals, not the startup's TAM or revenue.",
+    "This Continuity Evidence Certificate is not an accredited certification or proof of regulatory compliance."
+  ]
+}

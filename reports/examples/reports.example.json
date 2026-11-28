@@ -1,0 +1,51 @@
+{
+  "reports": [
+    {
+      "run_id": "mock-run",
+      "topology_version": "demo-v1",
+      "generated_at": "2026-11-28T00:00:00Z",
+      "results": [
+        {
+          "run_id": "mock-run",
+          "topology_version": "demo-v1",
+          "test_name": "PLAINTEXT_RETEST",
+          "expected": true,
+          "observed": null,
+          "verdict": "unknown",
+          "started_at": "2026-11-28T00:00:00Z",
+          "completed_at": null,
+          "evidence_ref": null
+        },
+        {
+          "run_id": "mock-run",
+          "topology_version": "demo-v1",
+          "test_name": "QKD_OFFLINE_POLICY",
+          "expected": "QKD_KEY_UNAVAILABLE",
+          "observed": null,
+          "verdict": "unknown",
+          "started_at": "2026-11-28T00:00:00Z",
+          "completed_at": null,
+          "evidence_ref": null
+        }
+      ],
+      "restorations": [
+        {
+          "client_id": "CL-EMS",
+          "rto_seconds": 300,
+          "observed_restore_seconds": null,
+          "sla_met": null
+        }
+      ],
+      "estimated_cost": null,
+      "evidence_refs": [],
+      "limitations": [
+        "QKD is emulated in software; no physical quantum key distribution is performed.",
+        "The laboratory, topology, clients and messages are synthetic and isolated; no live network is controlled or tested.",
+        "No customer is confirmed.",
+        "Government and programme budgets are market signals, not the startup's TAM or revenue.",
+        "This Continuity Evidence Certificate is not an accredited certification or proof of regulatory compliance.",
+        "MOCK EXAMPLE: illustrates the format only. Nothing here was executed or measured."
+      ]
+    }
+  ]
+}
