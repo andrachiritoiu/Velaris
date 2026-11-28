@@ -27,6 +27,7 @@ The six module-level step functions are the upgrade points; signatures are fixed
 """
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 import hmac
 import math
@@ -37,6 +38,8 @@ from dataclasses import dataclass, field
 from typing import Any, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from security.qkd_channel import ChannelModel, link_budget
 
 EC_EFFICIENCY = 1.16  # analytic lite reference; no longer used by EC (real Cascade)
 CASCADE_PASSES = 4
@@ -77,6 +80,7 @@ class QKDLinkConfig(BaseModel):
     qber_abort_threshold: float = Field(default=0.11, gt=0.0, le=0.5)
     key_size_bytes: int = Field(default=32, ge=1)
     seed: Optional[int] = None
+    channel: Optional[ChannelModel] = None  # None: legacy fixed channel_error_rate
 
     @model_validator(mode="after")
     def _endpoints_differ(self) -> "QKDLinkConfig":
@@ -101,6 +105,10 @@ class RoundResult:
     abort_reason: Optional[str]
     keys_a: list[tuple[str, bytes]] = field(repr=False)
     keys_b: list[tuple[str, bytes]] = field(repr=False)
+    detections: int = 0
+    simulated_detections: int = 0
+    eta_db: Optional[float] = None
+    projected_key_bits: int = 0
 
     def __repr__(self) -> str:
         return (
@@ -109,7 +117,7 @@ class RoundResult:
             f"sample_bits={self.sample_bits}, qber_estimate={self.qber_estimate!r}, "
             f"leak_ec_bits={self.leak_ec_bits}, final_key_bits={self.final_key_bits}, "
             f"aborted={self.aborted}, abort_reason={self.abort_reason!r}, "
-            f"n_keys={len(self.keys_a)})"
+            f"n_keys={len(self.keys_a)}, projected_key_bits={self.projected_key_bits})"
         )
 
     __str__ = __repr__
@@ -151,6 +159,33 @@ def _channel(
         flip = rng.random() < error_rate
         states.append((b ^ 1 if flip else b, ba))
     return states
+
+
+def _channel_lossy(
+    rng: random.Random, bits: list[int], bases: list[int], p_det: float, q: float
+) -> list[State]:
+    """Exact lossy channel: per pulse, detect with p_det (flip with q) else None."""
+    states: list[State] = []
+    for b, ba in zip(bits, bases):
+        if rng.random() < p_det:
+            flip = rng.random() < q
+            states.append((b ^ 1 if flip else b, ba))
+        else:
+            states.append(None)
+    return states
+
+
+def _draw_detections(rng: random.Random, n: int, p_det: float) -> int:
+    """Binomial(n, p_det) draw (Python 3.11 safe): Gaussian if mu >= 30 else Poisson."""
+    mu = n * p_det
+    if mu >= 30:
+        d = round(rng.gauss(mu, math.sqrt(mu * (1 - p_det))))
+    else:
+        limit, prod, d = math.exp(-mu), rng.random(), 0
+        while prod > limit:
+            d += 1
+            prod *= rng.random()
+    return max(0, min(n, d))
 
 
 def _measure(rng: random.Random, states: list[State]) -> tuple[list[int], list[int]]:
@@ -411,6 +446,11 @@ class QKDLink:
         self._auth_key_a: bytes = psk
         self._auth_key_b: bytes = psk
         self.mitm_classical: bool = False
+        self.elevation_deg: Optional[float] = (
+            config.channel.default_elevation_deg if config.channel else None
+        )
+        self.daylight: bool = False
+        self._meta: tuple[int, int] = (0, 0)
         self.mitm_field: str = "pa_seed"  # which in-transit message the MITM alters
 
     def __reduce__(self) -> Any:
@@ -475,34 +515,66 @@ class QKDLink:
             abort_reason=reason,
             keys_a=ka,
             keys_b=kb,
+            projected_key_bits=len(ka) * 8 * self.config.key_size_bytes,
         )
 
     def run_round(self) -> RoundResult:
         """Run one round of the BB84-lite pipeline."""
         self._round_counter += 1
         rid = self._round_counter
-        if not self.online:
+        ch = self.config.channel
+        budget = link_budget(ch, self.elevation_deg, self.daylight) if ch else None
+        if not self.online or (budget is not None and budget.link_down):
             return self._result(rid, reason="link_offline")
         scratch: list[list[Any]] = []
         try:
-            return self._pipeline(rid, scratch)
+            res = self._pipeline(rid, scratch, budget)
+            if budget is not None and ch is not None:
+                res = dataclasses.replace(
+                    res, detections=self._meta[0], simulated_detections=self._meta[1],
+                    eta_db=budget.eta_db if math.isfinite(budget.eta_db) else None,
+                    projected_key_bits=(
+                        res.final_key_bits * self._meta[0] // self._meta[1]
+                        if self._meta[1] > 0 else res.final_key_bits
+                    ),
+                )
+            return res
         finally:
             for lst in scratch:  # best-effort wipe of all intermediate bit lists
                 lst.clear()
 
-    def _pipeline(self, rid: int, scratch: list[list[Any]]) -> RoundResult:
+    def _pipeline(
+        self, rid: int, scratch: list[list[Any]], budget: Any = None
+    ) -> RoundResult:
         """Pipeline steps 1-12; registers intermediates in scratch for wiping."""
         cfg = self.config
         rng = random.Random(f"{self._seed}|{cfg.link_id}|{rid}")
         n = cfg.qubits_per_round
-        a_bits, a_bases = _prepare_states(rng, n)
+        n_sim = n
+        n_pulses = 0
+        if budget is not None and cfg.channel is not None:
+            n_pulses = round(cfg.channel.source_rate_hz * cfg.channel.round_duration_s)
+            if n_pulses > n:
+                d = _draw_detections(rng, n_pulses, budget.p_det)
+                n_sim = min(d, n)
+            else:
+                d, n_sim = 0, n_pulses
+            self._meta = (d, n_sim)
+            n = n_pulses  # raw_bits reports pulses sent
+        a_bits, a_bases = _prepare_states(rng, n_sim)
         scratch.extend((a_bits, a_bases))
         if self.eavesdropper:
             bits, bases = _eve_intercept_resend(rng, a_bits, a_bases)
             scratch.extend((bits, bases))
         else:
             bits, bases = a_bits, a_bases
-        states = _channel(rng, bits, bases, cfg.channel_error_rate)
+        if budget is None:
+            states = _channel(rng, bits, bases, cfg.channel_error_rate)
+        elif n_pulses > cfg.qubits_per_round:
+            states = _channel(rng, bits, bases, budget.qber_model)
+        else:
+            states = _channel_lossy(rng, bits, bases, budget.p_det, budget.qber_model)
+            self._meta = (sum(1 for x in states if x is not None), n_sim)
         scratch.append(states)
         b_bases, b_bits = _measure(rng, states)
         scratch.extend((b_bases, b_bits))
