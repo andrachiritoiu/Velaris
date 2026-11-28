@@ -16,6 +16,7 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
 
 from security.key_manager import KeyManager, LinkStatus
+from security.qkd_metrics import QKDMetrics, compute_metrics
 
 
 class KeysStatusResponse(BaseModel):
@@ -74,5 +75,12 @@ def create_qkd_router(get_manager: Callable[[], KeyManager]) -> APIRouter:
             )
             for e in mgr.audit.events()[-limit:]
         ]
+
+    @router.get("/metrics", response_model=QKDMetrics)
+    def keys_metrics(
+        history: int = Query(50, ge=1, le=500),
+        mgr: KeyManager = Depends(get_manager),  # noqa: B008
+    ) -> QKDMetrics:
+        return compute_metrics(mgr, history)
 
     return router
