@@ -1,9 +1,9 @@
 # P4 — Post-Quantum Cryptography (PQC)
 
-> **Status:** P4-01 (repository and environment setup) is complete on Windows.
-> The cryptographic provider, authentication, key derivation, and session
-> modules are **not implemented yet**; they are added incrementally from
-> P4-02 onward.
+> **Status:** P4-01 (environment setup) and P4-02 (ML-KEM-768 smoke test)
+> are complete on Windows. The reusable PQC provider, authentication, key
+> derivation, and session modules are **not implemented yet**; they are
+> added incrementally from P4-03 onward.
 
 ## 1. Purpose of the P4 module
 
@@ -40,19 +40,24 @@ fmi-space-project/
 │   │   ├── __init__.py
 │   │   └── security/
 │   │       └── __init__.py          # package marker only
-│   └── tests/                       # reserved for P4 tests (empty)
+│   └── tests/
+│       └── test_ml_kem_smoke.py     # P4-02 automated tests
 ├── docs/
 │   └── PQC.md                       # this document
 └── scripts/
-    └── check_pqc_environment.py     # environment verification
+    ├── check_pqc_environment.py     # environment verification
+    └── ml_kem_smoke_test.py         # P4-02 demonstration script
 ```
 
 Planned for later P4 tasks (not created yet):
 
 ```text
-backend/app/security/{pqc,authentication,key_derivation,session}.py
-backend/tests/{test_pqc,test_authentication,test_key_derivation,test_session}.py
-benchmarks/pqc_benchmark.py
+backend/app/security/pqc.py              # P4-03 provider abstraction
+backend/app/security/authentication.py   # later task
+backend/app/security/key_derivation.py   # later task
+backend/app/security/session.py          # later task
+backend/tests/test_pqc.py                # P4-03 provider tests
+benchmarks/pqc_benchmark.py              # later task
 ```
 
 No PQC implementation existed in the repository before P4-01. No team
@@ -273,7 +278,9 @@ controls to make an installation succeed.
 - `cryptography` 50.0.2 does not expose ML-KEM/ML-DSA in this build; PQC
   operations therefore depend on liboqs.
 - No PQC provider, authentication, key-derivation, or session code exists
-  yet. The `backend/app/security` package contains only a marker file.
+  yet. The `backend/app/security` package contains only a marker file;
+  P4-02 adds a standalone smoke-test script and test module, not a
+  reusable provider.
 - QKD is emulated by P5. No physical quantum key distribution is present.
 - The project is a hackathon proof of concept, not a production-certified
   cryptographic system.
@@ -311,11 +318,164 @@ controls to make an installation succeed.
   rules. Never reuse a nonce with the same key.
 - P6's `cryptography` version must stay compatible with the pinned 50.0.2.
 
-## 15. Next task: P4-02 — ML-KEM Smoke Test
+## 15. P4-02 — ML-KEM-768 Smoke Test
 
-P4-02 will implement and test the minimal ML-KEM-768 flow: keypair
-generation, encapsulation, decapsulation, and shared-secret equality,
-including negative tests. It will add `backend/tests/test_pqc.py` and the
-first provider code under `backend/app/security/`. Session management,
-ML-DSA authentication, and P5/P6 integration remain out of scope until
-their respective tasks.
+**Status: complete (2026-11-28).** This section describes a functional
+key-establishment smoke test. It is not an authenticated protocol.
+
+### 15.1 What ML-KEM does
+
+ML-KEM (Module-Lattice-Based Key-Encapsulation Mechanism, FIPS 203) lets
+two parties agree on a 32-byte symmetric key over an insecure channel
+without transmitting that key. ML-KEM-768 is the NIST security category 3
+parameter set used by OrbitalShield.
+
+### 15.2 Key establishment is not payload encryption
+
+ML-KEM outputs a fixed-size shared secret plus a KEM ciphertext that
+carries the encapsulated key material. It does **not** encrypt application
+data, files, or messages. OrbitalShield uses the ML-KEM shared secret as
+input to HKDF-SHA256 and then AES-256-GCM (P6) for payload confidentiality
+and integrity. The 1088-byte KEM ciphertext must never be confused with
+AES-GCM ciphertext.
+
+### 15.3 Sender and receiver responsibilities
+
+- **Receiver:** generates the key pair, keeps the decapsulation (private)
+  key local, publishes only the encapsulation (public) key, and
+  decapsulates the received KEM ciphertext.
+- **Sender:** obtains the receiver's public key, encapsulates a fresh
+  secret, keeps its copy of the shared secret, and transmits only the KEM
+  ciphertext.
+
+The smoke test uses two independent `oqs.KeyEncapsulation` contexts in one
+local process. Separate network services are not required yet.
+
+### 15.4 Workflow
+
+```text
+Receiver                                    Sender
+   | generate_keypair()                        |
+   | -> public_key (1184 B) -----------------> |
+   |                                           | encap_secret(public_key)
+   |                                           | -> ciphertext (1088 B)
+   |                                           | -> sender_secret (32 B)
+   | <----------------- ciphertext ----------- |
+   | decap_secret(ciphertext)                  |
+   | -> receiver_secret (32 B)                 |
+   |                                           |
+   | compare locally: sender_secret == receiver_secret
+```
+
+Only the public key and KEM ciphertext cross the endpoint boundary.
+Neither party transmits its private key or shared secret. Exiting the
+context manager calls liboqs `OQS_KEM_free`, which also cleanses the
+private-key buffer.
+
+### 15.5 Standardized object sizes (FIPS 203)
+
+| Object | Expected | Observed |
+| --- | ---: | ---: |
+| Encapsulation key | 1184 bytes | 1184 bytes |
+| Decapsulation key | 2400 bytes | 2400 bytes |
+| KEM ciphertext | 1088 bytes | 1088 bytes |
+| Shared secret | 32 bytes | 32 bytes |
+
+The decapsulation-key size is read from liboqs algorithm metadata
+(`details["length_secret_key"]`); the private key is never exported for
+measurement.
+
+### 15.6 Commands
+
+```powershell
+.\.venv\Scripts\python.exe scripts\ml_kem_smoke_test.py
+.\.venv\Scripts\python.exe -m pytest backend\tests\test_ml_kem_smoke.py -v
+```
+
+### 15.7 Automated test cases
+
+| Test | Scope |
+| --- | --- |
+| TC-01 | ML-KEM-768 is enabled in liboqs and initializes |
+| TC-02 | Key generation succeeds; public key is 1184 bytes; metadata reports a 2400-byte private key |
+| TC-03 | Encapsulation yields a 1088-byte ciphertext and a 32-byte sender secret |
+| TC-04 | Decapsulation of a valid ciphertext yields a 32-byte receiver secret |
+| TC-05 | Sender and receiver secrets are equal (constant-time `hmac.compare_digest`) |
+| TC-06 | Three fresh sessions each match internally and produce three distinct secrets |
+| TC-07 | Twenty complete round trips all establish matching secrets |
+
+### 15.8 Actual execution results (2026-11-28)
+
+Smoke-test output:
+
+```text
+[PASS] ML-KEM-768 availability
+[PASS] Standardized object sizes (FIPS 203 metadata)
+       Encapsulation key: 1184 bytes
+       Decapsulation key: 2400 bytes
+       KEM ciphertext: 1088 bytes
+       Shared secret: 32 bytes
+[PASS] Receiver key generation
+       Public key size: 1184 bytes
+[PASS] Sender encapsulation
+       KEM ciphertext size: 1088 bytes
+       Sender shared secret size: 32 bytes
+[PASS] Receiver decapsulation
+       Receiver shared secret size: 32 bytes
+[PASS] Shared secrets match
+[PASS] Independent session checks: 3/3 matching, 3/3 distinct secrets
+[PASS] Repeated execution: 20/20
+
+Final result: SUCCESS
+```
+
+Exit code: `0`.
+
+pytest: `7 passed in 0.13s`, exit code `0`. No tests were skipped, and no
+cryptographic operations were mocked. The `liboqs-python faulthandler is
+disabled` line is informational.
+
+### 15.9 Known limitations
+
+This smoke test proves only that the installed liboqs performs genuine
+ML-KEM-768 key establishment correctly in this environment. It does not
+yet demonstrate:
+
+- **Authenticated endpoint identities.** ML-KEM is unauthenticated: a
+  successful decapsulation does not prove the sender's identity. ML-DSA-65
+  signatures are planned for a later task.
+- **Protection against public-key substitution.** An active attacker who
+  substitutes its own public key could establish a secret with the
+  receiver. Authentication must bind the public key to an endpoint.
+- **A complete secure communication protocol.** No handshake transcript,
+  key confirmation, downgrade protection, or replay defense exists yet.
+- **HKDF-SHA256 session-key derivation.** The raw 32-byte KEM secret is
+  used only for comparison in the test; production code must derive keys
+  with HKDF (RFC 5869).
+- **AES-256-GCM payload encryption.** P6 owns that layer; no application
+  data is encrypted here.
+- **Physical quantum key distribution.** QKD remains emulated by P5.
+- **Production-level cryptographic assurance.** liboqs is not a
+  FIPS-certified module, and the project is a hackathon proof of concept.
+- **RNG quality.** Three independent sessions only catch obvious secret
+  reuse; they say nothing about the quality of the system RNG.
+
+Also note ML-KEM uses **implicit rejection**: decapsulating an invalid
+ciphertext normally returns a different 32-byte value rather than raising
+an exception. Negative-path behavior and key confirmation are deferred to
+later tasks.
+
+### 15.10 Next implementation task
+
+P4-03 — ML-KEM Provider: wrap these verified operations in a reusable
+provider abstraction under `backend/app/security/pqc.py`, with a stable
+interface for P5/P6, explicit error types, and provider-level tests.
+
+## 16. Next task: P4-03 — ML-KEM Provider
+
+P4-03 will implement the reusable provider abstraction on top of the
+verified liboqs operations. It must not turn the raw KEM secret into
+session keys without the agreed HKDF layout, and it must not add
+authentication claims until ML-DSA is implemented. Session management,
+QKD integration, and AES-GCM integration remain out of scope until their
+respective tasks.
