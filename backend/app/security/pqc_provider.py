@@ -14,6 +14,12 @@ P4 extensions (not part of the P5 protocol) expose both directional keys,
 safe session metadata, rotation, and invalidation. P5's ``KeyMaterial``
 is single-key, so directional access needs this explicit extension.
 
+Every session is bound to its ``link_id`` inside the signed handshake
+transcript and HKDF salt. A session established for one link cannot be
+retrieved through another link, including a link with the same endpoints
+in reverse order. Links that share an endpoint pair therefore receive
+independent sessions and keys.
+
 One provider instance is endpoint-local: ``requester_id`` must equal the
 local endpoint. P5 should instantiate one provider per endpoint, each with
 its own :class:`SessionManager` and handshake transport. Raw keys are
@@ -216,9 +222,15 @@ class PQCKeyProvider:
         started = time.monotonic()
 
         try:
-            metadata = self._manager.establish(peer_id)
+            metadata = self._manager.establish(
+                peer_id, link_id=link.link_id
+            )
         except Exception:
             raise KeyUnavailable("PQC key establishment unavailable") from None
+
+        if metadata.link_id != link.link_id:
+            self._safe_close(metadata.session_id)
+            raise KeyUnavailable("PQC session link binding failed")
 
         direction = I2R
         try:
@@ -301,11 +313,15 @@ class PQCKeyProvider:
         self._require_local_requester(link, requester_id)
         self._session_for_link(link, key_id)
         try:
-            return self._manager.rotate(key_id)
+            rotated = self._manager.rotate(key_id)
         except (UnknownSessionError, SessionNotActiveError):
             raise KeyNotFound("key not found") from None
         except Exception:
             raise KeyUnavailable("PQC session rotation failed") from None
+        if rotated.link_id != link.link_id:
+            self._safe_close(rotated.session_id)
+            raise KeyUnavailable("PQC session link binding failed")
+        return rotated
 
     def invalidate_session(
         self, link_id: str, key_id: str, requester_id: str
@@ -378,6 +394,8 @@ class PQCKeyProvider:
             raise KeyNotFound("key not found") from None
         except Exception:
             raise KeyUnavailable("PQC session metadata unavailable") from None
+        if metadata.link_id != link.link_id:
+            raise KeyNotFound("key not found")
         if metadata.peer_id != link.peer_of(self._endpoint_id):
             raise KeyNotFound("key not found")
         return metadata
