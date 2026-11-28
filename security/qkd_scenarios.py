@@ -17,12 +17,13 @@ from security.key_provider import KeyManagementError, KeyProvider, KeySource
 from security.policies import SecurityPolicy
 from security.qkd_emulator import QKDLinkConfig
 
-# NOTE: placeholder link/endpoint IDs until P2 publishes the real topology.
+# IDs aligned with P2 topology_demo.json (v1). The emulated QKD satellite
+# QKD-SAT-LEO1 (see security/qkd_topology.py) is the far endpoint of each link.
 DEMO_LINKS: list[QKDLinkConfig] = [
-    QKDLinkConfig(link_id="QKD-OGS1-GW1", endpoint_a="OGS-1", endpoint_b="GW-1", seed=1001),
-    QKDLinkConfig(link_id="QKD-OGS2-GW2", endpoint_a="OGS-2", endpoint_b="GW-2", seed=1002),
+    QKDLinkConfig(link_id="QKD-GW-FRA", endpoint_a="GW-FRA", endpoint_b="QKD-SAT-LEO1", seed=1001),
+    QKDLinkConfig(link_id="QKD-GW-BTZ", endpoint_a="GW-BTZ", endpoint_b="QKD-SAT-LEO1", seed=1002),
 ]
-DEFAULT_LINK = "QKD-OGS1-GW1"
+DEFAULT_LINK = "QKD-GW-FRA"
 
 
 class DemoClient(BaseModel):
@@ -36,17 +37,19 @@ class DemoClient(BaseModel):
     link_id: str
 
 
+# All five clients share one link here because the loss scenario's narrative needs
+# a single shared link; the per-client mapping comes from clients_from_topology.
 def _c(cid: str, name: str, bw: int, prio: int, pol: SecurityPolicy) -> DemoClient:
     return DemoClient(client_id=cid, name=name, bandwidth_mbps=bw, priority=prio,
                       policy=pol, link_id=DEFAULT_LINK)
 
 
 DEMO_CLIENTS: list[DemoClient] = [
-    _c("military", "Military Command", 20, 5, SecurityPolicy.QKD_ONLY),
-    _c("government", "Government", 25, 4, SecurityPolicy.QKD_PREFERRED),
-    _c("emergency", "Emergency Services", 30, 5, SecurityPolicy.QKD_PREFERRED),
-    _c("critical", "Critical Infrastructure", 20, 3, SecurityPolicy.PQC_ALLOWED),
-    _c("commercial", "Commercial Services", 15, 1, SecurityPolicy.PQC_ALLOWED),
+    _c("CL-MIL", "Military Command", 20, 5, SecurityPolicy.QKD_ONLY),
+    _c("CL-GOV", "Government", 25, 4, SecurityPolicy.QKD_PREFERRED),
+    _c("CL-EMS", "Emergency Services", 30, 5, SecurityPolicy.QKD_PREFERRED),
+    _c("CL-CI", "Critical Infrastructure", 20, 3, SecurityPolicy.PQC_ALLOWED),
+    _c("CL-COM", "Commercial Services", 15, 1, SecurityPolicy.PQC_ALLOWED),
 ]  # total 110 Mbps
 
 
