@@ -1,0 +1,1195 @@
+{
+  "S0": {
+    "elements": {
+      "edges": [
+        {
+          "data": {
+            "encryption": "CLASSICAL",
+            "id": "L:GW-BTZ:SAT-B",
+            "source": "GW-BTZ",
+            "target": "SAT-B",
+            "type": "FEEDER"
+          }
+        },
+        {
+          "data": {
+            "encryption": "CLASSICAL",
+            "id": "L:GW-BTZ:SAT-C",
+            "source": "GW-BTZ",
+            "target": "SAT-C",
+            "type": "FEEDER"
+          }
+        },
+        {
+          "data": {
+            "encryption": "NONE",
+            "id": "L:GW-BUC:SAT-C",
+            "source": "GW-BUC",
+            "target": "SAT-C",
+            "type": "FEEDER"
+          }
+        },
+        {
+          "data": {
+            "encryption": "CLASSICAL",
+            "id": "L:GW-FRA:SAT-A",
+            "source": "GW-FRA",
+            "target": "SAT-A",
+            "type": "FEEDER"
+          }
+        },
+        {
+          "data": {
+            "encryption": "CLASSICAL",
+            "id": "L:GW-FRA:SAT-B",
+            "source": "GW-FRA",
+            "target": "SAT-B",
+            "type": "FEEDER"
+          }
+        },
+        {
+          "data": {
+            "encryption": "CLASSICAL",
+            "id": "L:SAT-A:T-COM-1",
+            "source": "SAT-A",
+            "target": "T-COM-1",
+            "type": "USER_BEAM"
+          }
+        },
+        {
+          "data": {
+            "encryption": "CLASSICAL",
+            "id": "L:SAT-A:T-GOV-1",
+            "source": "SAT-A",
+            "target": "T-GOV-1",
+            "type": "USER_BEAM"
+          }
+        },
+        {
+          "data": {
+            "encryption": "CLASSICAL",
+            "id": "L:SAT-A:T-MIL-1",
+            "source": "SAT-A",
+            "target": "T-MIL-1",
+            "type": "USER_BEAM"
+          }
+        },
+        {
+          "data": {
+            "encryption": "CLASSICAL",
+            "id": "L:SAT-B:T-CI-1",
+            "source": "SAT-B",
+            "target": "T-CI-1",
+            "type": "USER_BEAM"
+          }
+        },
+        {
+          "data": {
+            "encryption": "CLASSICAL",
+            "id": "L:SAT-B:T-EMS-2",
+            "source": "SAT-B",
+            "target": "T-EMS-2",
+            "type": "USER_BEAM"
+          }
+        },
+        {
+          "data": {
+            "encryption": "CLASSICAL",
+            "id": "L:SAT-B:T-GOV-2",
+            "source": "SAT-B",
+            "target": "T-GOV-2",
+            "type": "USER_BEAM"
+          }
+        },
+        {
+          "data": {
+            "encryption": "CLASSICAL",
+            "id": "L:SAT-C:T-EMS-1",
+            "source": "SAT-C",
+            "target": "T-EMS-1",
+            "type": "USER_BEAM"
+          }
+        },
+        {
+          "data": {
+            "encryption": "CLASSICAL",
+            "id": "L:SAT-C:T-MIL-2",
+            "source": "SAT-C",
+            "target": "T-MIL-2",
+            "type": "USER_BEAM"
+          }
+        },
+        {
+          "data": {
+            "encryption": "CLASSICAL",
+            "id": "L:T-CI-1:CL-CI",
+            "source": "T-CI-1",
+            "target": "CL-CI",
+            "type": "ACCESS"
+          }
+        },
+        {
+          "data": {
+            "encryption": "CLASSICAL",
+            "id": "L:T-COM-1:CL-COM",
+            "source": "T-COM-1",
+            "target": "CL-COM",
+            "type": "ACCESS"
+          }
+        },
+        {
+          "data": {
+            "encryption": "CLASSICAL",
+            "id": "L:T-EMS-1:CL-EMS",
+            "source": "T-EMS-1",
+            "target": "CL-EMS",
+            "type": "ACCESS"
+          }
+        },
+        {
+          "data": {
+            "encryption": "CLASSICAL",
+            "id": "L:T-EMS-2:CL-EMS",
+            "source": "T-EMS-2",
+            "target": "CL-EMS",
+            "type": "ACCESS"
+          }
+        },
+        {
+          "data": {
+            "encryption": "CLASSICAL",
+            "id": "L:T-GOV-1:CL-GOV",
+            "source": "T-GOV-1",
+            "target": "CL-GOV",
+            "type": "ACCESS"
+          }
+        },
+        {
+          "data": {
+            "encryption": "CLASSICAL",
+            "id": "L:T-GOV-2:CL-GOV",
+            "source": "T-GOV-2",
+            "target": "CL-GOV",
+            "type": "ACCESS"
+          }
+        },
+        {
+          "data": {
+            "encryption": "CLASSICAL",
+            "id": "L:T-MIL-1:CL-MIL",
+            "source": "T-MIL-1",
+            "target": "CL-MIL",
+            "type": "ACCESS"
+          }
+        },
+        {
+          "data": {
+            "encryption": "CLASSICAL",
+            "id": "L:T-MIL-2:CL-MIL",
+            "source": "T-MIL-2",
+            "target": "CL-MIL",
+            "type": "ACCESS"
+          }
+        }
+      ],
+      "nodes": [
+        {
+          "data": {
+            "failure_domains": [],
+            "id": "CL-CI",
+            "kind": "CLIENT",
+            "label": "Critical Infrastructure",
+            "status": "UP"
+          }
+        },
+        {
+          "data": {
+            "failure_domains": [],
+            "id": "CL-COM",
+            "kind": "CLIENT",
+            "label": "Commercial Services",
+            "status": "UP"
+          }
+        },
+        {
+          "data": {
+            "failure_domains": [],
+            "id": "CL-EMS",
+            "kind": "CLIENT",
+            "label": "Emergency Services",
+            "status": "UP"
+          }
+        },
+        {
+          "data": {
+            "failure_domains": [],
+            "id": "CL-GOV",
+            "kind": "CLIENT",
+            "label": "Government",
+            "status": "UP"
+          }
+        },
+        {
+          "data": {
+            "failure_domains": [],
+            "id": "CL-MIL",
+            "kind": "CLIENT",
+            "label": "Military Command",
+            "status": "UP"
+          }
+        },
+        {
+          "data": {
+            "capacity_mbps": 60.0,
+            "failure_domains": [
+              "FD-POWER-LU",
+              "FD-TIMING-SITE-LUX"
+            ],
+            "id": "GW-BTZ",
+            "kind": "GATEWAY",
+            "label": "Betzdorf gateway",
+            "status": "UP"
+          }
+        },
+        {
+          "data": {
+            "capacity_mbps": 40.0,
+            "failure_domains": [
+              "FD-POWER-RO",
+              "FD-TIMING-SITE-BUC"
+            ],
+            "id": "GW-BUC",
+            "kind": "GATEWAY",
+            "label": "Bucharest gateway",
+            "status": "UP"
+          }
+        },
+        {
+          "data": {
+            "capacity_mbps": 80.0,
+            "failure_domains": [
+              "FD-POWER-DE",
+              "FD-TIMING-SITE-LUX"
+            ],
+            "id": "GW-FRA",
+            "kind": "GATEWAY",
+            "label": "Frankfurt gateway",
+            "status": "UP"
+          }
+        },
+        {
+          "data": {
+            "capacity_mbps": 60.0,
+            "failure_domains": [],
+            "id": "SAT-A",
+            "kind": "SATELLITE",
+            "label": "SAT-A",
+            "status": "UP"
+          }
+        },
+        {
+          "data": {
+            "capacity_mbps": 45.0,
+            "failure_domains": [],
+            "id": "SAT-B",
+            "kind": "SATELLITE",
+            "label": "SAT-B",
+            "status": "UP"
+          }
+        },
+        {
+          "data": {
+            "capacity_mbps": 30.0,
+            "failure_domains": [],
+            "id": "SAT-C",
+            "kind": "SATELLITE",
+            "label": "SAT-C",
+            "status": "UP"
+          }
+        },
+        {
+          "data": {
+            "failure_domains": [],
+            "id": "T-CI-1",
+            "kind": "TERMINAL",
+            "label": "T-CI-1",
+            "status": "UP"
+          }
+        },
+        {
+          "data": {
+            "failure_domains": [],
+            "id": "T-COM-1",
+            "kind": "TERMINAL",
+            "label": "T-COM-1",
+            "status": "UP"
+          }
+        },
+        {
+          "data": {
+            "failure_domains": [],
+            "id": "T-EMS-1",
+            "kind": "TERMINAL",
+            "label": "T-EMS-1",
+            "status": "UP"
+          }
+        },
+        {
+          "data": {
+            "failure_domains": [],
+            "id": "T-EMS-2",
+            "kind": "TERMINAL",
+            "label": "T-EMS-2",
+            "status": "UP"
+          }
+        },
+        {
+          "data": {
+            "failure_domains": [],
+            "id": "T-GOV-1",
+            "kind": "TERMINAL",
+            "label": "T-GOV-1",
+            "status": "UP"
+          }
+        },
+        {
+          "data": {
+            "failure_domains": [],
+            "id": "T-GOV-2",
+            "kind": "TERMINAL",
+            "label": "T-GOV-2",
+            "status": "UP"
+          }
+        },
+        {
+          "data": {
+            "failure_domains": [],
+            "id": "T-MIL-1",
+            "kind": "TERMINAL",
+            "label": "T-MIL-1",
+            "status": "UP"
+          }
+        },
+        {
+          "data": {
+            "failure_domains": [],
+            "id": "T-MIL-2",
+            "kind": "TERMINAL",
+            "label": "T-MIL-2",
+            "status": "UP"
+          }
+        }
+      ]
+    },
+    "findings": [
+      {
+        "apparent_redundancy": 2,
+        "client_id": "CL-CI",
+        "cut_domains": [
+          [
+            "FD-TIMING-SITE-LUX"
+          ],
+          [
+            "NODE:SAT-B"
+          ],
+          [
+            "NODE:T-CI-1"
+          ]
+        ],
+        "effective_redundancy": 1,
+        "finding": "SPOF",
+        "message": "CL-CI: 2 routes share a single point of failure (FD-TIMING-SITE-LUX, NODE:SAT-B, NODE:T-CI-1)",
+        "observed_encryption": null,
+        "recommended_encryption": null,
+        "recommended_key_source": null,
+        "route_id": null,
+        "route_ids": [
+          "R:GW-BTZ:SAT-B:T-CI-1",
+          "R:GW-FRA:SAT-B:T-CI-1"
+        ],
+        "severity": "HIGH",
+        "status": "OPEN"
+      },
+      {
+        "apparent_redundancy": 1,
+        "client_id": "CL-COM",
+        "cut_domains": [
+          [
+            "FD-POWER-DE"
+          ],
+          [
+            "FD-TIMING-SITE-LUX"
+          ],
+          [
+            "NODE:GW-FRA"
+          ],
+          [
+            "NODE:SAT-A"
+          ],
+          [
+            "NODE:T-COM-1"
+          ]
+        ],
+        "effective_redundancy": 1,
+        "finding": "SINGLE_ROUTE",
+        "message": "CL-COM: only one usable route",
+        "observed_encryption": null,
+        "recommended_encryption": null,
+        "recommended_key_source": null,
+        "route_id": null,
+        "route_ids": [
+          "R:GW-FRA:SAT-A:T-COM-1"
+        ],
+        "severity": "HIGH",
+        "status": "OPEN"
+      },
+      {
+        "apparent_redundancy": 3,
+        "client_id": "CL-GOV",
+        "cut_domains": [
+          [
+            "FD-TIMING-SITE-LUX"
+          ]
+        ],
+        "effective_redundancy": 1,
+        "finding": "FALSE_REDUNDANCY",
+        "message": "CL-GOV: 3 routes depend on shared domain FD-TIMING-SITE-LUX",
+        "observed_encryption": null,
+        "recommended_encryption": null,
+        "recommended_key_source": null,
+        "route_id": null,
+        "route_ids": [
+          "R:GW-BTZ:SAT-B:T-GOV-2",
+          "R:GW-FRA:SAT-A:T-GOV-1",
+          "R:GW-FRA:SAT-B:T-GOV-2"
+        ],
+        "severity": "HIGH",
+        "status": "OPEN"
+      }
+    ],
+    "meta": {
+      "generated_by": "scripts/export_fixtures.py",
+      "provisional": true,
+      "schema": "p2-provisional-0",
+      "topology_version": 1
+    },
+    "routes": [
+      {
+        "client_id": "CL-CI",
+        "eligible": true,
+        "id": "R:GW-BTZ:SAT-B:T-CI-1",
+        "reasons": [],
+        "status": "UP"
+      },
+      {
+        "client_id": "CL-EMS",
+        "eligible": true,
+        "id": "R:GW-BTZ:SAT-B:T-EMS-2",
+        "reasons": [],
+        "status": "UP"
+      },
+      {
+        "client_id": "CL-GOV",
+        "eligible": true,
+        "id": "R:GW-BTZ:SAT-B:T-GOV-2",
+        "reasons": [],
+        "status": "UP"
+      },
+      {
+        "client_id": "CL-EMS",
+        "eligible": true,
+        "id": "R:GW-BTZ:SAT-C:T-EMS-1",
+        "reasons": [],
+        "status": "UP"
+      },
+      {
+        "client_id": "CL-MIL",
+        "eligible": true,
+        "id": "R:GW-BTZ:SAT-C:T-MIL-2",
+        "reasons": [],
+        "status": "UP"
+      },
+      {
+        "client_id": "CL-EMS",
+        "eligible": true,
+        "id": "R:GW-BUC:SAT-C:T-EMS-1",
+        "reasons": [],
+        "status": "UP"
+      },
+      {
+        "client_id": "CL-MIL",
+        "eligible": true,
+        "id": "R:GW-BUC:SAT-C:T-MIL-2",
+        "reasons": [],
+        "status": "UP"
+      },
+      {
+        "client_id": "CL-COM",
+        "eligible": true,
+        "id": "R:GW-FRA:SAT-A:T-COM-1",
+        "reasons": [],
+        "status": "UP"
+      },
+      {
+        "client_id": "CL-GOV",
+        "eligible": true,
+        "id": "R:GW-FRA:SAT-A:T-GOV-1",
+        "reasons": [],
+        "status": "UP"
+      },
+      {
+        "client_id": "CL-MIL",
+        "eligible": true,
+        "id": "R:GW-FRA:SAT-A:T-MIL-1",
+        "reasons": [],
+        "status": "UP"
+      },
+      {
+        "client_id": "CL-CI",
+        "eligible": true,
+        "id": "R:GW-FRA:SAT-B:T-CI-1",
+        "reasons": [],
+        "status": "UP"
+      },
+      {
+        "client_id": "CL-EMS",
+        "eligible": true,
+        "id": "R:GW-FRA:SAT-B:T-EMS-2",
+        "reasons": [],
+        "status": "UP"
+      },
+      {
+        "client_id": "CL-GOV",
+        "eligible": true,
+        "id": "R:GW-FRA:SAT-B:T-GOV-2",
+        "reasons": [],
+        "status": "UP"
+      }
+    ]
+  },
+  "S4": {
+    "elements": {
+      "edges": [
+        {
+          "data": {
+            "encryption": "CLASSICAL",
+            "id": "L:GW-BTZ:SAT-B",
+            "source": "GW-BTZ",
+            "target": "SAT-B",
+            "type": "FEEDER"
+          }
+        },
+        {
+          "data": {
+            "encryption": "CLASSICAL",
+            "id": "L:GW-BTZ:SAT-C",
+            "source": "GW-BTZ",
+            "target": "SAT-C",
+            "type": "FEEDER"
+          }
+        },
+        {
+          "data": {
+            "encryption": "NONE",
+            "id": "L:GW-BUC:SAT-C",
+            "source": "GW-BUC",
+            "target": "SAT-C",
+            "type": "FEEDER"
+          }
+        },
+        {
+          "data": {
+            "encryption": "CLASSICAL",
+            "id": "L:GW-FRA:SAT-A",
+            "source": "GW-FRA",
+            "target": "SAT-A",
+            "type": "FEEDER"
+          }
+        },
+        {
+          "data": {
+            "encryption": "CLASSICAL",
+            "id": "L:GW-FRA:SAT-B",
+            "source": "GW-FRA",
+            "target": "SAT-B",
+            "type": "FEEDER"
+          }
+        },
+        {
+          "data": {
+            "encryption": "CLASSICAL",
+            "id": "L:SAT-A:T-COM-1",
+            "source": "SAT-A",
+            "target": "T-COM-1",
+            "type": "USER_BEAM"
+          }
+        },
+        {
+          "data": {
+            "encryption": "CLASSICAL",
+            "id": "L:SAT-A:T-GOV-1",
+            "source": "SAT-A",
+            "target": "T-GOV-1",
+            "type": "USER_BEAM"
+          }
+        },
+        {
+          "data": {
+            "encryption": "CLASSICAL",
+            "id": "L:SAT-A:T-MIL-1",
+            "source": "SAT-A",
+            "target": "T-MIL-1",
+            "type": "USER_BEAM"
+          }
+        },
+        {
+          "data": {
+            "encryption": "CLASSICAL",
+            "id": "L:SAT-B:T-CI-1",
+            "source": "SAT-B",
+            "target": "T-CI-1",
+            "type": "USER_BEAM"
+          }
+        },
+        {
+          "data": {
+            "encryption": "CLASSICAL",
+            "id": "L:SAT-B:T-EMS-2",
+            "source": "SAT-B",
+            "target": "T-EMS-2",
+            "type": "USER_BEAM"
+          }
+        },
+        {
+          "data": {
+            "encryption": "CLASSICAL",
+            "id": "L:SAT-B:T-GOV-2",
+            "source": "SAT-B",
+            "target": "T-GOV-2",
+            "type": "USER_BEAM"
+          }
+        },
+        {
+          "data": {
+            "encryption": "CLASSICAL",
+            "id": "L:SAT-C:T-EMS-1",
+            "source": "SAT-C",
+            "target": "T-EMS-1",
+            "type": "USER_BEAM"
+          }
+        },
+        {
+          "data": {
+            "encryption": "CLASSICAL",
+            "id": "L:SAT-C:T-MIL-2",
+            "source": "SAT-C",
+            "target": "T-MIL-2",
+            "type": "USER_BEAM"
+          }
+        },
+        {
+          "data": {
+            "encryption": "CLASSICAL",
+            "id": "L:T-CI-1:CL-CI",
+            "source": "T-CI-1",
+            "target": "CL-CI",
+            "type": "ACCESS"
+          }
+        },
+        {
+          "data": {
+            "encryption": "CLASSICAL",
+            "id": "L:T-COM-1:CL-COM",
+            "source": "T-COM-1",
+            "target": "CL-COM",
+            "type": "ACCESS"
+          }
+        },
+        {
+          "data": {
+            "encryption": "CLASSICAL",
+            "id": "L:T-EMS-1:CL-EMS",
+            "source": "T-EMS-1",
+            "target": "CL-EMS",
+            "type": "ACCESS"
+          }
+        },
+        {
+          "data": {
+            "encryption": "CLASSICAL",
+            "id": "L:T-EMS-2:CL-EMS",
+            "source": "T-EMS-2",
+            "target": "CL-EMS",
+            "type": "ACCESS"
+          }
+        },
+        {
+          "data": {
+            "encryption": "CLASSICAL",
+            "id": "L:T-GOV-1:CL-GOV",
+            "source": "T-GOV-1",
+            "target": "CL-GOV",
+            "type": "ACCESS"
+          }
+        },
+        {
+          "data": {
+            "encryption": "CLASSICAL",
+            "id": "L:T-GOV-2:CL-GOV",
+            "source": "T-GOV-2",
+            "target": "CL-GOV",
+            "type": "ACCESS"
+          }
+        },
+        {
+          "data": {
+            "encryption": "CLASSICAL",
+            "id": "L:T-MIL-1:CL-MIL",
+            "source": "T-MIL-1",
+            "target": "CL-MIL",
+            "type": "ACCESS"
+          }
+        },
+        {
+          "data": {
+            "encryption": "CLASSICAL",
+            "id": "L:T-MIL-2:CL-MIL",
+            "source": "T-MIL-2",
+            "target": "CL-MIL",
+            "type": "ACCESS"
+          }
+        }
+      ],
+      "nodes": [
+        {
+          "data": {
+            "failure_domains": [],
+            "id": "CL-CI",
+            "kind": "CLIENT",
+            "label": "Critical Infrastructure",
+            "status": "UP"
+          }
+        },
+        {
+          "data": {
+            "failure_domains": [],
+            "id": "CL-COM",
+            "kind": "CLIENT",
+            "label": "Commercial Services",
+            "status": "UP"
+          }
+        },
+        {
+          "data": {
+            "failure_domains": [],
+            "id": "CL-EMS",
+            "kind": "CLIENT",
+            "label": "Emergency Services",
+            "status": "UP"
+          }
+        },
+        {
+          "data": {
+            "failure_domains": [],
+            "id": "CL-GOV",
+            "kind": "CLIENT",
+            "label": "Government",
+            "status": "UP"
+          }
+        },
+        {
+          "data": {
+            "failure_domains": [],
+            "id": "CL-MIL",
+            "kind": "CLIENT",
+            "label": "Military Command",
+            "status": "UP"
+          }
+        },
+        {
+          "data": {
+            "capacity_mbps": 60.0,
+            "failure_domains": [
+              "FD-POWER-LU",
+              "FD-TIMING-SITE-LUX"
+            ],
+            "id": "GW-BTZ",
+            "kind": "GATEWAY",
+            "label": "Betzdorf gateway",
+            "status": "UP"
+          }
+        },
+        {
+          "data": {
+            "capacity_mbps": 40.0,
+            "failure_domains": [
+              "FD-POWER-RO",
+              "FD-TIMING-SITE-BUC"
+            ],
+            "id": "GW-BUC",
+            "kind": "GATEWAY",
+            "label": "Bucharest gateway",
+            "status": "QUARANTINED"
+          }
+        },
+        {
+          "data": {
+            "capacity_mbps": 80.0,
+            "failure_domains": [
+              "FD-POWER-DE",
+              "FD-TIMING-SITE-LUX"
+            ],
+            "id": "GW-FRA",
+            "kind": "GATEWAY",
+            "label": "Frankfurt gateway",
+            "status": "UP"
+          }
+        },
+        {
+          "data": {
+            "capacity_mbps": 60.0,
+            "failure_domains": [],
+            "id": "SAT-A",
+            "kind": "SATELLITE",
+            "label": "SAT-A",
+            "status": "DOWN"
+          }
+        },
+        {
+          "data": {
+            "capacity_mbps": 45.0,
+            "failure_domains": [],
+            "id": "SAT-B",
+            "kind": "SATELLITE",
+            "label": "SAT-B",
+            "status": "UP"
+          }
+        },
+        {
+          "data": {
+            "capacity_mbps": 30.0,
+            "failure_domains": [],
+            "id": "SAT-C",
+            "kind": "SATELLITE",
+            "label": "SAT-C",
+            "status": "UP"
+          }
+        },
+        {
+          "data": {
+            "failure_domains": [],
+            "id": "T-CI-1",
+            "kind": "TERMINAL",
+            "label": "T-CI-1",
+            "status": "UP"
+          }
+        },
+        {
+          "data": {
+            "failure_domains": [],
+            "id": "T-COM-1",
+            "kind": "TERMINAL",
+            "label": "T-COM-1",
+            "status": "UP"
+          }
+        },
+        {
+          "data": {
+            "failure_domains": [],
+            "id": "T-EMS-1",
+            "kind": "TERMINAL",
+            "label": "T-EMS-1",
+            "status": "UP"
+          }
+        },
+        {
+          "data": {
+            "failure_domains": [],
+            "id": "T-EMS-2",
+            "kind": "TERMINAL",
+            "label": "T-EMS-2",
+            "status": "UP"
+          }
+        },
+        {
+          "data": {
+            "failure_domains": [],
+            "id": "T-GOV-1",
+            "kind": "TERMINAL",
+            "label": "T-GOV-1",
+            "status": "UP"
+          }
+        },
+        {
+          "data": {
+            "failure_domains": [],
+            "id": "T-GOV-2",
+            "kind": "TERMINAL",
+            "label": "T-GOV-2",
+            "status": "UP"
+          }
+        },
+        {
+          "data": {
+            "failure_domains": [],
+            "id": "T-MIL-1",
+            "kind": "TERMINAL",
+            "label": "T-MIL-1",
+            "status": "UP"
+          }
+        },
+        {
+          "data": {
+            "failure_domains": [],
+            "id": "T-MIL-2",
+            "kind": "TERMINAL",
+            "label": "T-MIL-2",
+            "status": "UP"
+          }
+        }
+      ]
+    },
+    "findings": [
+      {
+        "apparent_redundancy": 2,
+        "client_id": "CL-CI",
+        "cut_domains": [
+          [
+            "FD-TIMING-SITE-LUX"
+          ],
+          [
+            "NODE:SAT-B"
+          ],
+          [
+            "NODE:T-CI-1"
+          ]
+        ],
+        "effective_redundancy": 1,
+        "finding": "SPOF",
+        "message": "CL-CI: 2 routes share a single point of failure (FD-TIMING-SITE-LUX, NODE:SAT-B, NODE:T-CI-1)",
+        "observed_encryption": null,
+        "recommended_encryption": null,
+        "recommended_key_source": null,
+        "route_id": null,
+        "route_ids": [
+          "R:GW-BTZ:SAT-B:T-CI-1",
+          "R:GW-FRA:SAT-B:T-CI-1"
+        ],
+        "severity": "HIGH",
+        "status": "OPEN"
+      },
+      {
+        "apparent_redundancy": 0,
+        "client_id": "CL-COM",
+        "cut_domains": [],
+        "effective_redundancy": 0,
+        "finding": "NO_ROUTE",
+        "message": "CL-COM: no usable route",
+        "observed_encryption": null,
+        "recommended_encryption": null,
+        "recommended_key_source": null,
+        "route_id": null,
+        "route_ids": [],
+        "severity": "CRITICAL",
+        "status": "OPEN"
+      },
+      {
+        "apparent_redundancy": 3,
+        "client_id": "CL-EMS",
+        "cut_domains": [
+          [
+            "FD-TIMING-SITE-LUX"
+          ]
+        ],
+        "effective_redundancy": 1,
+        "finding": "FALSE_REDUNDANCY",
+        "message": "CL-EMS: 3 routes depend on shared domain FD-TIMING-SITE-LUX",
+        "observed_encryption": null,
+        "recommended_encryption": null,
+        "recommended_key_source": null,
+        "route_id": null,
+        "route_ids": [
+          "R:GW-BTZ:SAT-B:T-EMS-2",
+          "R:GW-BTZ:SAT-C:T-EMS-1",
+          "R:GW-FRA:SAT-B:T-EMS-2"
+        ],
+        "severity": "HIGH",
+        "status": "OPEN"
+      },
+      {
+        "apparent_redundancy": 2,
+        "client_id": "CL-GOV",
+        "cut_domains": [
+          [
+            "FD-TIMING-SITE-LUX"
+          ],
+          [
+            "NODE:SAT-B"
+          ],
+          [
+            "NODE:T-GOV-2"
+          ]
+        ],
+        "effective_redundancy": 1,
+        "finding": "SPOF",
+        "message": "CL-GOV: 2 routes share a single point of failure (FD-TIMING-SITE-LUX, NODE:SAT-B, NODE:T-GOV-2)",
+        "observed_encryption": null,
+        "recommended_encryption": null,
+        "recommended_key_source": null,
+        "route_id": null,
+        "route_ids": [
+          "R:GW-BTZ:SAT-B:T-GOV-2",
+          "R:GW-FRA:SAT-B:T-GOV-2"
+        ],
+        "severity": "HIGH",
+        "status": "OPEN"
+      },
+      {
+        "apparent_redundancy": 1,
+        "client_id": "CL-MIL",
+        "cut_domains": [
+          [
+            "FD-POWER-LU"
+          ],
+          [
+            "FD-TIMING-SITE-LUX"
+          ],
+          [
+            "NODE:GW-BTZ"
+          ],
+          [
+            "NODE:SAT-C"
+          ],
+          [
+            "NODE:T-MIL-2"
+          ]
+        ],
+        "effective_redundancy": 1,
+        "finding": "SINGLE_ROUTE",
+        "message": "CL-MIL: only one usable route",
+        "observed_encryption": null,
+        "recommended_encryption": null,
+        "recommended_key_source": null,
+        "route_id": null,
+        "route_ids": [
+          "R:GW-BTZ:SAT-C:T-MIL-2"
+        ],
+        "severity": "HIGH",
+        "status": "OPEN"
+      }
+    ],
+    "meta": {
+      "generated_by": "scripts/export_fixtures.py",
+      "provisional": true,
+      "schema": "p2-provisional-0",
+      "topology_version": 3
+    },
+    "routes": [
+      {
+        "client_id": "CL-CI",
+        "eligible": true,
+        "id": "R:GW-BTZ:SAT-B:T-CI-1",
+        "reasons": [],
+        "status": "UP"
+      },
+      {
+        "client_id": "CL-EMS",
+        "eligible": true,
+        "id": "R:GW-BTZ:SAT-B:T-EMS-2",
+        "reasons": [],
+        "status": "UP"
+      },
+      {
+        "client_id": "CL-GOV",
+        "eligible": true,
+        "id": "R:GW-BTZ:SAT-B:T-GOV-2",
+        "reasons": [],
+        "status": "UP"
+      },
+      {
+        "client_id": "CL-EMS",
+        "eligible": true,
+        "id": "R:GW-BTZ:SAT-C:T-EMS-1",
+        "reasons": [],
+        "status": "UP"
+      },
+      {
+        "client_id": "CL-MIL",
+        "eligible": false,
+        "id": "R:GW-BTZ:SAT-C:T-MIL-2",
+        "reasons": [
+          "KEY_SOURCE_UNAVAILABLE"
+        ],
+        "status": "UP"
+      },
+      {
+        "client_id": "CL-EMS",
+        "eligible": false,
+        "id": "R:GW-BUC:SAT-C:T-EMS-1",
+        "reasons": [
+          "NODE_QUARANTINED"
+        ],
+        "status": "EXCLUDED"
+      },
+      {
+        "client_id": "CL-MIL",
+        "eligible": false,
+        "id": "R:GW-BUC:SAT-C:T-MIL-2",
+        "reasons": [
+          "NODE_QUARANTINED",
+          "KEY_SOURCE_UNAVAILABLE"
+        ],
+        "status": "EXCLUDED"
+      },
+      {
+        "client_id": "CL-COM",
+        "eligible": false,
+        "id": "R:GW-FRA:SAT-A:T-COM-1",
+        "reasons": [
+          "NODE_DOWN"
+        ],
+        "status": "DOWN"
+      },
+      {
+        "client_id": "CL-GOV",
+        "eligible": false,
+        "id": "R:GW-FRA:SAT-A:T-GOV-1",
+        "reasons": [
+          "NODE_DOWN"
+        ],
+        "status": "DOWN"
+      },
+      {
+        "client_id": "CL-MIL",
+        "eligible": false,
+        "id": "R:GW-FRA:SAT-A:T-MIL-1",
+        "reasons": [
+          "NODE_DOWN",
+          "KEY_SOURCE_UNAVAILABLE"
+        ],
+        "status": "DOWN"
+      },
+      {
+        "client_id": "CL-CI",
+        "eligible": true,
+        "id": "R:GW-FRA:SAT-B:T-CI-1",
+        "reasons": [],
+        "status": "UP"
+      },
+      {
+        "client_id": "CL-EMS",
+        "eligible": true,
+        "id": "R:GW-FRA:SAT-B:T-EMS-2",
+        "reasons": [],
+        "status": "UP"
+      },
+      {
+        "client_id": "CL-GOV",
+        "eligible": true,
+        "id": "R:GW-FRA:SAT-B:T-GOV-2",
+        "reasons": [],
+        "status": "UP"
+      }
+    ]
+  }
+}

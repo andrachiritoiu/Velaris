@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "failure_domains": [
+    {"id": "FD-POWER-RO", "kind": "power", "description": "Power feed, Romania gateway site"},
+    {"id": "FD-POWER-DE", "kind": "power", "description": "Power feed, Germany gateway site"},
+    {"id": "FD-POWER-LU", "kind": "power", "description": "Power feed, Luxembourg gateway site"},
+    {"id": "FD-TIMING-SITE-BUC", "kind": "timing", "description": "Timing site TS-BUC"},
+    {"id": "FD-TIMING-SITE-LUX", "kind": "timing", "description": "Timing site TS-LUX"}
+  ],
+  "timing_sites": [
+    {"id": "TS-BUC", "lat": 44.43, "lon": 26.10, "failure_domain": "FD-TIMING-SITE-BUC"},
+    {"id": "TS-LUX", "lat": 49.69, "lon": 6.33, "failure_domain": "FD-TIMING-SITE-LUX"}
+  ],
+  "satellites": [
+    {"id": "SAT-A", "capacity_mbps": 60, "failure_domains": [], "orbit": "GEO", "slot_deg": 19.2},
+    {"id": "SAT-B", "capacity_mbps": 45, "failure_domains": [], "orbit": "GEO", "slot_deg": 28.2},
+    {"id": "SAT-C", "capacity_mbps": 30, "failure_domains": [], "orbit": "GEO", "slot_deg": 23.5}
+  ],
+  "gateways": [
+    {
+      "id": "GW-BUC", "name": "Bucharest gateway", "capacity_mbps": 40,
+      "failure_domains": ["FD-POWER-RO", "FD-TIMING-SITE-BUC"],
+      "lat": 44.43, "lon": 26.10, "timing_site_id": "TS-BUC",
+      "supported_key_sources": ["QKD", "PQC"], "qkd_link_id": "QKD-GW-BUC"
+    },
+    {
+      "id": "GW-FRA", "name": "Frankfurt gateway", "capacity_mbps": 80,
+      "failure_domains": ["FD-POWER-DE", "FD-TIMING-SITE-LUX"],
+      "lat": 50.11, "lon": 8.68, "timing_site_id": "TS-LUX",
+      "supported_key_sources": ["QKD", "PQC"], "qkd_link_id": "QKD-GW-FRA"
+    },
+    {
+      "id": "GW-BTZ", "name": "Betzdorf gateway", "capacity_mbps": 60,
+      "failure_domains": ["FD-POWER-LU", "FD-TIMING-SITE-LUX"],
+      "lat": 49.69, "lon": 6.33, "timing_site_id": "TS-LUX",
+      "supported_key_sources": ["QKD", "PQC"], "qkd_link_id": "QKD-GW-BTZ"
+    }
+  ],
+  "clients": [
+    {"id": "CL-MIL", "name": "Military Command", "priority": 5, "bandwidth_mbps": 20, "rto_seconds": 300,
+     "security_policy": {"encryption_required": true, "authentication_required": true, "allowed_key_sources": ["QKD"]}},
+    {"id": "CL-GOV", "name": "Government", "priority": 4, "bandwidth_mbps": 25, "rto_seconds": 300,
+     "security_policy": {"encryption_required": true, "authentication_required": true, "allowed_key_sources": ["QKD", "PQC"]}},
+    {"id": "CL-EMS", "name": "Emergency Services", "priority": 5, "bandwidth_mbps": 30, "rto_seconds": 300,
+     "security_policy": {"encryption_required": true, "authentication_required": true, "allowed_key_sources": ["QKD", "PQC"]}},
+    {"id": "CL-CI", "name": "Critical Infrastructure", "priority": 3, "bandwidth_mbps": 20, "rto_seconds": 300,
+     "security_policy": {"encryption_required": true, "authentication_required": true, "allowed_key_sources": ["PQC", "QKD"]}},
+    {"id": "CL-COM", "name": "Commercial Services", "priority": 1, "bandwidth_mbps": 15, "rto_seconds": 300,
+     "security_policy": {"encryption_required": true, "authentication_required": true, "allowed_key_sources": ["PQC", "QKD"]}}
+  ],
+  "terminals": [
+    {"id": "T-MIL-1", "client_id": "CL-MIL", "failure_domains": [], "supported_key_sources": ["QKD", "PQC"]},
+    {"id": "T-MIL-2", "client_id": "CL-MIL", "failure_domains": [], "supported_key_sources": ["QKD", "PQC"]},
+    {"id": "T-GOV-1", "client_id": "CL-GOV", "failure_domains": [], "supported_key_sources": ["QKD", "PQC"]},
+    {"id": "T-GOV-2", "client_id": "CL-GOV", "failure_domains": [], "supported_key_sources": ["QKD", "PQC"]},
+    {"id": "T-EMS-1", "client_id": "CL-EMS", "failure_domains": [], "supported_key_sources": ["QKD", "PQC"]},
+    {"id": "T-EMS-2", "client_id": "CL-EMS", "failure_domains": [], "supported_key_sources": ["QKD", "PQC"]},
+    {"id": "T-CI-1", "client_id": "CL-CI", "failure_domains": [], "supported_key_sources": ["QKD", "PQC"]},
+    {"id": "T-COM-1", "client_id": "CL-COM", "failure_domains": [], "supported_key_sources": ["QKD", "PQC"]}
+  ],
+  "links": [
+    {"id": "L:GW-FRA:SAT-A", "from": "GW-FRA", "to": "SAT-A", "type": "FEEDER", "encryption": "CLASSICAL"},
+    {"id": "L:GW-FRA:SAT-B", "from": "GW-FRA", "to": "SAT-B", "type": "FEEDER", "encryption": "CLASSICAL"},
+    {"id": "L:GW-BTZ:SAT-B", "from": "GW-BTZ", "to": "SAT-B", "type": "FEEDER", "encryption": "CLASSICAL"},
+    {"id": "L:GW-BTZ:SAT-C", "from": "GW-BTZ", "to": "SAT-C", "type": "FEEDER", "encryption": "CLASSICAL"},
+    {"id": "L:GW-BUC:SAT-C", "from": "GW-BUC", "to": "SAT-C", "type": "FEEDER", "encryption": "NONE"},
+    {"id": "L:SAT-A:T-MIL-1", "from": "SAT-A", "to": "T-MIL-1", "type": "USER_BEAM", "encryption": "CLASSICAL"},
+    {"id": "L:SAT-C:T-MIL-2", "from": "SAT-C", "to": "T-MIL-2", "type": "USER_BEAM", "encryption": "CLASSICAL"},
+    {"id": "L:SAT-A:T-GOV-1", "from": "SAT-A", "to": "T-GOV-1", "type": "USER_BEAM", "encryption": "CLASSICAL"},
+    {"id": "L:SAT-B:T-GOV-2", "from": "SAT-B", "to": "T-GOV-2", "type": "USER_BEAM", "encryption": "CLASSICAL"},
+    {"id": "L:SAT-C:T-EMS-1", "from": "SAT-C", "to": "T-EMS-1", "type": "USER_BEAM", "encryption": "CLASSICAL"},
+    {"id": "L:SAT-B:T-EMS-2", "from": "SAT-B", "to": "T-EMS-2", "type": "USER_BEAM", "encryption": "CLASSICAL"},
+    {"id": "L:SAT-B:T-CI-1", "from": "SAT-B", "to": "T-CI-1", "type": "USER_BEAM", "encryption": "CLASSICAL"},
+    {"id": "L:SAT-A:T-COM-1", "from": "SAT-A", "to": "T-COM-1", "type": "USER_BEAM", "encryption": "CLASSICAL"},
+    {"id": "L:T-MIL-1:CL-MIL", "from": "T-MIL-1", "to": "CL-MIL", "type": "ACCESS", "encryption": "CLASSICAL"},
+    {"id": "L:T-MIL-2:CL-MIL", "from": "T-MIL-2", "to": "CL-MIL", "type": "ACCESS", "encryption": "CLASSICAL"},
+    {"id": "L:T-GOV-1:CL-GOV", "from": "T-GOV-1", "to": "CL-GOV", "type": "ACCESS", "encryption": "CLASSICAL"},
+    {"id": "L:T-GOV-2:CL-GOV", "from": "T-GOV-2", "to": "CL-GOV", "type": "ACCESS", "encryption": "CLASSICAL"},
+    {"id": "L:T-EMS-1:CL-EMS", "from": "T-EMS-1", "to": "CL-EMS", "type": "ACCESS", "encryption": "CLASSICAL"},
+    {"id": "L:T-EMS-2:CL-EMS", "from": "T-EMS-2", "to": "CL-EMS", "type": "ACCESS", "encryption": "CLASSICAL"},
+    {"id": "L:T-CI-1:CL-CI", "from": "T-CI-1", "to": "CL-CI", "type": "ACCESS", "encryption": "CLASSICAL"},
+    {"id": "L:T-COM-1:CL-COM", "from": "T-COM-1", "to": "CL-COM", "type": "ACCESS", "encryption": "CLASSICAL"}
+  ]
+}
