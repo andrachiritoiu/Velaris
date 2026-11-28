@@ -1,0 +1,2569 @@
+{
+  "components": {
+    "schemas": {
+      "Allocation": {
+        "additionalProperties": false,
+        "properties": {
+          "bandwidth_mbps": {
+            "description": "Planned capacity in Mbps",
+            "exclusiveMinimum": 0.0,
+            "title": "Bandwidth Mbps",
+            "type": "number"
+          },
+          "client_id": {
+            "minLength": 1,
+            "title": "Client Id",
+            "type": "string"
+          },
+          "key_source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KeySource"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "route_id": {
+            "minLength": 1,
+            "title": "Route Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "client_id",
+          "route_id",
+          "bandwidth_mbps",
+          "key_source"
+        ],
+        "title": "Allocation",
+        "type": "object"
+      },
+      "Client": {
+        "additionalProperties": false,
+        "properties": {
+          "bandwidth_mbps": {
+            "description": "Demand in Mbps",
+            "exclusiveMinimum": 0.0,
+            "title": "Bandwidth Mbps",
+            "type": "number"
+          },
+          "id": {
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "priority": {
+            "description": "Continuity priority from 1 to 5, with 5 highest",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Priority",
+            "type": "integer"
+          },
+          "rto_seconds": {
+            "description": "Recovery time objective in seconds",
+            "exclusiveMinimum": 0.0,
+            "title": "Rto Seconds",
+            "type": "number"
+          },
+          "security_policy": {
+            "$ref": "#/components/schemas/SecurityPolicy"
+          }
+        },
+        "required": [
+          "id",
+          "priority",
+          "bandwidth_mbps",
+          "rto_seconds",
+          "security_policy"
+        ],
+        "title": "Client",
+        "type": "object"
+      },
+      "CostEstimate": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "minimum": 0.0,
+            "title": "Amount",
+            "type": "number"
+          },
+          "currency": {
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency",
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "currency"
+        ],
+        "title": "CostEstimate",
+        "type": "object"
+      },
+      "Domain": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ResourceStatus",
+            "default": "unknown"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "Domain",
+        "type": "object"
+      },
+      "EncryptionType": {
+        "enum": [
+          "plaintext",
+          "aes_256_gcm",
+          "unknown"
+        ],
+        "title": "EncryptionType",
+        "type": "string"
+      },
+      "ErrorDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "enum": [
+              "validation_error",
+              "missing_resource",
+              "conflict",
+              "dependency_unavailable",
+              "integration_failed"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ErrorDetail",
+        "type": "object"
+      },
+      "ErrorResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorDetail"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "title": "ErrorResponse",
+        "type": "object"
+      },
+      "Finding": {
+        "additionalProperties": false,
+        "properties": {
+          "finding": {
+            "minLength": 1,
+            "title": "Finding",
+            "type": "string"
+          },
+          "observed_encryption": {
+            "$ref": "#/components/schemas/EncryptionType",
+            "default": "unknown"
+          },
+          "recommended_encryption": {
+            "$ref": "#/components/schemas/EncryptionType",
+            "default": "unknown"
+          },
+          "recommended_key_source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KeySource"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "route_id": {
+            "minLength": 1,
+            "title": "Route Id",
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "critical",
+              "unknown"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "observed",
+              "resolved",
+              "unknown"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "route_id",
+          "finding",
+          "severity",
+          "status"
+        ],
+        "title": "Finding",
+        "type": "object"
+      },
+      "FindingsResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/Finding"
+            },
+            "title": "Findings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "findings"
+        ],
+        "title": "FindingsResponse",
+        "type": "object"
+      },
+      "Gateway": {
+        "additionalProperties": false,
+        "properties": {
+          "capacity_mbps": {
+            "description": "Available capacity in Mbps",
+            "minimum": 0.0,
+            "title": "Capacity Mbps",
+            "type": "number"
+          },
+          "failure_domains": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "title": "Failure Domains",
+            "type": "array"
+          },
+          "id": {
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ResourceStatus",
+            "default": "unknown"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "capacity_mbps"
+        ],
+        "title": "Gateway",
+        "type": "object"
+      },
+      "HealthCheck": {
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "const": "ok",
+            "default": "ok",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "title": "HealthCheck",
+        "type": "object"
+      },
+      "ImportTopologyRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "topology": {
+            "$ref": "#/components/schemas/Topology"
+          }
+        },
+        "required": [
+          "topology"
+        ],
+        "title": "ImportTopologyRequest",
+        "type": "object"
+      },
+      "Incident": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "run_id": {
+            "minLength": 1,
+            "title": "Run Id",
+            "type": "string"
+          },
+          "target_id": {
+            "minLength": 1,
+            "title": "Target Id",
+            "type": "string"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "title": "Timestamp",
+            "type": "string"
+          },
+          "topology_version": {
+            "minLength": 1,
+            "title": "Topology Version",
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/IncidentType"
+          }
+        },
+        "required": [
+          "run_id",
+          "topology_version",
+          "id",
+          "type",
+          "target_id",
+          "timestamp"
+        ],
+        "title": "Incident",
+        "type": "object"
+      },
+      "IncidentRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "run_id": {
+            "minLength": 1,
+            "title": "Run Id",
+            "type": "string"
+          },
+          "target_id": {
+            "minLength": 1,
+            "title": "Target Id",
+            "type": "string"
+          },
+          "topology_version": {
+            "minLength": 1,
+            "title": "Topology Version",
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/IncidentType"
+          }
+        },
+        "required": [
+          "run_id",
+          "topology_version",
+          "type",
+          "target_id"
+        ],
+        "title": "IncidentRequest",
+        "type": "object"
+      },
+      "IncidentType": {
+        "enum": [
+          "satellite_loss",
+          "gateway_quarantined",
+          "qkd_unavailable"
+        ],
+        "title": "IncidentType",
+        "type": "string"
+      },
+      "KeyProvider": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/KeySource"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ResourceStatus",
+            "default": "unknown"
+          }
+        },
+        "required": [
+          "id",
+          "source"
+        ],
+        "title": "KeyProvider",
+        "type": "object"
+      },
+      "KeySource": {
+        "enum": [
+          "qkd_emulated",
+          "pqc"
+        ],
+        "title": "KeySource",
+        "type": "string"
+      },
+      "KeysStatusResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/KeyProvider"
+            },
+            "title": "Providers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "providers"
+        ],
+        "title": "KeysStatusResponse",
+        "type": "object"
+      },
+      "ProtectResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "run_id": {
+            "minLength": 1,
+            "title": "Run Id",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RunStatus"
+          },
+          "topology_version": {
+            "minLength": 1,
+            "title": "Topology Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "topology_version",
+          "status"
+        ],
+        "title": "ProtectResponse",
+        "type": "object"
+      },
+      "RecoveryExecuteRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "plan_id": {
+            "minLength": 1,
+            "title": "Plan Id",
+            "type": "string"
+          },
+          "plan_version": {
+            "minLength": 1,
+            "title": "Plan Version",
+            "type": "string"
+          },
+          "run_id": {
+            "minLength": 1,
+            "title": "Run Id",
+            "type": "string"
+          },
+          "topology_version": {
+            "minLength": 1,
+            "title": "Topology Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "topology_version",
+          "plan_id",
+          "plan_version"
+        ],
+        "title": "RecoveryExecuteRequest",
+        "type": "object"
+      },
+      "RecoveryPlan": {
+        "additionalProperties": false,
+        "properties": {
+          "allocations": {
+            "items": {
+              "$ref": "#/components/schemas/Allocation"
+            },
+            "title": "Allocations",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "plan_id": {
+            "minLength": 1,
+            "title": "Plan Id",
+            "type": "string"
+          },
+          "rejected_routes": {
+            "items": {
+              "$ref": "#/components/schemas/RejectedRoute"
+            },
+            "title": "Rejected Routes",
+            "type": "array"
+          },
+          "run_id": {
+            "minLength": 1,
+            "title": "Run Id",
+            "type": "string"
+          },
+          "topology_version": {
+            "minLength": 1,
+            "title": "Topology Version",
+            "type": "string"
+          },
+          "version": {
+            "minLength": 1,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "topology_version",
+          "plan_id",
+          "version",
+          "allocations",
+          "rejected_routes",
+          "created_at"
+        ],
+        "title": "RecoveryPlan",
+        "type": "object"
+      },
+      "RecoveryReceipt": {
+        "additionalProperties": false,
+        "properties": {
+          "plan_id": {
+            "minLength": 1,
+            "title": "Plan Id",
+            "type": "string"
+          },
+          "plan_version": {
+            "minLength": 1,
+            "title": "Plan Version",
+            "type": "string"
+          },
+          "run_id": {
+            "minLength": 1,
+            "title": "Run Id",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RunStatus"
+          },
+          "topology_version": {
+            "minLength": 1,
+            "title": "Topology Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "topology_version",
+          "plan_id",
+          "plan_version",
+          "status"
+        ],
+        "title": "RecoveryReceipt",
+        "type": "object"
+      },
+      "RejectedRoute": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "route_id": {
+            "minLength": 1,
+            "title": "Route Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "route_id",
+          "reason"
+        ],
+        "title": "RejectedRoute",
+        "type": "object"
+      },
+      "Report": {
+        "additionalProperties": false,
+        "properties": {
+          "estimated_cost": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CostEstimate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "evidence_refs": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "title": "Evidence Refs",
+            "type": "array"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "restorations": {
+            "items": {
+              "$ref": "#/components/schemas/Restoration"
+            },
+            "title": "Restorations",
+            "type": "array"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/TestResult"
+            },
+            "title": "Results",
+            "type": "array"
+          },
+          "run_id": {
+            "minLength": 1,
+            "title": "Run Id",
+            "type": "string"
+          },
+          "topology_version": {
+            "minLength": 1,
+            "title": "Topology Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "topology_version",
+          "generated_at",
+          "results",
+          "restorations",
+          "estimated_cost",
+          "evidence_refs",
+          "limitations"
+        ],
+        "title": "Report",
+        "type": "object"
+      },
+      "ReportsResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "reports": {
+            "items": {
+              "$ref": "#/components/schemas/Report"
+            },
+            "title": "Reports",
+            "type": "array"
+          }
+        },
+        "required": [
+          "reports"
+        ],
+        "title": "ReportsResponse",
+        "type": "object"
+      },
+      "ResourceStatus": {
+        "enum": [
+          "available",
+          "unavailable",
+          "quarantined",
+          "unknown"
+        ],
+        "title": "ResourceStatus",
+        "type": "string"
+      },
+      "Restoration": {
+        "additionalProperties": false,
+        "properties": {
+          "client_id": {
+            "minLength": 1,
+            "title": "Client Id",
+            "type": "string"
+          },
+          "observed_restore_seconds": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Measured restore time in seconds",
+            "title": "Observed Restore Seconds"
+          },
+          "rto_seconds": {
+            "description": "Recovery time objective in seconds",
+            "exclusiveMinimum": 0.0,
+            "title": "Rto Seconds",
+            "type": "number"
+          },
+          "sla_met": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sla Met"
+          }
+        },
+        "required": [
+          "client_id",
+          "rto_seconds",
+          "observed_restore_seconds",
+          "sla_met"
+        ],
+        "title": "Restoration",
+        "type": "object"
+      },
+      "ResultsResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/TestResult"
+            },
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": [
+          "results"
+        ],
+        "title": "ResultsResponse",
+        "type": "object"
+      },
+      "Route": {
+        "additionalProperties": false,
+        "properties": {
+          "capacity_mbps": {
+            "description": "Route capacity in Mbps",
+            "minimum": 0.0,
+            "title": "Capacity Mbps",
+            "type": "number"
+          },
+          "client_id": {
+            "minLength": 1,
+            "title": "Client Id",
+            "type": "string"
+          },
+          "encryption": {
+            "$ref": "#/components/schemas/EncryptionType",
+            "default": "unknown"
+          },
+          "failure_domains": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "title": "Failure Domains",
+            "type": "array"
+          },
+          "gateway_id": {
+            "minLength": 1,
+            "title": "Gateway Id",
+            "type": "string"
+          },
+          "id": {
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "key_source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KeySource"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "satellite_id": {
+            "minLength": 1,
+            "title": "Satellite Id",
+            "type": "string"
+          },
+          "security_status": {
+            "$ref": "#/components/schemas/RouteSecurityStatus",
+            "default": "UNVERIFIED"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ResourceStatus",
+            "default": "unknown"
+          },
+          "terminal_id": {
+            "minLength": 1,
+            "title": "Terminal Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "satellite_id",
+          "gateway_id",
+          "terminal_id",
+          "client_id",
+          "capacity_mbps"
+        ],
+        "title": "Route",
+        "type": "object"
+      },
+      "RouteSecurityStatus": {
+        "enum": [
+          "UNVERIFIED",
+          "VERIFIED",
+          "FAILED"
+        ],
+        "title": "RouteSecurityStatus",
+        "type": "string"
+      },
+      "RunReference": {
+        "additionalProperties": false,
+        "properties": {
+          "run_id": {
+            "minLength": 1,
+            "title": "Run Id",
+            "type": "string"
+          },
+          "topology_version": {
+            "minLength": 1,
+            "title": "Topology Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "topology_version"
+        ],
+        "title": "RunReference",
+        "type": "object"
+      },
+      "RunStage": {
+        "enum": [
+          "imported",
+          "detected",
+          "protected",
+          "retested",
+          "incident",
+          "planned",
+          "recovered",
+          "validated",
+          "reported"
+        ],
+        "title": "RunStage",
+        "type": "string"
+      },
+      "RunState": {
+        "additionalProperties": false,
+        "properties": {
+          "active_step": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunStage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "run_id": {
+            "minLength": 1,
+            "title": "Run Id",
+            "type": "string"
+          },
+          "stage": {
+            "$ref": "#/components/schemas/RunStage"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RunStatus"
+          },
+          "topology_version": {
+            "minLength": 1,
+            "title": "Topology Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "topology_version",
+          "stage",
+          "status"
+        ],
+        "title": "RunState",
+        "type": "object"
+      },
+      "RunStatus": {
+        "enum": [
+          "pending",
+          "running",
+          "completed",
+          "failed",
+          "unavailable"
+        ],
+        "title": "RunStatus",
+        "type": "string"
+      },
+      "Satellite": {
+        "additionalProperties": false,
+        "properties": {
+          "capacity_mbps": {
+            "description": "Available capacity in Mbps",
+            "minimum": 0.0,
+            "title": "Capacity Mbps",
+            "type": "number"
+          },
+          "failure_domains": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "title": "Failure Domains",
+            "type": "array"
+          },
+          "id": {
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ResourceStatus",
+            "default": "unknown"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "capacity_mbps"
+        ],
+        "title": "Satellite",
+        "type": "object"
+      },
+      "SecurityPolicy": {
+        "additionalProperties": false,
+        "properties": {
+          "allowed_key_sources": {
+            "items": {
+              "$ref": "#/components/schemas/KeySource"
+            },
+            "title": "Allowed Key Sources",
+            "type": "array"
+          },
+          "authentication_required": {
+            "title": "Authentication Required",
+            "type": "boolean"
+          },
+          "encryption_required": {
+            "title": "Encryption Required",
+            "type": "boolean"
+          },
+          "id": {
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "encryption_required",
+          "authentication_required",
+          "allowed_key_sources"
+        ],
+        "title": "SecurityPolicy",
+        "type": "object"
+      },
+      "Terminal": {
+        "additionalProperties": false,
+        "properties": {
+          "failure_domains": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "title": "Failure Domains",
+            "type": "array"
+          },
+          "id": {
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ResourceStatus",
+            "default": "unknown"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "Terminal",
+        "type": "object"
+      },
+      "TestResult": {
+        "additionalProperties": false,
+        "properties": {
+          "completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "evidence_ref": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Ref"
+          },
+          "expected": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected"
+          },
+          "observed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed"
+          },
+          "run_id": {
+            "minLength": 1,
+            "title": "Run Id",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "test_name": {
+            "minLength": 1,
+            "title": "Test Name",
+            "type": "string"
+          },
+          "topology_version": {
+            "minLength": 1,
+            "title": "Topology Version",
+            "type": "string"
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/TestVerdict"
+          }
+        },
+        "required": [
+          "run_id",
+          "topology_version",
+          "test_name",
+          "expected",
+          "observed",
+          "verdict",
+          "started_at"
+        ],
+        "title": "TestResult",
+        "type": "object"
+      },
+      "TestVerdict": {
+        "enum": [
+          "pass",
+          "fail",
+          "unknown",
+          "skipped"
+        ],
+        "title": "TestVerdict",
+        "type": "string"
+      },
+      "Topology": {
+        "additionalProperties": false,
+        "properties": {
+          "clients": {
+            "items": {
+              "$ref": "#/components/schemas/Client"
+            },
+            "title": "Clients",
+            "type": "array"
+          },
+          "failure_domains": {
+            "items": {
+              "$ref": "#/components/schemas/Domain"
+            },
+            "title": "Failure Domains",
+            "type": "array"
+          },
+          "gateways": {
+            "items": {
+              "$ref": "#/components/schemas/Gateway"
+            },
+            "title": "Gateways",
+            "type": "array"
+          },
+          "key_providers": {
+            "items": {
+              "$ref": "#/components/schemas/KeyProvider"
+            },
+            "title": "Key Providers",
+            "type": "array"
+          },
+          "routes": {
+            "items": {
+              "$ref": "#/components/schemas/Route"
+            },
+            "title": "Routes",
+            "type": "array"
+          },
+          "satellites": {
+            "items": {
+              "$ref": "#/components/schemas/Satellite"
+            },
+            "title": "Satellites",
+            "type": "array"
+          },
+          "security_policies": {
+            "items": {
+              "$ref": "#/components/schemas/SecurityPolicy"
+            },
+            "title": "Security Policies",
+            "type": "array"
+          },
+          "terminals": {
+            "items": {
+              "$ref": "#/components/schemas/Terminal"
+            },
+            "title": "Terminals",
+            "type": "array"
+          },
+          "topology_version": {
+            "minLength": 1,
+            "title": "Topology Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "topology_version",
+          "satellites",
+          "gateways",
+          "terminals",
+          "clients",
+          "routes",
+          "failure_domains",
+          "key_providers",
+          "security_policies"
+        ],
+        "title": "Topology",
+        "type": "object"
+      },
+      "TopologyRisk": {
+        "additionalProperties": false,
+        "properties": {
+          "client_id": {
+            "minLength": 1,
+            "title": "Client Id",
+            "type": "string"
+          },
+          "finding": {
+            "minLength": 1,
+            "title": "Finding",
+            "type": "string"
+          },
+          "message": {
+            "minLength": 1,
+            "title": "Message",
+            "type": "string"
+          },
+          "route_ids": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "title": "Route Ids",
+            "type": "array"
+          },
+          "severity": {
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "critical",
+              "unknown"
+            ],
+            "title": "Severity",
+            "type": "string"
+          }
+        },
+        "required": [
+          "client_id",
+          "route_ids",
+          "finding",
+          "severity",
+          "message"
+        ],
+        "title": "TopologyRisk",
+        "type": "object"
+      },
+      "TopologyRisksResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/TopologyRisk"
+            },
+            "title": "Findings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "findings"
+        ],
+        "title": "TopologyRisksResponse",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "OrbitalShield C3-ORBIT",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/incidents": {
+      "post": {
+        "operationId": "createIncident",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IncidentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Incident"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource missing"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Version, state, or resource conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration failed or returned invalid data"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration unavailable"
+          }
+        },
+        "summary": "Create Incident",
+        "tags": [
+          "incidents"
+        ]
+      }
+    },
+    "/api/keys/status": {
+      "get": {
+        "operationId": "getKeyStatus",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeysStatusResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource missing"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Version, state, or resource conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration failed or returned invalid data"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration unavailable"
+          }
+        },
+        "summary": "Get Key Status",
+        "tags": [
+          "keys"
+        ]
+      }
+    },
+    "/api/recovery/execute": {
+      "post": {
+        "operationId": "executeRecovery",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecoveryExecuteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryReceipt"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource missing"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Version, state, or resource conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration failed or returned invalid data"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration unavailable"
+          }
+        },
+        "summary": "Execute Recovery",
+        "tags": [
+          "recovery"
+        ]
+      }
+    },
+    "/api/recovery/optimize": {
+      "post": {
+        "operationId": "optimizeRecovery",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunReference"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryPlan"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource missing"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Version, state, or resource conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration failed or returned invalid data"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration unavailable"
+          }
+        },
+        "summary": "Optimize Recovery",
+        "tags": [
+          "recovery"
+        ]
+      }
+    },
+    "/api/recovery/validate": {
+      "post": {
+        "operationId": "validateRecovery",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunReference"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource missing"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Version, state, or resource conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration failed or returned invalid data"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration unavailable"
+          }
+        },
+        "summary": "Validate Recovery",
+        "tags": [
+          "recovery"
+        ]
+      }
+    },
+    "/api/reports": {
+      "get": {
+        "operationId": "getReports",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "run_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource missing"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Version, state, or resource conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration failed or returned invalid data"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration unavailable"
+          }
+        },
+        "summary": "Get Reports",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/reports/generate": {
+      "post": {
+        "operationId": "generateReport",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunReference"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource missing"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Version, state, or resource conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration failed or returned invalid data"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration unavailable"
+          }
+        },
+        "summary": "Generate Report",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/results": {
+      "get": {
+        "operationId": "getResults",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "run_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource missing"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Version, state, or resource conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration failed or returned invalid data"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration unavailable"
+          }
+        },
+        "summary": "Get Results",
+        "tags": [
+          "results"
+        ]
+      }
+    },
+    "/api/runs/{run_id}": {
+      "get": {
+        "operationId": "getRun",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource missing"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Version, state, or resource conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration failed or returned invalid data"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration unavailable"
+          }
+        },
+        "summary": "Get Run",
+        "tags": [
+          "workflow"
+        ]
+      }
+    },
+    "/api/security/protect": {
+      "post": {
+        "operationId": "protectSecurity",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunReference"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProtectResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource missing"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Version, state, or resource conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration failed or returned invalid data"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration unavailable"
+          }
+        },
+        "summary": "Protect Security",
+        "tags": [
+          "security"
+        ]
+      }
+    },
+    "/api/security/retest": {
+      "post": {
+        "operationId": "retestSecurity",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunReference"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource missing"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Version, state, or resource conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration failed or returned invalid data"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration unavailable"
+          }
+        },
+        "summary": "Retest Security",
+        "tags": [
+          "security"
+        ]
+      }
+    },
+    "/api/security/scan": {
+      "post": {
+        "operationId": "scanSecurity",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunReference"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FindingsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource missing"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Version, state, or resource conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration failed or returned invalid data"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration unavailable"
+          }
+        },
+        "summary": "Scan Security",
+        "tags": [
+          "security"
+        ]
+      }
+    },
+    "/api/topology": {
+      "get": {
+        "operationId": "getTopology",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "topology_version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Topology Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Topology"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource missing"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Version, state, or resource conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration failed or returned invalid data"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration unavailable"
+          }
+        },
+        "summary": "Get Topology",
+        "tags": [
+          "topology"
+        ]
+      }
+    },
+    "/api/topology/import": {
+      "post": {
+        "operationId": "importTopology",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportTopologyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource missing"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Version, state, or resource conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration failed or returned invalid data"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration unavailable"
+          }
+        },
+        "summary": "Import Topology",
+        "tags": [
+          "topology"
+        ]
+      }
+    },
+    "/api/topology/risks": {
+      "get": {
+        "operationId": "getTopologyRisks",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopologyRisksResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource missing"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Version, state, or resource conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration failed or returned invalid data"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration unavailable"
+          }
+        },
+        "summary": "Get Topology Risks",
+        "tags": [
+          "topology"
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "getHealth",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthCheck"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health",
+        "tags": [
+          "system"
+        ]
+      }
+    }
+  }
+}
