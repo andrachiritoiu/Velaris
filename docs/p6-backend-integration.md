@@ -58,7 +58,8 @@ Run the end-to-end API checks with `python -m pytest -q tests/backend/test_live_
 
 ## Local verification
 
-- Pytest passed 662 cases in 37.43 seconds on Windows with native liboqs 0.16.0 and NetworkX 3.6.1. Pytest reported one Starlette HTTPX test client deprecation warning.
+- The full pytest suite passed 675 cases on Windows with native liboqs 0.16.0 and NetworkX 3.6.1. Pytest reported one Starlette HTTPX test client deprecation warning.
+- Seven P8 contract tests passed using actual `/api/results` and `/api/reports` responses from the native run. [P8 reporting contract](api_reporting_contract.md)
 - Native Uvicorn and Vite completed all three scenarios through the dashboard proxy. Each scenario saved five passing observer checks and returned a matching PQC delivery proof.
 - The imported P2 fixture contained 13 routes. After gateway quarantine, the backend verified four retained allocations and the report cited 11 evidence records. The emergency client lacked residual capacity on its eligible backup paths.
 - The production dashboard build and Compose configuration check passed. The Windows Docker daemon was unavailable for the image build on this machine.

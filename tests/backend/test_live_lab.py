@@ -81,6 +81,8 @@ def test_live_demo_protects_and_recovers_with_persisted_observer_evidence(tmp_pa
             assert demo["receipt"]["plan_id"] == demo["plan"]["plan_id"]
             assert demo["receipt"]["status"] == "completed"
             assert demo["report"]["results"] == demo["results"]
+            disclaimers = Path(__file__).resolve().parents[2] / "reports" / "disclaimers.json"
+            assert set(json.loads(disclaimers.read_text(encoding="utf-8"))["disclaimers"]) <= set(demo["report"]["limitations"])
             restorations = {row["client_id"]: row for row in demo["report"]["restorations"]}
             assert restorations["emergency"]["observed_restore_seconds"] >= 0
             assert restorations["command"]["observed_restore_seconds"] is None

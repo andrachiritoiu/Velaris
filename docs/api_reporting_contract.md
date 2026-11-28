@@ -9,6 +9,7 @@
 | `GET /api/results` | optional `run_id` | `{"results": [TestResult]}` |
 | `POST /api/reports/generate` | `{"run_id", "topology_version"}` | `201 Report` |
 | `GET /api/reports` | optional `run_id` | `{"reports": [Report]}` |
+| `GET /api/runs/{run_id}/evidence/{evidence_ref}` | run ID and evidence reference | observer metadata |
 
 An empty list means nothing was saved. An unknown `run_id` returns `404 missing_resource`.
 
@@ -45,5 +46,6 @@ An empty list means nothing was saved. An unknown `run_id` returns `404 missing_
 | Overall verdict | Derived: any `fail` = FAIL; any `unknown` or `skipped` = PARTIAL; else PASS for the listed tests only |
 | Cryptography used, EU Space data provenance, SOC actions | Certificate sections |
 
-## State today
-The app starts with no lab integrations (`Integrations()` empty), so scan, risks and key status return `503` and no report can be produced through the API (`reports/evidence/api-smoke.txt`). P1's `report(context)` hook is listed as P8's boundary in `api/WORKFLOW.md`; the team must decide who writes it.
+## Live lab reporting
+
+The default app runs the P6 simulation through P1's workflow. `POST /api/lab/demo` returns the completed run, plan, report, and observer results. Fetch the saved results and reports by `run_id`, and follow each evidence reference for the independent hop and receiver checks. P6 uses the P8 disclaimer file in generated reports. The reporting hook remains the P8 integration boundary. [Run the integrated lab](p6-backend-integration.md)

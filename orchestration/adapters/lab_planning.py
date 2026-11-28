@@ -4,6 +4,7 @@ from collections.abc import Mapping
 from datetime import datetime, timezone
 from decimal import Decimal
 from functools import lru_cache
+import json
 from math import isfinite
 from pathlib import Path
 
@@ -287,7 +288,9 @@ def make_report(context: LabContext, restore_times: Mapping[str, float]) -> Repo
             client_id=client.id, rto_seconds=client.rto_seconds, observed_restore_seconds=duration,
             sla_met=duration <= client.rto_seconds if duration is not None else None,
         ))
+    reporting_notes = json.loads((_PROJECT_ROOT / "reports/disclaimers.json").read_text(encoding="utf-8"))
     limitations = [
+        *reporting_notes["disclaimers"],
         "Recovery uses the deterministic priority baseline.",
         "Durations measure in-process fictional lab probes. QKD key material is emulated.",
         "Cost estimates require the separate P8 pricing model.",

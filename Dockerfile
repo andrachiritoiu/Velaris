@@ -42,6 +42,7 @@ COPY backend/app/ backend/app/
 COPY graph/ graph/
 COPY space/ space/
 COPY data/ data/
+COPY reports/disclaimers.json reports/
 
 USER 10001:10001
 RUN --network=none python -c "import main, oqs; assert oqs.oqs_version() == '0.16.0'; assert 'ML-KEM-768' in oqs.get_enabled_kem_mechanisms(); assert 'ML-DSA-65' in oqs.get_enabled_sig_mechanisms()"

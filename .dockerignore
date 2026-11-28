@@ -23,5 +23,7 @@
 !space/**
 !data/
 !data/**
+!reports/
+!reports/disclaimers.json
 **/__pycache__/
 **/*.pyc
