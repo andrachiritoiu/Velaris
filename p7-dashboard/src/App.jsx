@@ -11,6 +11,7 @@ import { buildScene } from './lib/topologyLayout'
 import { api } from './lib/api'
 import { QkdPanel } from './components/QkdPanel'
 import { SecurityReport } from './components/SecurityReport'
+import { CryptoBenchmark } from './components/CryptoBenchmark'
 
 const preview = { nodes, links, path: [], affected: null, log: [] }
 
@@ -230,6 +231,7 @@ function App() {
 
       {recorded && <LabResults run={recorded} />}
       {recorded?.run?.run_id && <SecurityReport runId={recorded.run.run_id} refreshKey={recorded.run.stage} />}
+      <CryptoBenchmark />
       <QkdPanel refreshKey={recorded?.run?.stage} />
       <TransmissionTimeline busy={manual ? workflow.busy : busy} result={recorded} />
     </div>

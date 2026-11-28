@@ -196,6 +196,13 @@ def create_app(
         store = StateStore(path)
         evidence = SecurityEvidenceService(store, simulation_mode=lab_mode)
         application.state.security_evidence = evidence
+        try:
+            from crypto_benchmark.service import BenchmarkService
+
+            benchmark_service = BenchmarkService(store)
+        except Exception:  # noqa: BLE001 - P1-only images do not ship crypto providers
+            benchmark_service = None
+        application.state.crypto_benchmark = benchmark_service
         with ExitStack() as resources:
             lab = None
             if lab_mode == "p6":
@@ -267,6 +274,19 @@ def create_app(
     application.include_router(
         create_security_evidence_router(lambda request: request.app.state.security_evidence)
     )
+
+    from crypto_benchmark.api import create_crypto_benchmark_router
+
+    def get_benchmark_service(request: Request):
+        service = getattr(request.app.state, "crypto_benchmark", None)
+        if service is None:
+            raise WorkflowError(
+                "dependency_unavailable",
+                "The cryptographic benchmark provider is unavailable",
+            )
+        return service
+
+    application.include_router(create_crypto_benchmark_router(get_benchmark_service))
     return application
 
 

@@ -59,6 +59,11 @@ class StateStore:
                 );
                 CREATE INDEX IF NOT EXISTS security_reports_simulation
                     ON security_reports(simulation_id);
+                CREATE TABLE IF NOT EXISTS crypto_benchmarks (
+                    benchmark_id TEXT PRIMARY KEY NOT NULL,
+                    document TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
                 """
             )
 
@@ -236,6 +241,53 @@ class StateStore:
             "FROM security_reports WHERE report_id = ?",
             (report_id,),
         ).fetchone()
+
+    def save_crypto_benchmark(
+        self,
+        benchmark_id: str,
+        document: dict[str, Any],
+        created_at: str,
+    ) -> None:
+        """Persist one sanitized benchmark result; it is independent of a run."""
+        if not isinstance(document, dict):
+            raise TypeError("Benchmark result must be a JSON object")
+        document_json = json.dumps(document, sort_keys=True, allow_nan=False)
+        with self._connection() as connection:
+            inserted = connection.execute(
+                """
+                INSERT INTO crypto_benchmarks (benchmark_id, document, created_at)
+                VALUES (?, ?, ?) ON CONFLICT(benchmark_id) DO NOTHING
+                """,
+                (benchmark_id, document_json, created_at),
+            )
+            if inserted.rowcount == 0:
+                row = connection.execute(
+                    "SELECT document FROM crypto_benchmarks WHERE benchmark_id = ?",
+                    (benchmark_id,),
+                ).fetchone()
+                if row is None or row["document"] != document_json:
+                    raise StateConflict("Benchmark identifier already has different content")
+
+    def get_crypto_benchmark(self, benchmark_id: str) -> dict[str, Any] | None:
+        with self._connection() as connection:
+            row = connection.execute(
+                "SELECT document FROM crypto_benchmarks WHERE benchmark_id = ?",
+                (benchmark_id,),
+            ).fetchone()
+            return None if row is None else json.loads(row["document"])
+
+    def list_crypto_benchmarks(self, limit: int | None = None) -> list[dict[str, Any]]:
+        with self._connection() as connection:
+            if limit is None:
+                rows = connection.execute(
+                    "SELECT document FROM crypto_benchmarks ORDER BY rowid DESC"
+                ).fetchall()
+            else:
+                rows = connection.execute(
+                    "SELECT document FROM crypto_benchmarks ORDER BY rowid DESC LIMIT ?",
+                    (limit,),
+                ).fetchall()
+            return [json.loads(row["document"]) for row in rows]
 
     @staticmethod
     def _evidence_row(connection: sqlite3.Connection, run_id: str, evidence_ref: str) -> sqlite3.Row | None:

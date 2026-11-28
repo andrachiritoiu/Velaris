@@ -1629,6 +1629,11 @@ Defaults: 5 warm-up iterations, 100 measured iterations, results written
 to `benchmarks/results/pqc_benchmark.json`. Options: `--iterations`,
 `--warmup`, `--output`.
 
+The later P4-15 comparison runs an isolated X25519/Ed25519 profile against
+ML-KEM-768/ML-DSA-65 with the same HKDF-SHA256 and AES-256-GCM path, and adds
+API, SQLite, JSON/CSV export, dashboard charts, and a security-evidence
+summary. See [Classical vs post-quantum performance benchmark](CRYPTOGRAPHIC_PERFORMANCE_BENCHMARK.md).
+
 ### 25.2 Measurements and method
 
 `time.perf_counter_ns`; statistics are median, mean, p95 (nearest-rank),

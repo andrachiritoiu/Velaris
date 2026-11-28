@@ -108,7 +108,9 @@ Schema version `1` contains:
 - `cryptographic_configuration`: algorithm, provider, `used`, and evidence text for ML-KEM-768, ML-DSA-65, AES-256-GCM, and HKDF-SHA256; plus `qkd_emulated`.
 - `validation_checks`: the six checks, each with status, description, expected/observed behavior, evidence source, execution timestamp, duration, sanitized error, context, and non-secret details.
 - `performance`: measured milliseconds for the operations actually executed; unavailable values are `null`.
-- `overall_status`, `limitations`, `simulation_context`, `schema_version`, and `digest`.
+- `overall_status`, `limitations`, `simulation_context`, `benchmark_evidence`, `schema_version`, and `digest`.
+
+`benchmark_evidence` is optional and contains a non-sensitive summary of the newest saved classical-vs-PQC benchmark: benchmark ID, generation time, handshake medians and serialized bytes, iteration counts, and migration outcome. It never changes the security report's PASS/FAIL/PARTIAL status. See [the performance benchmark document](CRYPTOGRAPHIC_PERFORMANCE_BENCHMARK.md).
 
 No private keys, raw QKD keys, shared secrets, session encryption keys, plaintext payloads, API credentials, or authentication tokens are included.
 
@@ -120,7 +122,7 @@ No private keys, raw QKD keys, shared secrets, session encryption keys, plaintex
 
 ### PDF
 
-`fpdf2==2.9.0` renders the same report values into a professional PDF with identification, executive summary, cryptography, validation results, performance, limitations, and digest. No static results template is used.
+`fpdf2==2.9.0` renders the same report values into a professional PDF with identification, executive summary, cryptography, validation results, performance, limitations, and digest. When benchmark evidence is attached, a short performance-benchmark section is included. No static results template is used.
 
 ### Integrity verification
 

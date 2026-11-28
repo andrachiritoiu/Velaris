@@ -132,6 +132,34 @@ def export_pdf(report: SecurityReport) -> bytes:
         for item in report.limitations:
             body(f"- {item}", 8)
 
+        if report.benchmark_evidence:
+            heading("Cryptographic performance benchmark", 13)
+            evidence = report.benchmark_evidence
+
+            def measured(value: object, unit: str) -> str:
+                return "—" if value is None else f"{value} {unit}"
+
+            row("Benchmark ID", evidence.get("benchmark_id", "-"))
+            row("Generated (UTC)", evidence.get("generated_at", "-"))
+            row(
+                "Classical handshake median",
+                measured(evidence.get("classical_handshake_median_ms"), "ms"),
+            )
+            row(
+                "PQC handshake median",
+                measured(evidence.get("pqc_handshake_median_ms"), "ms"),
+            )
+            row(
+                "Classical serialized handshake",
+                measured(evidence.get("classical_handshake_bytes"), "bytes"),
+            )
+            row(
+                "PQC serialized handshake",
+                measured(evidence.get("pqc_handshake_bytes"), "bytes"),
+            )
+            row("Migration assessment", evidence.get("migration_outcome", "-"))
+            body(str(evidence.get("note", "")), 8)
+
         heading("Report integrity", 13)
         body(
             "SHA-256 digest over the canonical JSON report, excluding the digest field. "

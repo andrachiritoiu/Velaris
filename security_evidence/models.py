@@ -110,6 +110,7 @@ class SecurityReport(ContractModel):
     overall_status: OverallStatus
     limitations: list[str]
     simulation_context: dict[str, Any]
+    benchmark_evidence: dict[str, Any] | None = None
     digest: str | None = None
 
 

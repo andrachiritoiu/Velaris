@@ -173,6 +173,20 @@ class SecurityEvidenceService:
             return None, None, None
         return route.satellite_id, route.client_id, route.id
 
+    def _benchmark_evidence(self) -> dict[str, Any] | None:
+        """Attach the newest local benchmark summary when one exists.
+
+        Only non-sensitive measured values are copied. The benchmark store is
+        optional so a P1-only deployment keeps producing security reports.
+        """
+        try:
+            from crypto_benchmark.evidence import summary_from_document
+
+            documents = self.store.list_crypto_benchmarks(limit=1)
+        except Exception:  # noqa: BLE001
+            return None
+        return summary_from_document(documents[0]) if documents else None
+
     def generate_for_run(
         self,
         simulation_id: str,
@@ -243,6 +257,7 @@ class SecurityEvidenceService:
                 "Validation checks execute in isolated local instances and do not alter the simulation run.",
                 "A report generated before the simulation reaches reported/completed is explicitly PARTIAL.",
             ],
+            benchmark_evidence=self._benchmark_evidence(),
             simulation_context={
                 "stage": stage.value,
                 "status": status.value,
