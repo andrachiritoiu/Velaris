@@ -25,6 +25,7 @@ transport is implemented by this module.
 from __future__ import annotations
 
 import threading
+import time
 from dataclasses import dataclass
 from typing import Dict, Iterable, Mapping, Optional, Tuple, Union
 
@@ -49,6 +50,7 @@ R2I = CommunicationDirection.RESPONDER_TO_INITIATOR
 
 __all__ = [
     "DirectionalKeyMaterial",
+    "PQCKeyEvent",
     "PQCKeyProvider",
     "PQCLink",
 ]
@@ -96,6 +98,42 @@ class DirectionalKeyMaterial:
             "DirectionalKeyMaterial("
             f"direction={self.direction.value!r}, "
             f"key_id={self.material.key_id!r})"
+        )
+
+
+@dataclass(frozen=True)
+class PQCKeyEvent:
+    """Non-sensitive provider event for fallback/recovery evidence.
+
+    Contains only event type, link/session identifiers, key source, a
+    monotonic timestamp, and the operation duration. Never key material.
+    """
+
+    event: str
+    link_id: str
+    session_id: str
+    source: str
+    occurred_at: float
+    duration_seconds: float
+
+    def as_dict(self) -> Dict[str, object]:
+        return {
+            "event": self.event,
+            "link_id": self.link_id,
+            "session_id": self.session_id,
+            "source": self.source,
+            "occurred_at": self.occurred_at,
+            "duration_seconds": self.duration_seconds,
+        }
+
+    def __repr__(self) -> str:
+        return (
+            "PQCKeyEvent("
+            f"event={self.event!r}, "
+            f"link_id={self.link_id!r}, "
+            f"session_id={self.session_id!r}, "
+            f"source={self.source!r}, "
+            f"duration_seconds={self.duration_seconds:.6f})"
         )
 
 
@@ -158,7 +196,8 @@ class PQCKeyProvider:
         self._manager = session_manager
         self._links = link_map
         self._delivered: set[Tuple[str, str, str, str]] = set()
-        self._lock = threading.Lock()
+        self._events: list[PQCKeyEvent] = []
+        self._lock = threading.RLock()
 
     @property
     def source(self) -> KeySource:
@@ -174,6 +213,7 @@ class PQCKeyProvider:
         link = self._require_link(link_id)
         self._require_local_requester(link, requester_id)
         peer_id = link.peer_of(self._endpoint_id)
+        started = time.monotonic()
 
         try:
             metadata = self._manager.establish(peer_id)
@@ -196,7 +236,15 @@ class PQCKeyProvider:
                 self._safe_close(metadata.session_id)
                 raise KeyNotFound("key not found")
             self._delivered.add(delivery)
+            self._record_event_locked(
+                "key_issued", link.link_id, metadata.session_id, started
+            )
         return material
+
+    def events(self) -> Tuple[PQCKeyEvent, ...]:
+        """Return non-sensitive provider events (no keys or secrets)."""
+        with self._lock:
+            return tuple(self._events)
 
     def get_key_by_id(
         self,
@@ -293,6 +341,7 @@ class PQCKeyProvider:
     ) -> KeyMaterial:
         if not isinstance(key_id, str) or not key_id:
             raise KeyNotFound("key not found")
+        started = time.monotonic()
         with self._lock:
             delivery = self._delivery_key(
                 link.link_id, key_id, requester_id, direction
@@ -315,6 +364,9 @@ class PQCKeyProvider:
                 raise KeyUnavailable("PQC key retrieval failed") from None
 
             self._delivered.add(delivery)
+            self._record_event_locked(
+                "key_fetched", link.link_id, key_id, started
+            )
             return material
 
     def _session_for_link(
@@ -371,6 +423,24 @@ class PQCKeyProvider:
             or requester_id not in link.endpoints()
         ):
             raise KeyNotFound("key not found")
+
+    def _record_event_locked(
+        self,
+        event: str,
+        link_id: str,
+        session_id: str,
+        started: float,
+    ) -> None:
+        self._events.append(
+            PQCKeyEvent(
+                event=event,
+                link_id=link_id,
+                session_id=session_id,
+                source=self.source.value,
+                occurred_at=started,
+                duration_seconds=max(0.0, time.monotonic() - started),
+            )
+        )
 
     def _safe_close(self, session_id: str) -> None:
         try:
