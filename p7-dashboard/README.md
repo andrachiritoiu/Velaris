@@ -1,20 +1,32 @@
-# C3-ORBIT / P7 interactive space console
+# OrbitalShield · React space console
 
-Standalone frontend prototype for the P7 workstream. Every device is rendered as a star in a procedural 3D-style projection. Lines show the trust topology; the payload is a moving diamond that visibly traverses the selected route and advances through plaintext, authentication, encryption, forwarding and acknowledgement.
+OrbitalShield is a focused React + Vite + Tailwind prototype for the P7 CASSINI workstream. It turns a secure message path into a small, explorable space system: devices become meaningful stars, links become trust boundaries, and a moving packet shows the message lifecycle.
 
-No backend or external dependency is required.
+## Install and run
 
-## Run
+```bash
+npm install
+npm run dev
+```
 
-Open `index.html` in a browser, or serve this folder with any static file server.
+For a production build:
 
-## Demo script
+```bash
+npm run build
+npm run preview
+```
 
-1. Drag the space to rotate the orbital view; use the wheel to zoom.
-2. Click any star to inspect its role, address, trust state and local transcript.
-3. Click **SEND PAYLOAD** and let the packet travel `ORBIT-01 → EAST-G2 → CIV-EMS`.
-4. Click **INJECT FAILURE** to quarantine `WEST-G3` and expose the red compromised links.
-5. Click **REKEY** to show session-key rotation and the trust state change.
-6. Press `Esc` to return focus to the source node; press `S` as a keyboard shortcut for send.
+## Interaction model
 
-The UI intentionally avoids dashboard cards, KPI tiles, gradients, decorative checkmarks and fake operational claims. It is a visualization prototype, not a live satellite-control system, QKD implementation or accredited security certification.
+- Drag the topology to rotate its 3D-style projection; scroll to zoom.
+- Click a device to inspect its address, role, trust state and recent events.
+- **Send test message** animates `ORBIT-01 → EAST-G2 → CIV-EMS` through message, identity, encryption, forwarding and delivery confirmation.
+- **Simulate outage** isolates `WEST-G3` and makes the affected trust links visible.
+- **Rotate session key** records a key event and briefly exposes the rotating trust state.
+- `Esc` returns focus to the source node; `S` sends the test message.
+
+## Implementation notes
+
+The 3D feel is a dependency-free canvas projection rather than a decorative particle field or a heavyweight WebGL scene. Its nodes and links come from the topology data in `src/data/topology.js`; the packet moves along the same route the UI describes. The background uses a restrained, locally rendered star field and two low-opacity nebula fields to keep the scene atmospheric without competing with the network.
+
+This is a static demo with deterministic local data. It does not control satellites, perform live RF detection, implement QKD, or provide an accredited security certification.
