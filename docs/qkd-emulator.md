@@ -159,6 +159,15 @@ report = run_qkd_loss_scenario(km)              # report.steps[i].step / .outcom
 # map each step to an incident, e.g. "qkd_offline_reserve_drained", "eavesdropper"
 ```
 
+**Availability semantics.** P1's summary marks a QKD link available when it is
+`online` and its pool has keys; P5 also serves QKD from the reserve while a link
+is offline (`km.qkd_available`). They agree on every P1 flow because P1's
+`qkd_unavailable` incident takes the link offline *and* drains the reserve.
+`tests/security/test_qkd_p1_consistency.py` runs P1's real adapter and incident
+handler to keep it that way. Anything that takes a link offline without draining
+(e.g. the satellite-pass scenario) should read `km.qkd_available` or
+`unavailable_qkd_links(km)` instead of `online`.
+
 Lab fault injection (`set_link_offline`, `inject_eavesdropper`, `drain_reserve`,
 `restore`) lives in `security/qkd_scenarios.py` and is audited. Call
 `km.tick(n)` periodically to run rounds and fill the pools.
