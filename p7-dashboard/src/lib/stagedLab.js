@@ -135,14 +135,18 @@ export function useStagedLab(active) {
       const scanned = { ...imported, findings, run: await api.run(run.run_id) }
       saveRun(scanned)
       setSession(scanned)
+      return scanned
     }
-    return true
+    return imported
   })
 
   return {
     session, error, connection, busy, next, connect,
     newRun: () => importRun(exampleTopology),
     customRun: (topology) => importRun(topology, true),
+    // Import without starting an assessment, so the platform can show the
+    // connection as "Not assessed" before the operator runs the scan.
+    importOnly: (topology) => importRun(topology, false),
     checkKeys: () => perform(async () => {
       if (!session) return
       const { providers } = await api.keyStatus(session.run.run_id)
@@ -150,7 +154,9 @@ export function useStagedLab(active) {
     }),
     // Runs up to `steps` backend steps in order, so one console stage can chain several
     // (Protect = protect + retest). Stops early when the next step needs a target it lacks.
-    advance: (target, steps = 1) => perform(async () => {
+    // Runs backend steps in order. `onStep(stepId, session)` fires after each
+    // request so the platform can show real phase transitions in a job panel.
+    advance: (target, steps = 1, onStep) => perform(async () => {
       let current = session
       for (let index = 0; index < steps; index += 1) {
         const step = NEXT_STEP[current?.run.stage]
@@ -166,8 +172,11 @@ export function useStagedLab(active) {
         }
         current = { ...changed, run: await api.run(current.run.run_id) }
         saveRun(current)
+        onStep?.(step.id, current)
       }
-      setSession({ ...current, path: await verifiedPath(current) })
+      const final = { ...current, path: await verifiedPath(current) }
+      setSession(final)
+      return final
     }),
   }
 }
