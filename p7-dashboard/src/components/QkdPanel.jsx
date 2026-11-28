@@ -210,8 +210,8 @@ export function QkdPanel({ refreshKey }) {
                     <ResponsiveContainer width="100%" height="100%">
                       <LineChart data={chartData} margin={{ top: 6, right: 12, bottom: 2, left: -18 }}>
                         <CartesianGrid stroke={GRID} vertical={false} />
-                        <XAxis dataKey="round_id" stroke={AXIS} tick={{ fill: AXIS, fontSize: 9, fontFamily: 'IBM Plex Mono' }} tickLine={false} axisLine={{ stroke: GRID }} />
-                        <YAxis domain={[0, yMax]} stroke={AXIS} tick={{ fill: AXIS, fontSize: 9, fontFamily: 'IBM Plex Mono' }} tickLine={false} axisLine={{ stroke: GRID }} tickFormatter={(v) => `${v}%`} width={46} />
+                        <XAxis dataKey="round_id" stroke={AXIS} tick={{ fill: AXIS, fontSize: 9, fontFamily: 'Made Tommy' }} tickLine={false} axisLine={{ stroke: GRID }} />
+                        <YAxis domain={[0, yMax]} stroke={AXIS} tick={{ fill: AXIS, fontSize: 9, fontFamily: 'Made Tommy' }} tickLine={false} axisLine={{ stroke: GRID }} tickFormatter={(v) => `${v}%`} width={46} />
                         <Tooltip content={<ChartTooltip />} cursor={{ stroke: GRID }} />
                         <ReferenceLine y={QBER_LIMIT * 100} stroke={GOLD} strokeDasharray="4 4" />
                         <Line type="monotone" dataKey="pct" stroke={TEAL} strokeWidth={2} dot={<AbortDot />} activeDot={{ r: 5, fill: TEAL, stroke: '#05060e', strokeWidth: 1 }} isAnimationActive={false} connectNulls={false} />

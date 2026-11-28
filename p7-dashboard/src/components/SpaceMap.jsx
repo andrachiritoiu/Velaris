@@ -41,7 +41,7 @@ function colorFor(node) {
 
 function labelTexture(text) {
   const pad = 10
-  const font = '500 26px "IBM Plex Mono", monospace'
+  const font = '500 26px "Made Tommy", sans-serif'
   const canvas = document.createElement('canvas')
   const ctx = canvas.getContext('2d')
   ctx.font = font

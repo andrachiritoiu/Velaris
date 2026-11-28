@@ -120,7 +120,7 @@ function LatencyChart({ result }) {
         {ticks.map((tick) => (
           <g key={tick}>
             <line x1={margin.left} x2={width - margin.right} y1={y(max * tick)} y2={y(max * tick)} stroke={GRID} strokeWidth="1" />
-            <text x={margin.left - 7} y={y(max * tick) + 3} textAnchor="end" fill={MUTED} fontSize="8" fontFamily="IBM Plex Mono, monospace">
+            <text x={margin.left - 7} y={y(max * tick) + 3} textAnchor="end" fill={MUTED} fontSize="8" fontFamily="Made Tommy, sans-serif">
               {number(max * tick, max < 1 ? 3 : 1)}
             </text>
           </g>
@@ -139,7 +139,7 @@ function LatencyChart({ result }) {
                     <rect x={x} y={y(value)} width={barWidth} height={barHeight} rx="4" fill={series.color}>
                       <title>{`${series.label} — ${group.label}: ${number(value)} ms`}</title>
                     </rect>
-                    <text x={x + barWidth / 2} y={y(value) - 5} textAnchor="middle" fill={INK} fontSize="8.5" fontFamily="IBM Plex Mono, monospace">
+                    <text x={x + barWidth / 2} y={y(value) - 5} textAnchor="middle" fill={INK} fontSize="8.5" fontFamily="Made Tommy, sans-serif">
                       {number(value, value < 1 ? 3 : 2)}
                     </text>
                   </g>
@@ -195,7 +195,7 @@ function NetworkChart({ result }) {
         {ticks.map((tick) => (
           <g key={tick}>
             <line x1={x(max * tick)} x2={x(max * tick)} y1={margin.top} y2={height - margin.bottom} stroke={GRID} strokeWidth="1" />
-            <text x={x(max * tick)} y={height - margin.bottom + 13} textAnchor="middle" fill={MUTED} fontSize="8" fontFamily="IBM Plex Mono, monospace">
+            <text x={x(max * tick)} y={height - margin.bottom + 13} textAnchor="middle" fill={MUTED} fontSize="8" fontFamily="Made Tommy, sans-serif">
               {number(max * tick, max < 10 ? 2 : 0)}
             </text>
           </g>
@@ -204,7 +204,7 @@ function NetworkChart({ result }) {
           const top = margin.top + index * rowHeight
           return (
             <g key={scenario.name}>
-              <text x={margin.left - 10} y={top + 16} textAnchor="end" fill={INK} fontSize="9" fontFamily="IBM Plex Mono, monospace">
+              <text x={margin.left - 10} y={top + 16} textAnchor="end" fill={INK} fontSize="9" fontFamily="Made Tommy, sans-serif">
                 {scenario.name}
               </text>
               {SERIES.map((series, seriesIndex) => {
@@ -216,7 +216,7 @@ function NetworkChart({ result }) {
                     <rect x={margin.left} y={y} width={Math.max(2, x(value) - margin.left)} height="14" rx="3" fill={series.color}>
                       <title>{`${series.label} — ${scenario.name}: ${number(value)} ms modeled`}</title>
                     </rect>
-                    <text x={x(value) + 7} y={y + 10} fill={INK} fontSize="8.5" fontFamily="IBM Plex Mono, monospace">
+                    <text x={x(value) + 7} y={y + 10} fill={INK} fontSize="8.5" fontFamily="Made Tommy, sans-serif">
                       {number(value, 1)} ms
                     </text>
                   </g>

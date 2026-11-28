@@ -23,8 +23,8 @@ export default {
         },
       },
       fontFamily: {
-        display: ['"Space Grotesk"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-        mono: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+        display: ['"Made Tommy"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        mono: ['"Made Tommy"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
       boxShadow: {
         panel: '0 30px 80px -30px rgba(0, 0, 0, 0.8)',

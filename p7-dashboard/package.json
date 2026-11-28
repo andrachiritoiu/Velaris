@@ -11,13 +11,13 @@
   "dependencies": {
     "@vitejs/plugin-react": "latest",
     "autoprefixer": "latest",
+    "lenis": "^1.3.29",
     "postcss": "latest",
     "react": "latest",
     "react-dom": "latest",
     "recharts": "^2.15.0",
     "tailwindcss": "^3.4.17",
-    "three": "^0.160.0",
+    "three": "^0.187.0",
     "vite": "latest"
-  },
-  "devDependencies": {}
+  }
 }
