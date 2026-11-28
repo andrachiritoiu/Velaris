@@ -211,7 +211,13 @@ class KeyManager:
         self._qkd = QKDKeyProvider(self._pools)
 
     # -- registry ----------------------------------------------------------
-    def register_link(self, config: QKDLinkConfig) -> None:
+    def register_link(
+        self, config: QKDLinkConfig, *, allow_insecure_estimator: bool = False
+    ) -> None:
+        """Register a link; the DELIBERATELY INSECURE 'naive' decoy estimator needs the lab flag."""
+        insecure = config.decoy is not None and config.decoy.estimator == "naive"
+        if insecure and not allow_insecure_estimator:
+            raise ValueError("insecure naive estimator requires allow_insecure_estimator=True")
         if config.key_size_bytes != KEY_SIZE_BYTES:
             raise ValueError(f"key_size_bytes must be {KEY_SIZE_BYTES}")
         with self._lock:
@@ -224,6 +230,8 @@ class KeyManager:
             )
             self._counters[config.link_id] = _Counters()
             self.audit.append("link_registered", config.link_id)
+            if insecure:
+                self.audit.append("insecure_estimator_registered", config.link_id)
 
     @property
     def clock(self) -> Callable[[], float]:
@@ -279,6 +287,13 @@ class KeyManager:
                         self.audit.append(
                             "eavesdropper_suspected", link_id,
                             round_id=res.round_id, qber=res.qber_estimate,
+                            attack="intercept_resend",
+                        )
+                    elif res.abort_reason == "decoy_estimate_failed":
+                        self.audit.append(
+                            "eavesdropper_suspected", link_id,
+                            round_id=res.round_id, qber=res.qber_estimate,
+                            attack="pns_suspected",
                         )
                     results.append(res)
         return results

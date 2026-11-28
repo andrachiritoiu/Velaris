@@ -18,6 +18,7 @@ from security.key_provider import (
     PolicyViolation,
 )
 from security.policies import SecurityPolicy
+from security.qkd_channel import ChannelModel, DecoyConfig
 from security.qkd_emulator import QKDLinkConfig
 
 
@@ -325,3 +326,37 @@ def test_public_clock_and_pqc_configured():
     clock = lambda: 123.0  # noqa: E731
     assert KeyManager(clock=clock).clock() == 123.0
     assert KeyManager().pqc_configured is False
+
+
+def _decoy_cfg(estimator: str) -> QKDLinkConfig:
+    return QKDLinkConfig(
+        link_id="D1", endpoint_a="A", endpoint_b="B", seed=3, channel=ChannelModel(),
+        decoy=DecoyConfig(estimator=estimator),  # type: ignore[arg-type]
+    )
+
+
+def test_naive_estimator_needs_lab_flag() -> None:
+    km, _, _ = mk()
+    with pytest.raises(ValueError):
+        km.register_link(_decoy_cfg("naive"))
+    km.register_link(_decoy_cfg("decoy"))
+    km.register_link(
+        _decoy_cfg("naive").model_copy(update={"link_id": "D2"}), allow_insecure_estimator=True
+    )
+    ev = [e for e in km.audit.events() if e.event == "insecure_estimator_registered"]
+    assert [e.link_id for e in ev] == ["D2"]
+
+
+def test_pns_on_decoy_link_raises_alert() -> None:
+    km, _, _ = mk()
+    km.register_link(_decoy_cfg("decoy"))
+    km.link("D1").pns_attack = True
+    km.tick()
+    alerts = [e for e in km.audit.events()
+              if e.event == "eavesdropper_suspected" and e.link_id == "D1"]
+    assert alerts and alerts[0].details_dict()["attack"] == "pns_suspected"
+    from security.qkd_metrics import compute_metrics
+
+    lm = next(x for x in compute_metrics(km).links if x.link_id == "D1")
+    assert lm.eavesdropper_alerts >= 1
+    assert lm.abort_reasons.get("decoy_estimate_failed", 0) >= 1

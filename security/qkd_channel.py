@@ -1,7 +1,8 @@
 """Physical LEO satellite -> optical ground station channel model (EMULATED).
 
 A link budget feeding a pseudo-random BB84 emulation; not a physics simulation.
-Simplifications: ideal single-photon source (no multi-photon/PNS, no decoys);
+Simplifications: ideal single-photon source unless a DecoyConfig is set (then
+an asymptotic weak-coherent-pulse decoy model, see qkd_emulator);
 turbulence and scintillation are folded into fixed pointing and optics losses;
 plane-parallel airmass; constant background per gate; no dead time, afterpulsing
 or double-click handling; no finite-key analysis; pass geometry ignores Earth
@@ -15,7 +16,7 @@ import math
 from dataclasses import dataclass
 from typing import Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 R_EARTH_KM = 6371.0
 MU_KM3_S2 = 398600.4418
@@ -42,6 +43,38 @@ class ChannelModel(BaseModel):
     round_duration_s: float = Field(default=1.0, gt=0.0)
     min_elevation_deg: float = Field(default=10.0, ge=0.0, lt=90.0)
     default_elevation_deg: float = Field(default=30.0, gt=0.0, le=90.0)
+
+
+class DecoyConfig(BaseModel):
+    """Weak-coherent-pulse source with vacuum + weak decoy states (EMULATED).
+
+    mu/nu are mean photon numbers of the signal and decoy pulses; p_* the
+    probabilities that a pulse is signal/decoy/vacuum. estimator "decoy" uses
+    the vacuum+weak decoy bounds (Ma-Qi-Zhao-Lo 2005); "naive" sends every
+    pulse at mu and uses the ideal-source key formula. "naive" is DELIBERATELY
+    INSECURE: it exists only to demonstrate the photon-number-splitting attack.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    mu: float = Field(default=0.5, gt=0.0, le=1.0)
+    nu: float = Field(default=0.1, gt=0.0)
+    p_mu: float = Field(default=0.70, ge=0.0)
+    p_nu: float = Field(default=0.20, ge=0.0)
+    p_vac: float = Field(default=0.10, ge=0.0)
+    estimator: Literal["decoy", "naive"] = "decoy"
+
+    @model_validator(mode="after")
+    def _check(self) -> "DecoyConfig":
+        if self.nu >= self.mu:
+            raise ValueError("nu must be smaller than mu")
+        if abs(self.p_mu + self.p_nu + self.p_vac - 1.0) > 1e-9:
+            raise ValueError("p_mu + p_nu + p_vac must sum to 1")
+        if self.p_mu <= 0.0:
+            raise ValueError("p_mu must be positive")
+        if self.estimator == "decoy" and (self.p_nu <= 0.0 or self.p_vac <= 0.0):
+            raise ValueError("decoy estimator needs p_nu > 0 and p_vac > 0")
+        return self
 
 
 @dataclass(frozen=True)
