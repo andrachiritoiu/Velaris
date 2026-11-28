@@ -115,3 +115,24 @@ def test_no_key_leak_and_no_mutation() -> None:
                 assert n not in t
     assert mgr.pool_stats("L1") == before
     assert mgr.audit.head() == head
+
+
+def test_metrics_endpoint() -> None:
+    from security.qkd_metrics import compute_metrics
+
+    mgr, c = build()
+    r = c.get("/api/keys/metrics")
+    assert r.status_code == 200
+    d = r.json()
+    exp = compute_metrics(mgr)
+    assert d["qkd_emulated"] is True
+    assert d["audit_events"] == exp.audit_events
+    assert d["links"][0]["keys_generated"] == exp.links[0].keys_generated
+    assert d["links"][0]["rounds_total"] == exp.links[0].rounds_total
+    assert len(c.get("/api/keys/metrics?history=2").json()["links"][0]["qber_history"]) <= 2
+
+
+def test_metrics_history_bounds() -> None:
+    _, c = build()
+    assert c.get("/api/keys/metrics?history=0").status_code == 422
+    assert c.get("/api/keys/metrics?history=501").status_code == 422
