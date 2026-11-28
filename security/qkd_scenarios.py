@@ -15,6 +15,7 @@ from pydantic import BaseModel
 from security.key_manager import KeyManager
 from security.key_provider import KeyManagementError, KeyProvider, KeySource
 from security.policies import SecurityPolicy
+from security.qkd_channel import ChannelModel, PassSchedule
 from security.qkd_emulator import QKDLinkConfig
 
 # IDs aligned with P2 topology_demo.json (v1). The emulated QKD satellite
@@ -208,3 +209,138 @@ def run_qkd_loss_scenario(km: KeyManager, link_id: str = DEFAULT_LINK) -> Scenar
 
     return ScenarioReport(name="qkd_loss", steps=steps,
                           audit_valid=km.audit.verify(), audit_head=km.audit.head())
+
+
+# -- satellite-pass scenario -----------------------------------------------------
+# Keys are BANKED during a pass (the pool fills) and SPENT between passes. With the
+# defaults (60 deg pass from t=60 s, 10 s steps, 2 keys per step, pool of 32) the
+# pool is empty before the pass (all keys PQC fallback), full during it (QKD), the
+# reserve then lasts ~16 steps (~160 s) after the pass, and the rest falls back to PQC.
+PASS_POOL_CAPACITY = 32
+
+
+class ScenarioClock:
+    """Injectable manual clock: call it for the time, ``advance(dt)`` to move it."""
+
+    def __init__(self, t0: float = 0.0) -> None:
+        self._t = float(t0)
+
+    def __call__(self) -> float:
+        return self._t
+
+    def advance(self, dt: float) -> None:
+        self._t += dt
+
+
+def build_pass_manager(
+    pqc_provider: KeyProvider | None = None,
+    *,
+    clock: Callable[[], float] | None = None,
+    link_id: str = DEFAULT_LINK,
+    channel: ChannelModel | None = None,
+    pool_capacity: int = PASS_POOL_CAPACITY,
+) -> KeyManager:
+    """One gateway <-> satellite link with a channel model; no warmup (pool EMPTY)."""
+    km = KeyManager(pqc_provider, clock=clock or ScenarioClock(), pool_capacity=pool_capacity)
+    km.register_link(QKDLinkConfig(
+        link_id=link_id, endpoint_a="GW-FRA", endpoint_b="QKD-SAT-LEO1", seed=2001,
+        channel=channel or ChannelModel()))
+    return km
+
+
+class PassStep(BaseModel):
+    t_s: float
+    elevation_deg: float | None
+    in_pass: bool
+    eta_db: float | None
+    qber: float | None
+    keys_added: int
+    projected_key_bits: int
+    pool_available: int
+    served_qkd: int
+    served_pqc: int
+    blocked: int
+    abort_reason: str | None
+
+
+class PassTotals(BaseModel):
+    keys_generated: int = 0
+    served_qkd: int = 0
+    served_pqc: int = 0
+    blocked: int = 0
+
+
+class PassReport(BaseModel):
+    link_id: str
+    steps: list[PassStep]
+    totals: PassTotals
+    first_qkd_t_s: float | None
+    reserve_exhausted_t_s: float | None
+    audit_valid: bool
+
+
+def run_satellite_pass_scenario(
+    km: KeyManager,
+    clock: ScenarioClock,
+    *,
+    link_id: str = DEFAULT_LINK,
+    schedule: PassSchedule | None = None,
+    step_s: float = 10.0,
+    lead_s: float = 60.0,
+    tail_s: float = 300.0,
+    demand_per_step: int = 2,
+    policy: SecurityPolicy = SecurityPolicy.QKD_PREFERRED,
+    requester: str | None = None,
+) -> PassReport:
+    """Drive one pass: one QKD round and ``demand_per_step`` keys per step (no sleeping)."""
+    sched = schedule or PassSchedule(start_s=60.0, max_elevation_deg=60.0)
+    link = km.link(link_id)
+    req = requester or link.config.endpoint_a
+    peer = link.config.endpoint_b if req == link.config.endpoint_a else link.config.endpoint_a
+    sid = km.open_session(link_id, req, policy)
+    t0, t_end = sched.start_s - lead_s, sched.start_s + sched.duration_s
+    n_steps = int((t_end + tail_s - t0) / step_s + 1e-9) + 1
+    steps: list[PassStep] = []
+    totals = PassTotals()
+    first_qkd: float | None = None
+    exhausted: float | None = None
+    for i in range(n_steps):
+        t = t0 + i * step_s
+        el = sched.elevation_at(t)
+        link.elevation_deg = el
+        link.daylight = sched.daylight
+        results = [r for r in km.tick(1) if r.link_id == link_id]
+        res = results[-1] if results else None
+        added = sum(len(r.keys_a) for r in results if not r.aborted)
+        sq = sp = blocked = 0
+        for _ in range(demand_per_step):
+            try:
+                key, _dec = km.request_key(sid, req)
+            except KeyManagementError:
+                blocked += 1
+                continue
+            try:
+                km.peer_key(link_id, key.key_id, peer, key.source, key.handshake)
+            except KeyManagementError:
+                pass
+            if key.source is KeySource.QKD:
+                sq += 1
+            else:
+                sp += 1
+        if sq and first_qkd is None:
+            first_qkd = t
+        if exhausted is None and t > t_end and sq < demand_per_step:
+            exhausted = t
+        totals.keys_generated += added
+        totals.served_qkd += sq
+        totals.served_pqc += sp
+        totals.blocked += blocked
+        steps.append(PassStep(
+            t_s=t, elevation_deg=el, in_pass=el is not None,
+            eta_db=res.eta_db if res else None, qber=res.qber_estimate if res else None,
+            keys_added=added, projected_key_bits=res.projected_key_bits if res else 0,
+            pool_available=km.pool_stats(link_id).available, served_qkd=sq, served_pqc=sp,
+            blocked=blocked, abort_reason=res.abort_reason if res else None))
+        clock.advance(step_s)
+    return PassReport(link_id=link_id, steps=steps, totals=totals, first_qkd_t_s=first_qkd,
+                      reserve_exhausted_t_s=exhausted, audit_valid=km.audit.verify())
