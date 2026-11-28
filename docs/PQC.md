@@ -6,7 +6,9 @@
 > QKD-to-PQC fallback through P5's KeyManager/bridge and P6's real
 > AES-256-GCM; P4-11 adds security regression coverage; P4-11.1 binds
 > sessions/keys to `link_id`; P4-12 benchmarks the subsystem and finalizes
-> this documentation. Network transport remains out of scope for P4.
+> this documentation. Section 26 records the 2026-11-28 cross-team
+> integration status reported by P1. Network transport remains out of
+> scope for P4.
 
 ## 1. Purpose of the P4 module
 
@@ -1754,9 +1756,82 @@ All sessions/keys are bound to `link_id` (section 24).
 - Pyright 1.1.414 on benchmark/tests: **0 errors, 0 warnings**.
 - Environment: READY.
 
-## 26. Next task: P4-13
+## 26. Cross-team integration status (2026-11-28)
+
+**Status: P4 complete; cross-team wiring remains with the owning
+workstreams.** This section records P1's integration update and the
+repository state on this branch. Test totals in sections 24–25 remain the
+P4 checkpoints from those tasks.
+
+### 26.1 P1 platform checkpoint
+
+P1 reports that the backend/API/SQLite/orchestration/Docker stack is
+operational, and that Import → Detect → Protect → Retest runs with P6's
+real AES-256-GCM data plane and P4's authenticated PQC exchange when
+native liboqs is available. P2's graph/Galileo evidence is integrated, and
+issue #29 (live QKD metadata and the emulated lab outage) is resolved.
+P1's checkpoint reported **603/603 tests**.
+
+Verified on this Windows host at master `183dbe4`, after the P4 and P3
+optimizer merges (PR #45 and PR #46):
+
+| Scope | Result |
+| --- | ---: |
+| P4 suite | **160 passed** |
+| `backend/tests` + `tests/security` | **417 passed** |
+| Full repository | **673 passed, 1 skipped** |
+
+The single skip is
+`tests/backend/test_lab_integration.py::test_real_civilian_plaintext_to_secure_delivery[pqc]`.
+P1's `native_liboqs_present()` probe checks `find_library("oqs")` and
+`liboqs.so`; it does not detect the Windows native liboqs build that P4
+uses through `liboqs-python`. P4's own ML-KEM/ML-DSA tests pass on the same
+host. On P1's Linux environment the probe resolves and the P1 PQC lab test
+runs. P1's 603-test checkpoint predates the latest optimizer/frontend
+merges; current master collects 674 tests.
+
+### 26.2 P4 handoff available to the integration
+
+- **P5:** `PQCKeyProvider` implements `KeyProvider` with
+  `source=KeySource.PQC`, one-time key delivery, directional keys, and
+  link-bound sessions. `security/pqc_bridge.py` routes P5's central
+  `KeyManager` to endpoint-local P4 providers and already carries link
+  IDs.
+- **P6:** `CommunicationKeyAdapter` exposes endpoint-local TX/RX keys only
+  for ACTIVE sessions; `backend/app/security/p6_transport.py` feeds
+  AES-256-GCM. P4 never owns nonce construction, AAD, replay state, or
+  bulk encryption.
+- **P1:** `orchestration/adapters/lab.py` uses P4's authenticated exchange
+  for Detect → Protect → Retest. The P5 provider path enforces `link_id`;
+  P1's `P4LabExchange` path currently calls `create_offer(session_id,
+  receiver)` without a link ID.
+- **P2/P8 evidence:** P4/P6 lab observations expose `delivery_id`,
+  `receiver_outcome`, `payload_matches`, and evidence reference
+  `lab:<delivery_id>`.
+
+### 26.3 Open cross-team dependencies
+
+| Owner | Dependency | Current state and P4 note |
+| --- | --- | --- |
+| P1 + P3 | Recovery optimizer | P3's optimizer is on master (PR #46), but the demo `Integrations` bind only `graph_risks`, `scan`, `protect`, and `retest`. `Integrations.optimize` remains unbound, and `api/WORKFLOW.md` still lists real graph eligibility and P5 policy constraints as pending. |
+| P1 + P5 + P6 | Route → link → key mapping | Agree on one topology-route `link_id` passed consistently to P4. P4 exposes `PQCLink(link_id, endpoint_a, endpoint_b)`, `PQCKeyProvider`, and `CommunicationKeyAdapter`; P5's bridge already routes by link. P1's `P4LabExchange` path does not pass `link_id`, so link binding is not enforced on that path. |
+| P1 + P7 | Topology demo endpoint | P7 currently imports a local fixture and consumes the existing `/api/topology` routes. `main.py` has no `/api/topology/demo` route yet. P4 has no UI scope. |
+| P1 + P8 | Receiver-evidence reporting | `Integrations.report` is unbound in the demo. P8 needs to carry the existing receiver outcome, payload-match, and `lab:<delivery_id>` evidence into the report and certificate. |
+| P1 | Windows native-liboqs detection | P1 owns `orchestration/adapters/pqc.py`. Extending `native_liboqs_present()` to recognize the Windows `liboqs.dll` and `OQS_INSTALL_PATH` would let P1's PQC lab integration test run on this host. P4 does not modify P1 code. |
+
+### 26.4 Unchanged P4 boundaries
+
+- QKD remains emulated by P5; no physical QKD or certified hardware.
+- Laboratory, in-process transport only; no production network
+  transport, persistence, remote session-close, or operational latency
+  claims.
+- No plaintext fallback. P4 derives 256-bit keys and hands them to P6;
+  P4 does not perform bulk encryption.
+
+## 27. Next task: P4-13
 
 P4-13 is not started. The PQC subsystem, integrations, security regression
 suite, benchmark, and documentation are complete for the current
 laboratory architecture; production network/transport work remains out of
-scope.
+scope. The open items in section 26.3 belong to P1, P3, P5, P6, P7, and
+P8.
