@@ -1,13 +1,13 @@
 # P4 Brief — OrbitalShield C3-ORBIT
 
 ## Repo / environment
-- Branch: `feature/pqc-security`; remote at `5c276ae` plus uncommitted P4-12 work. PR #39 merged into master.
+- Branch: `feature/pqc-security`, clean and based on master `183dbe4`. P4 PR #45 and P3 optimizer PR #46 are merged; this docs update will be a new PR.
 - Windows 11 x64, Python 3.12.8 in `.venv`.
 - liboqs-python 0.16.0.2 / native liboqs 0.16.0; cryptography 50.0.2; pytest 9.2.0.
-- requirements pins P5 pydantic/fastapi/httpx; all installed.
+- requirements pins P5 pydantic/fastapi/httpx; networkx 3.6.1 and ortools 9.15.6755 installed for the full suite.
 - Pyright 1.1.414 installed; temporary root config with `extraPaths: ["backend", "benchmarks"]`.
 - pytest-cov absent; coverage unavailable.
-- Baseline before P4-12: 156 P4; after: 160. Combined P4+P5 security: 413.
+- Baseline: 160 P4; 417 `backend/tests` + `tests/security`; full repository 673 passed, 1 skipped at master `183dbe4`.
 
 ## Implemented (verified)
 - `pqc.py`, `key_derivation.py`, `authentication.py`, `handshake.py`, `session.py`, `pqc_provider.py`, `communication_adapter.py`.
@@ -26,7 +26,14 @@
 - Real P5 KeyManager/bridge and P6 AES-GCM/replay; P4-09 stub historical only.
 - Cross-link isolation via `link_id` binding (P4-11.1).
 - QKD emulated by P5; lab in-process results, not operational satellite latency.
-- PR #27's 368-test claim verified at head `437cdc7` (368); current combined 413.
+- PR #27's 368-test claim verified at head `437cdc7` (368); PR #45 P4-12 checkpoint 413 combined.
+
+## Cross-team status (2026-11-28)
+- P1 checkpoint: backend/API/SQLite/orchestration/Docker operational; Import → Detect → Protect → Retest uses P6 AES-GCM and P4 authenticated PQC; P2 graph/Galileo integrated; issue #29 resolved; P1 reported 603/603.
+- Verified current master: full repository 673 passed, 1 skipped; P4 160 passed; `backend/tests` + `tests/security` 417 passed.
+- The skip is `tests/backend/test_lab_integration.py[pqc]`: P1's `native_liboqs_present()` checks `liboqs.so` / `find_library("oqs")` and misses the Windows liboqs build P4 uses. P1 owns that probe; P4 tests pass.
+- Open handoffs: P3 optimizer hook unbound in demo integrations; P1/P5/P6 route→link→key mapping (P1 `P4LabExchange` does not pass `link_id`); P7 topology demo endpoint absent; P8 report hook and receiver-evidence reporting unbound.
+- Full details in `docs/PQC.md` section 26.
 
 ## Not implemented
 - P4-13 not started.
@@ -38,5 +45,6 @@
 - Raw keys stay endpoint-local; P5/P6 modules read-only.
 
 ## Current task rule
-- P4-12 allowed files: benchmark script/results, benchmark test, `docs/PQC.md`, `.claude/p4-brief.md`.
-- No commits/pushes unless user asks. Do not start P4-13.
+- Current change is docs-only: `docs/PQC.md` section 26 and this brief. No P4 code changes.
+- P4-13 not started. Open handoffs in section 26.3 belong to P1/P3/P5/P6/P7/P8; do not modify their code.
+- User explicitly requested this PR, so commit/push is authorized for this docs update.
