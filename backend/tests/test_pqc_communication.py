@@ -29,11 +29,13 @@ from app.security.handshake import (
 from app.security.session import (
     SessionClosedError,
     SessionExpiredError,
+    SessionFailedError,
     SessionManager,
     SessionPendingError,
     SessionState,
     UnknownSessionError,
 )
+from security.encryption import Traffic, frame_header
 
 TTL_SECONDS = 10.0
 
@@ -63,6 +65,16 @@ class InMemoryRouter:
         self, peer_id: str, confirmation: SessionConfirmation
     ) -> None:
         self._managers[peer_id].receive_confirmation(confirmation)
+
+
+class FailingRouter:
+    def request_handshake(self, peer_id: str, offer: SignedOffer):
+        raise RuntimeError("synthetic transport failure")
+
+    def deliver_confirmation(
+        self, peer_id: str, confirmation: SessionConfirmation
+    ) -> None:
+        raise AssertionError("confirmation must not be delivered")
 
 
 class StubReplayError(Exception):
@@ -244,6 +256,100 @@ def test_invalid_pending_expired_closed_sessions_rejected(cluster) -> None:
     alice.close(closed_id)
     with pytest.raises(SessionClosedError):
         closed_view.tx_key()
+
+
+def test_p6_aad_and_wrong_key_rejected(cluster) -> None:
+    """Acceptance 6: real P6 AES-GCM rejects bad AAD, keys, and payloads."""
+    alice, _, alice_adapter, bob_adapter, _, _ = cluster
+    first = alice.establish("bob")
+    second = alice.establish("bob")
+
+    first_alice = alice_adapter.for_session(first.session_id)
+    first_bob = bob_adapter.for_session(first.session_id)
+    second_alice = alice_adapter.for_session(second.session_id)
+    second_bob = bob_adapter.for_session(second.session_id)
+
+    aad_traffic = Traffic.from_traffic_keys(
+        second_alice.tx_key(), second_bob.rx_key()
+    )
+    sequence, body = aad_traffic.sender.seal(
+        b"aad-check",
+        route_id="route-1",
+        probe_id="probe-1",
+        session_id=second.session_id,
+    )
+    wrong_aad = frame_header(
+        "route-1", "probe-1", first.session_id, sequence
+    )
+    with pytest.raises(InvalidTag):
+        aad_traffic.receiver.accept(sequence, body, wrong_aad)
+    good_aad = frame_header(
+        "route-1", "probe-1", second.session_id, sequence
+    )
+    assert aad_traffic.receiver.accept(sequence, body, good_aad) == b"aad-check"
+
+    key_traffic = Traffic.from_traffic_keys(
+        second_alice.tx_key(), second_bob.rx_key()
+    )
+    sender_traffic = Traffic.from_traffic_keys(
+        first_alice.tx_key(), first_bob.rx_key()
+    )
+    sequence, body = sender_traffic.sender.seal(
+        b"wrong-key",
+        route_id="route-1",
+        probe_id="probe-1",
+        session_id=first.session_id,
+    )
+    aad = frame_header("route-1", "probe-1", first.session_id, sequence)
+    with pytest.raises(InvalidTag):
+        key_traffic.receiver.accept(sequence, body, aad)
+
+    tamper_traffic = Traffic.from_traffic_keys(
+        second_alice.tx_key(), second_bob.rx_key()
+    )
+    sequence, body = tamper_traffic.sender.seal(
+        b"tamper",
+        route_id="route-1",
+        probe_id="probe-1",
+        session_id=second.session_id,
+    )
+    tampered = bytearray(body)
+    tampered[-1] ^= 0x01
+    aad = frame_header(
+        "route-1", "probe-1", second.session_id, sequence
+    )
+    with pytest.raises(InvalidTag):
+        tamper_traffic.receiver.accept(sequence, bytes(tampered), aad)
+
+
+def test_failed_session_rejects_adapter_keys() -> None:
+    """Acceptance 9: a FAILED handshake can never release keys."""
+    with MLDSASigningKey.generate() as alice_key, (
+        MLDSASigningKey.generate()
+    ) as bob_key:
+        endpoint = HandshakeEndpoint(
+            "alice",
+            alice_key,
+            TrustStore({"bob": bob_key.public_key}),
+        )
+        try:
+            manager = SessionManager(
+                endpoint,
+                FailingRouter(),
+                ttl_seconds=TTL_SECONDS,
+                clock=FakeClock(),
+            )
+            with pytest.raises(RuntimeError, match="synthetic transport"):
+                manager.establish("bob")
+
+            sessions = manager.list_sessions()
+            assert sessions and sessions[0].state is SessionState.FAILED
+            adapter = CommunicationKeyAdapter(manager)
+            view = adapter.for_session(sessions[0].session_id)
+            with pytest.raises(SessionFailedError):
+                view.tx_key()
+        finally:
+            endpoint.close()
 
 
 def test_rotation_activates_fresh_keys(cluster) -> None:

@@ -33,6 +33,7 @@ from app.security.handshake import (
     TranscriptMismatchError,
     UnexpectedIdentityError,
 )
+from app.security.pqc import MLKEMProvider
 
 
 def _canonical(payload: dict) -> bytes:
@@ -198,6 +199,32 @@ def test_modified_ciphertext_rejected(pki) -> None:
     # The changed response payload changes the transcript hash, so the
     # original confirmation no longer binds and is rejected.
     with pytest.raises(TranscriptMismatchError):
+        alice.finalize_handshake(tampered)
+
+
+def test_ciphertext_for_wrong_receiver_rejected(pki) -> None:
+    """Acceptance 5: a ciphertext for another KEM receiver fails binding."""
+    alice, bob, _, bob_key = pki
+    offer = alice.create_offer("session-wrong-receiver", "bob")
+    response = bob.accept_offer(offer)
+
+    provider = MLKEMProvider()
+    with provider.create_receiver() as other:
+        other_public = other.generate_keypair()
+    encapsulated = provider.encapsulate(other_public)
+
+    payload = _payload(response)
+    payload["kem_ciphertext"] = encapsulated.ciphertext.hex()
+    tampered_payload = _canonical(payload)
+    tampered = SignedResponse(
+        tampered_payload,
+        bob_key.sign(tampered_payload),
+        response.confirmation,
+    )
+
+    # The responder's confirmation was bound to the original transcript;
+    # the wrong-receiver ciphertext cannot pass key confirmation.
+    with pytest.raises((TranscriptMismatchError, ConfirmationError)):
         alice.finalize_handshake(tampered)
 
 

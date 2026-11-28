@@ -32,6 +32,7 @@ from app.security.session import (
 )
 from security.key_manager import KeyManager
 from security.key_provider import (
+    DowngradeBlocked,
     KeyNotFound,
     KeySource,
     KeyUnavailable,
@@ -249,6 +250,21 @@ def test_qkd_only_policy_blocks_fallback(cluster) -> None:
         metadata.state is not SessionState.ACTIVE
         for metadata in alice_manager.list_sessions()
     )
+
+
+def test_qkd_only_blocks_downgrade_after_qkd_exhaustion(cluster) -> None:
+    """Acceptance 11: an established QKD session cannot downgrade to PQC."""
+    alice_km, _, _, _, _, _, _, _, _ = cluster
+    alice_km.tick(3)
+    session_id = alice_km.open_session(
+        LINK_ID, "alice", SecurityPolicy.QKD_ONLY
+    )
+    key, _ = alice_km.request_key(session_id, "alice")
+    assert key.source is KeySource.QKD
+
+    alice_km.drain_reserve(LINK_ID)
+    with pytest.raises(DowngradeBlocked):
+        alice_km.request_key(session_id, "alice")
 
 
 def test_failed_pqc_authentication_blocks_communication() -> None:
