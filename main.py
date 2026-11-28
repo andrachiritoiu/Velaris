@@ -19,10 +19,14 @@ from api.contracts import (
 from models.operations import (
     Finding, Incident, IncidentType, RecoveryPlan, RecoveryReceipt, Report, RunReference, RunState, TestResult,
 )
+from models.response_brief import ResponseBrief
 from models.topology import ContractModel, Identifier, KeyProvider, KeySource, Topology
 from orchestration.integrations import Integrations
+from orchestration.response_brief import build_response_brief
 from orchestration.storage import StateStore
 from orchestration.workflow import Workflow, WorkflowError
+from security_evidence.api import create_security_evidence_router
+from security_evidence.service import SecurityEvidenceService
 
 
 WORKFLOW_ERRORS = {
@@ -87,6 +91,11 @@ async def get_lab_evidence(request: Request, run_id: Identifier, evidence_ref: I
     return evidence
 
 
+@router.post("/runs/{run_id}/response-brief", response_model=ResponseBrief, operation_id="generateResponseBrief", tags=["reports"])
+async def generate_response_brief(request: Request, run_id: Identifier, use_model: bool = False) -> ResponseBrief:
+    return await build_response_brief(request.app.state.workflow, run_id, use_model=use_model)
+
+
 @router.post("/lab/demo", response_model=LabDemoResponse, status_code=201, operation_id="runLabDemo", tags=["lab"])
 async def run_lab_demo(
     request: Request, incident_type: IncidentType = IncidentType.GATEWAY_QUARANTINED,
@@ -100,8 +109,8 @@ async def run_lab_demo(
 @router.get(
     "/topology/risks", response_model=TopologyRisksResponse, operation_id="getTopologyRisks", tags=["topology"],
 )
-async def get_topology_risks(request: Request) -> TopologyRisksResponse:
-    return TopologyRisksResponse(findings=await request.app.state.workflow.topology_risks())
+async def get_topology_risks(request: Request, topology_version: Identifier | None = None) -> TopologyRisksResponse:
+    return TopologyRisksResponse(findings=await request.app.state.workflow.topology_risks(topology_version))
 
 
 @router.post("/security/scan", response_model=FindingsResponse, operation_id="scanSecurity", tags=["security"])
@@ -192,12 +201,21 @@ def create_app(
         if path is None:
             path = Path(os.environ.get("ORBITALSHIELD_DB", ".orbitalshield/backend.sqlite3"))
         store = StateStore(path)
+        evidence = SecurityEvidenceService(store, simulation_mode=lab_mode)
+        application.state.security_evidence = evidence
+        try:
+            from crypto_benchmark.service import BenchmarkService
+
+            benchmark_service = BenchmarkService(store)
+        except Exception:  # noqa: BLE001 - P1-only images do not ship crypto providers
+            benchmark_service = None
+        application.state.crypto_benchmark = benchmark_service
         with ExitStack() as resources:
             lab = None
             if lab_mode == "p6":
                 from orchestration.adapters.p6_workflow import LabAdapters
 
-                lab = LabAdapters(store)
+                lab = LabAdapters(store, security_evidence=evidence)
                 resources.callback(lab.close)
                 services = lab.integrations()
                 if integrations is not None:
@@ -220,7 +238,15 @@ def create_app(
                 if lab is None:
                     services = qkd.attach(services)
             application.state.lab = lab
-            application.state.workflow = Workflow(store, services)
+            application.state.workflow = Workflow(
+                store,
+                services,
+                on_failure=(
+                    (lambda run_id: evidence.generate_for_run(run_id))
+                    if lab_mode == "p6"
+                    else None
+                ),
+            )
             yield
 
     application = FastAPI(title="OrbitalShield C3-ORBIT", version="0.1.0", lifespan=lifespan)
@@ -252,6 +278,22 @@ def create_app(
         if qkd_router.prefix != "/api/keys/qkd":
             raise RuntimeError("Use the P5 router from current master with the /api/keys/qkd prefix")
         application.include_router(qkd_router)
+    application.include_router(
+        create_security_evidence_router(lambda request: request.app.state.security_evidence)
+    )
+
+    from crypto_benchmark.api import create_crypto_benchmark_router
+
+    def get_benchmark_service(request: Request):
+        service = getattr(request.app.state, "crypto_benchmark", None)
+        if service is None:
+            raise WorkflowError(
+                "dependency_unavailable",
+                "The cryptographic benchmark provider is unavailable",
+            )
+        return service
+
+    application.include_router(create_crypto_benchmark_router(get_benchmark_service))
     return application
 
 

@@ -82,6 +82,8 @@ C3-ORBIT combines eight workstreams into a single exercise:
 | P3 recovery optimizer | Implemented and integrated in `p6` mode; standalone benchmark also available |
 | P6 recovery execution and validation | Implemented and integrated in `p6` mode; an independent observer persists evidence |
 | P8 report generator | Integrated in `p6` mode through the P6 workflow; P8 templates and acceptance tests remain |
+| Security evidence reports | Implemented; auto-generated at the P8 report stage, persisted in SQLite, exposed via JSON/PDF API and a dashboard panel |
+| Classical vs PQC performance benchmark | Implemented; real X25519/Ed25519 and ML-KEM-768/ML-DSA-65 profiles, SQLite/API/CLI, JSON/CSV export, dashboard charts |
 | P7 dashboard | Implemented; Full demo and Step by step use the live P1 API, with a local topology preview before a run |
 
 **Not implemented:** production network transport, live satellite control, real QKD hardware, accredited certification, or operational deployment.
@@ -144,6 +146,7 @@ Solid arrows are implemented in the default `p6` mode. `pqc` and `qkd_emulated` 
 | Frontend | React, Vite, Tailwind CSS | React 19.3.1, Vite 8.4.0, Tailwind 3.4.17 |
 | Frontend rendering | Canvas 2D | No WebGL or 3D library |
 | Tests | pytest | 9.2.0 |
+| PDF report export | fpdf2 | 2.9.0 |
 | Deployment | Docker, Docker Compose | multi-stage image; SQLite named volume |
 
 ## Repository layout
@@ -159,6 +162,10 @@ Solid arrows are implemented in the default `p6` mode. `pqc` and `qkd_emulated` 
 │   └── tests/                      # P4 tests (160)
 ├── security/                       # P5 QKD emulator, key manager, policies, audit,
 │                                   # P6 AES-GCM, P5/P4 bridge, QKD API
+├── security_evidence/              # Security validation runner, report schema,
+│                                   # SQLite report service, JSON/PDF exporters, API
+├── crypto_benchmark/               # Classical vs PQC profiles, statistics, network
+│                                   # model, SQLite/API/CLI, JSON/CSV exporters
 ├── graph/                          # P2 route graph, failure domains, Galileo adapter
 ├── space/                          # Galileo RINEX parser, cache, geometry, timing
 ├── optimizer/                      # P3 CP-SAT model, baselines, scenarios, benchmark
@@ -167,7 +174,7 @@ Solid arrows are implemented in the default `p6` mode. `pqc` and `qkd_emulated` 
 ├── data/                           # Synthetic topology and cached Galileo data
 ├── fixtures/                       # P1/P2 demo topology, risks, eligible routes
 ├── benchmarks/                     # P4 benchmark harness and committed results
-├── tests/                          # P5, P1, P2, P3, P6 observer, P8 acceptance tests
+├── tests/                          # P5, P1, P2, P3, P6 observer, P8, security evidence
 ├── reports/                        # P8 templates, disclaimers, evidence, SOC playbook
 ├── docs/                           # Workstream design, integration, and test documentation
 ├── p7-dashboard/                   # React + Vite + Tailwind console
@@ -365,6 +372,8 @@ The running service exposes Swagger UI at `/docs`, the schema at `/openapi.json`
 | Incidents | `POST /api/incidents` |
 | Recovery | `POST /api/recovery/optimize`, `POST /api/recovery/execute`, `POST /api/recovery/validate` |
 | Results and reports | `GET /api/results`, `POST /api/reports/generate`, `GET /api/reports` |
+| Security evidence | `GET /api/security/reports`, `GET /api/security/reports/{report_id}`, `GET /api/security/reports/{report_id}/export/json`, `GET /api/security/reports/{report_id}/export/pdf`, `GET /api/simulations/{simulation_id}/security-report` |
+| Cryptographic benchmark | `POST /api/security/benchmarks`, `GET /api/security/benchmarks`, `GET /api/security/benchmarks/{benchmark_id}`, `GET /api/security/benchmarks/{benchmark_id}/export/json`, `GET /api/security/benchmarks/{benchmark_id}/export/csv` |
 
 Most run-scoped mutations use a `RunReference`:
 
@@ -389,6 +398,26 @@ Every imported route starts `UNVERIFIED`. A `pass` result requires expected and 
 HTTP statuses are `404` for missing resources, `409` for state/version conflicts, `422` for contract violations, `502` for adapter failures, and `503` for unavailable integrations.
 
 In `p6` mode, `POST /api/lab/demo` accepts `gateway_quarantined`, `satellite_loss`, or `qkd_unavailable` and runs the entire workflow against the built-in synthetic topology. The evidence endpoint resolves a reference within its original run and returns the expected settings, chronological hop records, receiver verdict, and any validation failures. Scan and test results expose their own `evidence_ref` and inline observation.
+
+### Security evidence reports
+
+A completed `p6` simulation automatically produces a security evidence report through the P8 report stage. A failed `p6` workflow stage also triggers a FAIL/PARTIAL report through the workflow failure callback, and an incomplete run can be reported through the same endpoint. Reports are persisted in SQLite and are available through:
+
+- `GET /api/simulations/{simulation_id}/security-report`
+- `GET /api/security/reports?simulation_id=...`
+- `GET /api/security/reports/{report_id}`
+- `GET /api/security/reports/{report_id}/export/json`
+- `GET /api/security/reports/{report_id}/export/pdf`
+
+The report covers endpoint authentication, payload confidentiality, message integrity, replay rejection, cross-link key isolation, and QKD-to-PQC fallback. Each status is derived from actual P4/P5/P6 operations; a blocked or unimplemented check is never reported as PASS. The dashboard shows the report panel after the simulation, with expandable evidence, measured milliseconds (or `—` when an operation was not executed), and JSON/PDF actions.
+
+The report includes a SHA-256 digest over canonical JSON content excluding the digest field. This detects accidental modification but is **not** a digital signature, proof of authenticity, or tamper-proof protection. QKD remains emulated. See [docs/SECURITY_EVIDENCE_REPORT.md](docs/SECURITY_EVIDENCE_REPORT.md).
+
+### Cryptographic performance benchmark
+
+`POST /api/security/benchmarks` runs the classical and PQC profiles synchronously and stores the result in SQLite. A saved report can be listed, fetched, or exported as JSON/CSV through the endpoints in the API table. The dashboard’s **Classical vs post-quantum** panel shows measured handshake latency, actual serialized sizes, an illustrative network model, payload comparisons, and the optional migration assessment. When a benchmark exists, the security evidence report includes a non-sensitive `benchmark_evidence` summary; it does not change the report’s security status.
+
+Benchmark values are local measurements. Network latency is modeled, not measured. See [docs/CRYPTOGRAPHIC_PERFORMANCE_BENCHMARK.md](docs/CRYPTOGRAPHIC_PERFORMANCE_BENCHMARK.md).
 
 ## Cryptography architecture
 
@@ -531,6 +560,8 @@ python -m pytest tests/backend -q          # P1 workflow and live lab
 python -m pytest tests/graph tests/space -q
 python -m pytest tests/optimizer -q
 python -m pytest tests/test_lab_engine.py tests/test_lab_demo.py tests/test_lab_observer.py tests/test_p6_qkd_bridge.py -q
+python -m pytest tests/security_evidence -q
+python -m pytest tests/crypto_benchmark -q
 python -m pytest tests/acceptance -q
 python -m pytest tests/backend/test_live_lab.py -q
 ```
@@ -542,16 +573,18 @@ Environment: Windows 11 build 10.0.26300, CPython 3.12.8, native liboqs 0.16.0, 
 | Suite | Collected | Result |
 | --- | ---: | --- |
 | P4 PQC (`backend/tests`) | 160 | **160 passed** |
-| P5 QKD and key management (`tests/security`) | 257 | **257 passed** |
-| P1 backend/workflow and live lab (`tests/backend`) | 58 | **58 passed** |
+| P5 QKD and key management (`tests/security`) | 262 | **262 passed** |
+| P1 backend/workflow and live lab (`tests/backend`) | 62 | **62 passed** |
 | P2 graph (`tests/graph`) | 121 | **121 passed** |
 | P2 Galileo/space (`tests/space`) | 36 | **36 passed** |
 | P3 optimizer (`tests/optimizer`) | 28 | **28 passed** |
 | P6 lab engine, demo, observer, QKD bridge | 48 | **48 passed** |
-| P8 acceptance (`tests/acceptance`) | 13 | **13 passed** |
-| **Full repository** | **721** | **721 passed, 0 skipped** |
+| P8 acceptance (`tests/acceptance`) | 39 | 38 passed, 1 xfailed |
+| Security evidence (`tests/security_evidence`) | 6 | **6 passed** |
+| Cryptographic benchmark (`tests/crypto_benchmark`) | 11 | **11 passed** |
+| **Full repository** | **773** | **772 passed, 1 xfailed** |
 
-No tests are skipped on this host. P1's native-liboqs probe recognizes the Windows `liboqs.dll` in `bin`, `lib`, or `lib64`, and both the PQC integration test and `orchestration.demo --mode pqc` run successfully.
+No tests are skipped on this host. The one expected xfail is `tests/acceptance/test_acceptance_receiver.py::test_total_backup_failure_still_produces_a_report`; it records an open product gap where a no-route recovery returns `409` and produces no report. It is not counted as a passing security check.
 
 The suite emits one Starlette deprecation warning about the HTTPX test client. There is no coverage measurement because `pytest-cov` is not installed.
 
@@ -583,6 +616,22 @@ python benchmarks/pqc_benchmark.py
 
 The committed results are from Windows 11, Intel64 Family 6, 12 logical CPUs, Python 3.12.8, liboqs 0.16.0. Use them for relative laboratory comparison only.
 
+### Classical vs post-quantum benchmark
+
+The `crypto_benchmark` package runs an isolated classical profile (X25519, Ed25519, HKDF-SHA256, AES-256-GCM) and a PQC profile (ML-KEM-768, ML-DSA-65, HKDF-SHA256, AES-256-GCM) through the same two-message authenticated exchange. It records real timings, actual serialized sizes, payload results, a clearly separate illustrative network model, and an informational migration assessment. The API, CLI, dashboard panel, JSON/CSV exports, and SQLite persistence are implemented.
+
+Measured on 2026-11-28 with 20 warm-up and 200 measured iterations:
+
+| Metric | Classical | PQC |
+| --- | ---: | ---: |
+| Handshake median | 0.816 ms | 2.247 ms |
+| Handshake p95 | 1.289 ms | 3.462 ms |
+| Serialized handshake | 532 B | 12,104 B |
+| ML-KEM encapsulation / decapsulation | — | 0.199 / 0.079 ms |
+| AES-256-GCM 1 MiB encryption median | 1.059 ms | 1.009 ms |
+
+With no thresholds configured, the migration outcome is `informational`. Network scenarios are models, not measured satellite links. A benchmark result is not a production-readiness or certification claim. The new profile is not the same code path as the P4-12 harness; compare classical and PQC only within one run of this benchmark. Run it with `python -m crypto_benchmark` or `POST /api/security/benchmarks`. Full method, measured tables, and limitations: [docs/CRYPTOGRAPHIC_PERFORMANCE_BENCHMARK.md](docs/CRYPTOGRAPHIC_PERFORMANCE_BENCHMARK.md). Raw evidence: [JSON](benchmarks/results/crypto_benchmark_2026-11-28.json) · [CSV](benchmarks/results/crypto_benchmark_2026-11-28.csv).
+
 ### Recovery and lab measurements
 
 `python -m optimizer.benchmark` reports CP-SAT solve times in the low milliseconds for the demo scenarios (1.47 ms for the representative satellite-loss/QKD-exhausted plan in the table above) and up to 43 ms for the tested 40-client random problems. The standalone P6 lab demo reports in-process recovery in the low milliseconds (32 ms in the verified run); this is local event time, not a network RTO or an SLA measurement.
@@ -594,6 +643,11 @@ The committed results are from Windows 11, Intel64 Family 6, 12 logical CPUs, Py
 ```bash
 # 1. Post-quantum primitives, sizes, handshake, session, fallback
 python benchmarks/pqc_benchmark.py
+
+# 1b. Classical vs post-quantum authenticated profile comparison
+python -m crypto_benchmark --iterations 200 --warmup 20 \
+  --json benchmarks/results/crypto_benchmark_$(date +%F).json \
+  --csv benchmarks/results/crypto_benchmark_$(date +%F).csv
 
 # 2. QKD emulator, policies, fallback, eavesdropper, satellite pass
 python scripts/qkd_demo.py --seed 7 --no-color
@@ -651,7 +705,7 @@ The clients, routes, satellites, gateways, terminals, and failure domains are fi
 | P1 | Backend and technical lead | FastAPI, SQLite workflow, OpenAPI contract, Docker, live P6 adapters, integration demo |
 | P2 | Graph and EU Space | NetworkX topology graph, route enumeration, failure-domain analysis, Galileo RINEX parsing and timing assessment |
 | P3 | Recovery optimization | CP-SAT model, baselines, scenario generator, benchmark, P6 feasibility adapter, RTO tie-break |
-| P4 | Post-quantum cryptography | ML-KEM-768, ML-DSA-65, HKDF-SHA256, authenticated handshake, sessions, P5 provider, security tests, benchmark |
+| P4 | Post-quantum cryptography | ML-KEM-768, ML-DSA-65, HKDF-SHA256, authenticated handshake, sessions, P5 provider, security tests, classical/PQC performance benchmark |
 | P5 | QKD and key management | BB84-style emulator, key pools, policies, anti-downgrade rules, audit chain, QKD API, fallback orchestration |
 | P6 | Cybersecurity and simulation | Lab engine, AES-256-GCM frames, replay protection, independent observer, incident injection, evidence |
 | P7 | Frontend | React/Vite/Tailwind console, Canvas 2D scene, live Full demo, staged Step by step workflow |
@@ -671,7 +725,7 @@ This README describes workstream responsibilities; it does not claim individual 
 - **Session state.** Active lab sessions and key inventories are in-memory and reset when the backend restarts. Runs, results, evidence, and reports persist in SQLite. An interrupted run may need a fresh lab before retrying.
 - **Dashboard scope.** The initial topology preview is local; after a run, the map uses the backend topology. It is a visual console, not live operational telemetry.
 - **Galileo scope.** The cached file is from 2026 day 331, not "now". GST/UTC offset and OSNMA authentication are not implemented. The FRA-to-Betzdorf timing distribution is a demo assumption.
-- **Reporting scope.** P6 generates an evidence-backed report using P8 conventions, but it is **not** an accredited certification or proof of regulatory compliance.
+- **Reporting scope.** P6 generates an evidence-backed report using P8 conventions, but it is **not** an accredited certification or proof of regulatory compliance. The security evidence report is an unsigned canonical-JSON digest, not a digital signature or tamper-proof record.
 - **Container validation.** The Docker scripts and image build were not re-run for this README. The repository documentation reports a passing Compose configuration check; the Windows Docker daemon was unavailable for the image build during that integration work.
 - **No project license.** The repository does not currently contain a `LICENSE` file.
 
@@ -722,6 +776,8 @@ No project `LICENSE` file is present. Add one before redistributing the reposito
 ### Documentation index
 
 - [P4 PQC design, setup, and security analysis](docs/PQC.md)
+- [Security evidence report](docs/SECURITY_EVIDENCE_REPORT.md)
+- [Classical vs post-quantum performance benchmark](docs/CRYPTOGRAPHIC_PERFORMANCE_BENCHMARK.md)
 - [P5 QKD emulator and key management](docs/qkd-emulator.md)
 - [P6 simulation lab](docs/p6-lab.md)
 - [P6 backend integration and live lab](docs/p6-backend-integration.md)

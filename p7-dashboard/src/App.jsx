@@ -1,19 +1,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { DeviceInspector } from './components/DeviceInspector'
 import { LabResults } from './components/LabResults'
+import { ResponseBrief } from './components/ResponseBrief'
 import { SessionNote, TopBar } from './components/TopBar'
 import { SpaceMap } from './components/SpaceMap'
 import { TransmissionTimeline } from './components/TransmissionTimeline'
+import { TopologyBuilder } from './components/TopologyBuilder'
 import { links, nodes } from './data/topology'
 import { demoScene, label, requestLabDemo } from './lib/lab'
 import { useStagedLab } from './lib/stagedLab'
 import { buildScene } from './lib/topologyLayout'
 import { api } from './lib/api'
 import { QkdPanel } from './components/QkdPanel'
+import { SecurityReport } from './components/SecurityReport'
+import { CryptoBenchmark } from './components/CryptoBenchmark'
 
 const preview = { nodes, links, path: [], affected: null, log: [] }
 
-function StepActions({ workflow, target, onReplay }) {
+function StepActions({ workflow, target, onReplay, onBuild, builderOpen }) {
   const { busy, connection, session, next } = workflow
   if (connection !== 'online') {
     return <button className="btn" type="button" disabled={busy} onClick={workflow.connect}>{busy ? 'Connecting…' : 'Connect'}</button>
@@ -23,6 +27,8 @@ function StepActions({ workflow, target, onReplay }) {
       <button className={`btn ${session ? '' : 'btn--teal'}`} type="button" disabled={busy} onClick={workflow.newRun}>
         {session ? 'New example run' : 'Import example'}
       </button>
+      <button className="btn" type="button" disabled={busy} aria-expanded={builderOpen} aria-controls="topology-builder"
+        onClick={onBuild}>Build topology</button>
       {next && (
         <button className="btn btn--teal" type="button" onClick={() => workflow.advance(target)}
           disabled={busy || session?.run.status === 'running' || (next.id === 'incident' && !target)}>
@@ -43,6 +49,7 @@ function App() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [scenario, setScenario] = useState('gateway_quarantined')
+  const [builderOpen, setBuilderOpen] = useState(false)
   const requestRef = useRef(null)
   const animationRef = useRef(null)
 
@@ -50,6 +57,7 @@ function App() {
   const workflow = useStagedLab(manual)
   const session = workflow.session
   const recorded = manual ? session : result
+  const custom = manual && Boolean(session?.run.topology_version.startsWith('custom-'))
   const scene = useMemo(() => {
     if (!manual) return result ? demoScene(result) : preview
     if (!session) return preview
@@ -140,6 +148,7 @@ function App() {
     window.cancelAnimationFrame(animationRef.current)
     setPacket(null)
     setSelectedId(null)
+    setBuilderOpen(false)
     setMode(next)
   }
   const onReplay = scene.path.length > 1 ? () => replayDelivery(scene.path) : null
@@ -165,7 +174,8 @@ function App() {
         onFocusIncident={scene.affected ? () => setSelectedId(scene.affected.id) : null}
         onReplay={onReplay}
       >
-        {manual && <StepActions workflow={workflow} target={target} onReplay={onReplay} />}
+        {manual && <StepActions workflow={workflow} target={target} onReplay={onReplay}
+          builderOpen={builderOpen} onBuild={() => setBuilderOpen((open) => !open)} />}
       </TopBar>
 
       {combinedError && (
@@ -173,6 +183,11 @@ function App() {
           <p className="rounded border border-space-coral/30 bg-space-void px-4 py-3 text-sm text-space-coral">{combinedError}</p>
         </div>
       )}
+
+      <TopologyBuilder busy={workflow.busy} hidden={!manual || !builderOpen} onImport={workflow.customRun}
+        onClose={() => setBuilderOpen(false)} />
+
+      {custom && !builderOpen && <LabResults run={recorded} />}
 
       <main className="mx-auto grid max-w-[1680px] gap-5 px-5 py-6 sm:px-8 sm:py-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:px-10 lg:py-9">
         <section className="min-w-0">
@@ -183,7 +198,7 @@ function App() {
                 Satellite <span className="text-space-teal">recovery lab</span>
               </h1>
               <p className="mt-3 max-w-[560px] text-[13.5px] leading-6 text-space-muted">
-                {manual ? 'Import the example and advance the workflow one API call at a time. Select a gateway or satellite to target an incident.'
+                {manual ? 'Import the example or build your own topology. Select a gateway or satellite to target a simulated incident.'
                   : recorded ? 'Inspect the incident and the delivery evidence recorded by the lab.'
                     : 'Run the simulation to trace a fictional satellite link from plaintext detection through encrypted recovery.'}
               </p>
@@ -227,8 +242,13 @@ function App() {
         />}
       </main>
 
-      {recorded && <LabResults run={recorded} />}
-      <QkdPanel refreshKey={recorded?.run?.stage} />
+      {recorded && !custom && <LabResults run={recorded} />}
+      {recorded?.run.run_id && !builderOpen && <SecurityReport runId={recorded.run.run_id} refreshKey={recorded.run.stage} />}
+      {recorded?.run.stage && recorded.run.stage !== 'imported' && !builderOpen && (
+        <ResponseBrief key={`${recorded.run.run_id}:${recorded.run.stage}:${recorded.run.status}`} runId={recorded.run.run_id} />
+      )}
+      {!builderOpen && <CryptoBenchmark />}
+      {!custom && <QkdPanel refreshKey={recorded?.run?.stage} />}
       <TransmissionTimeline busy={manual ? workflow.busy : busy} result={recorded} />
     </div>
   )

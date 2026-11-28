@@ -59,6 +59,7 @@ def test_openapi_matches_running_app():
         "/api/topology/risks": "get",
         "/api/runs/{run_id}": "get",
         "/api/runs/{run_id}/evidence/{evidence_ref}": "get",
+        "/api/runs/{run_id}/response-brief": "post",
         "/api/lab/demo": "post",
         "/api/security/scan": "post",
         "/api/security/protect": "post",
@@ -74,11 +75,25 @@ def test_openapi_matches_running_app():
         "/api/reports/generate": "post",
         "/api/results": "get",
         "/api/reports": "get",
+        "/api/security/reports": "get",
+        "/api/security/reports/{report_id}": "get",
+        "/api/security/reports/{report_id}/export/json": "get",
+        "/api/security/reports/{report_id}/export/pdf": "get",
+        "/api/simulations/{simulation_id}/security-report": "get",
+        "/api/security/benchmarks": ["post", "get"],
+        "/api/security/benchmarks/{benchmark_id}": "get",
+        "/api/security/benchmarks/{benchmark_id}/export/json": "get",
+        "/api/security/benchmarks/{benchmark_id}/export/csv": "get",
     }
     assert {path: list(methods) for path, methods in schema["paths"].items()} == {
-        path: [method] for path, method in expected_paths.items()
+        path: method if isinstance(method, list) else [method]
+        for path, method in expected_paths.items()
     }
-    assert len({operation["operationId"] for path in schema["paths"].values() for operation in path.values()}) == len(expected_paths)
+    expected_operations = sum(
+        len(method) if isinstance(method, list) else 1
+        for method in expected_paths.values()
+    )
+    assert len({operation["operationId"] for path in schema["paths"].values() for operation in path.values()}) == expected_operations
     required_models = {
         "Satellite", "Gateway", "Terminal", "Client", "Route", "Incident",
         "SecurityPolicy", "Topology", "Finding", "RecoveryPlan", "TestResult", "Report",

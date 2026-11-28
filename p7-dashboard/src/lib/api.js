@@ -48,11 +48,15 @@ export const api = {
   importTopology: (topology) => request('POST', '/api/topology/import', { topology }),
   topology: (version) => request('GET', `/api/topology?topology_version=${encodeURIComponent(version)}`),
   run: (runId) => request('GET', `/api/runs/${encodeURIComponent(runId)}`),
-  risks: () => request('GET', '/api/topology/risks'),
+  risks: (version) => request('GET', `/api/topology/risks${version ? `?topology_version=${encodeURIComponent(version)}` : ''}`),
   qkdStatus: (signal) => request('GET', '/api/keys/qkd/status', undefined, signal),
-  qkdMetrics: (signal) => request('GET', '/api/keys/qkd/metrics?history=20', undefined, signal),
-  qkdAudit: (signal) => request('GET', '/api/keys/qkd/audit?limit=8', undefined, signal),
+  qkdMetrics: (signal) => request('GET', '/api/keys/qkd/metrics?history=50', undefined, signal),
+  qkdAudit: (signal) => request('GET', '/api/keys/qkd/audit?limit=100', undefined, signal),
   keyStatus: (runId) => request('GET', `/api/keys/status${runId ? `?run_id=${encodeURIComponent(runId)}` : ''}`),
+  securityReport: (runId) => request('GET', `/api/simulations/${encodeURIComponent(runId)}/security-report`),
+  cryptoBenchmarks: (limit = 20) => request('GET', `/api/security/benchmarks?limit=${encodeURIComponent(limit)}`),
+  cryptoBenchmark: (benchmarkId) => request('GET', `/api/security/benchmarks/${encodeURIComponent(benchmarkId)}`),
+  runCryptoBenchmark: (config) => request('POST', '/api/security/benchmarks', config),
   scan: (run) => request('POST', '/api/security/scan', ref(run)),
   protect: (run) => request('POST', '/api/security/protect', ref(run)),
   retest: (run) => request('POST', '/api/security/retest', ref(run)),
@@ -64,6 +68,7 @@ export const api = {
   reports: (runId) => request('GET', `/api/reports?run_id=${encodeURIComponent(runId)}`),
   report: (run) => request('POST', '/api/reports/generate', ref(run)),
   evidence: (runId, reference) => request('GET', `/api/runs/${encodeURIComponent(runId)}/evidence/${encodeURIComponent(reference)}`),
+  responseBrief: (runId, signal) => request('POST', `/api/runs/${encodeURIComponent(runId)}/response-brief?use_model=true`, undefined, signal),
 }
 
 // Workflow order enforced by the backend (orchestration/workflow.py STAGES).

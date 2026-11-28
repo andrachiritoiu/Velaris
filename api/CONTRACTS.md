@@ -35,8 +35,20 @@ Use [openapi.json](openapi.json) for client generation and request/response fiel
 | `GET /api/results` | Optional `run_id` query parameter | `ResultsResponse` |
 | `POST /api/reports/generate` | `RunReference` | `201 Report` |
 | `GET /api/reports` | Optional `run_id` query parameter | `ReportsResponse` |
+| `GET /api/security/reports` | Optional `simulation_id` query parameter | Report summaries |
+| `GET /api/security/reports/{report_id}` | Report ID | Full security evidence report |
+| `GET /api/security/reports/{report_id}/export/json` | Report ID | JSON attachment |
+| `GET /api/security/reports/{report_id}/export/pdf` | Report ID | PDF attachment |
+| `GET /api/simulations/{simulation_id}/security-report` | Simulation/run ID | Latest report, or a report generated from the persisted run |
+| `POST /api/security/benchmarks` | Optional `BenchmarkConfig` body | `201 BenchmarkResult`, synchronously executed and persisted |
+| `GET /api/security/benchmarks` | Optional `limit` query, 1–100 | Newest-first benchmark summaries |
+| `GET /api/security/benchmarks/{benchmark_id}` | Benchmark ID | Full benchmark result |
+| `GET /api/security/benchmarks/{benchmark_id}/export/json` | Benchmark ID | Full JSON attachment |
+| `GET /api/security/benchmarks/{benchmark_id}/export/csv` | Benchmark ID | Tidy CSV attachment |
 
 `RunReference` contains `run_id` and `topology_version`. The backend starts a new run at stage `imported` with status `pending`. The workflow stages progress through `detected`, `protected`, `retested`, `incident`, `planned`, `recovered`, `validated` and `reported`.
+
+`POST /api/security/benchmarks` executes both cryptographic profiles synchronously and stores one result. A second concurrent run returns `409`; an unavailable native PQC provider returns `503`. The result is independent of a simulation run and contains only timings, sizes, outcomes, provider metadata, configuration, and limitations.
 
 Health, topology, run status, incident declarations, and persisted result and report reads use the P1 backend. Calls awaiting an integration return `503` when requested at the correct stage. Run-scoped mutations check the version and predecessor stage before invoking an adapter. An empty results or reports list means no records have been saved for the requested scope. See [Workflow and integration](WORKFLOW.md).
 
@@ -56,7 +68,9 @@ Errors use `{"error":{"code":"…","message":"…"}}`. Validation messages omit 
 
 `POST /api/lab/demo` accepts `gateway_quarantined`, `satellite_loss`, or `qkd_unavailable` as `incident_type`. The default is `gateway_quarantined`. The response includes the run, topology, findings, incident, plan, execution receipt, results, report, recorded events, scan evidence references, crypto map, and key provider snapshot. Use its `crypto_map` and `key_providers` to display key state for the demo. In P6 mode, staged consumers can pass `run_id` to `/api/keys/status` to read that run’s inventory. The `/api/keys/qkd/*` endpoints report the separate P5 diagnostic fixture.
 
-The evidence endpoint resolves a reference within its original `run_id`. It returns `404` for a missing run or proof record. In the integrated P6 response, `scan_evidence` maps route IDs to proof references, and each observed finding or test supplies its own `evidence_ref`. Pair a verified restoration with its accepted receiver verdict when replaying delivery. Use the optional `observation` on `Finding` and `TestResult` for inline delivery metadata. [Runtime modes and demo workflow](WORKFLOW.md#runtime-modes)
+The evidence endpoint resolves a reference within its original `run_id`. It returns `404` for a missing run or proof record. In the integrated P6 response, `scan_evidence` maps route IDs to proof references, and each observed finding or test supplies its own `evidence_ref`. Pair a verified restoration with its accepted receiver verdict when replaying delivery. Use the optional `observation` on `Finding` and `TestResult` for inline delivery metadata. Pass `topology_version` to `/api/topology/risks` to keep the assessment tied to the imported topology on screen. [Runtime modes and demo workflow](WORKFLOW.md#runtime-modes)
+
+For a P6 traffic scan, configure one initial route per client with `encryption` set to `plaintext` or `aes_256_gcm`. Set `key_source` on an encrypted route to choose the initial simulated key source. The scanner records encryption only after it verifies a synthetic delivery. A standby route with `encryption: "unknown"` has no initial probe. A plaintext finding includes an AES-256-GCM recommendation and a policy-approved candidate key source when one is available on its route.
 
 ## Try topology import
 

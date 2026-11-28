@@ -1,0 +1,2267 @@
+{
+  "priority_mode": "strict",
+  "scenarios": {
+    "satellite_loss": {
+      "optimizer": {
+        "strategy": "optimizer",
+        "clients_restored": 2,
+        "clients_total": 5,
+        "restored_priority": 10,
+        "restored_mbps": 50.0,
+        "demanded_mbps": 110.0,
+        "policy_violations": 0,
+        "solver_status": "OPTIMAL",
+        "solve_ms": 5.21,
+        "allocations": [
+          {
+            "client_id": "CL-EMS",
+            "route_id": "R:GW-BTZ:SAT-B:T-EMS-2",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-MIL",
+            "route_id": "R:GW-BTZ:SAT-C:T-MIL-2",
+            "key_source": "qkd_emulated"
+          }
+        ],
+        "unrestored": {
+          "CL-GOV": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-B has 15 Mbps left; GW-BTZ has 10 Mbps left",
+          "CL-CI": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-B has 15 Mbps left; GW-BTZ has 10 Mbps left",
+          "CL-COM": "NO_ELIGIBLE_ROUTE (SATELLITE_LOST): SATELLITE_LOST: SAT-A"
+        },
+        "rule_violations": []
+      },
+      "baseline_greedy": {
+        "strategy": "baseline_greedy",
+        "clients_restored": 2,
+        "clients_total": 5,
+        "restored_priority": 10,
+        "restored_mbps": 50.0,
+        "demanded_mbps": 110.0,
+        "policy_violations": 0,
+        "solver_status": "HEURISTIC",
+        "solve_ms": 0.07,
+        "allocations": [
+          {
+            "client_id": "CL-EMS",
+            "route_id": "R:GW-BTZ:SAT-B:T-EMS-2",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-MIL",
+            "route_id": "R:GW-BTZ:SAT-C:T-MIL-2",
+            "key_source": "qkd_emulated"
+          }
+        ],
+        "unrestored": {
+          "CL-GOV": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-B has 15 Mbps left; GW-BTZ has 10 Mbps left",
+          "CL-CI": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-B has 15 Mbps left; GW-BTZ has 10 Mbps left",
+          "CL-COM": "NO_ELIGIBLE_ROUTE (SATELLITE_LOST): SATELLITE_LOST: SAT-A"
+        },
+        "rule_violations": []
+      },
+      "baseline_naive": {
+        "strategy": "baseline_naive",
+        "clients_restored": 2,
+        "clients_total": 5,
+        "restored_priority": 10,
+        "restored_mbps": 50.0,
+        "demanded_mbps": 110.0,
+        "policy_violations": 0,
+        "solver_status": "HEURISTIC",
+        "solve_ms": 0.03,
+        "allocations": [
+          {
+            "client_id": "CL-EMS",
+            "route_id": "R:GW-BTZ:SAT-B:T-EMS-2",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-MIL",
+            "route_id": "R:GW-BTZ:SAT-C:T-MIL-2",
+            "key_source": "qkd_emulated"
+          }
+        ],
+        "unrestored": {
+          "CL-GOV": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-B has 15 Mbps left; GW-BTZ has 10 Mbps left",
+          "CL-CI": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-B has 15 Mbps left; GW-BTZ has 10 Mbps left",
+          "CL-COM": "NO_ELIGIBLE_ROUTE (SATELLITE_LOST): SATELLITE_LOST: SAT-A"
+        },
+        "rule_violations": []
+      }
+    },
+    "satellite_loss_qkd_exhausted": {
+      "optimizer": {
+        "strategy": "optimizer",
+        "clients_restored": 3,
+        "clients_total": 5,
+        "restored_priority": 12,
+        "restored_mbps": 75.0,
+        "demanded_mbps": 110.0,
+        "policy_violations": 0,
+        "solver_status": "OPTIMAL",
+        "solve_ms": 2.58,
+        "allocations": [
+          {
+            "client_id": "CL-CI",
+            "route_id": "R:GW-BTZ:SAT-B:T-CI-1",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-EMS",
+            "route_id": "R:GW-BUC:SAT-C:T-EMS-1",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-GOV",
+            "route_id": "R:GW-BTZ:SAT-B:T-GOV-2",
+            "key_source": "pqc"
+          }
+        ],
+        "unrestored": {
+          "CL-MIL": "NO_ELIGIBLE_ROUTE (NO_ALLOWED_KEY_SOURCE, SATELLITE_LOST): NO_ALLOWED_KEY_SOURCE: CL-MIL allows QKD, GW-BTZ offers PQC",
+          "CL-COM": "NO_ELIGIBLE_ROUTE (SATELLITE_LOST): SATELLITE_LOST: SAT-A"
+        },
+        "rule_violations": []
+      },
+      "baseline_greedy": {
+        "strategy": "baseline_greedy",
+        "clients_restored": 1,
+        "clients_total": 5,
+        "restored_priority": 5,
+        "restored_mbps": 30.0,
+        "demanded_mbps": 110.0,
+        "policy_violations": 0,
+        "solver_status": "HEURISTIC",
+        "solve_ms": 0.05,
+        "allocations": [
+          {
+            "client_id": "CL-EMS",
+            "route_id": "R:GW-BTZ:SAT-B:T-EMS-2",
+            "key_source": "pqc"
+          }
+        ],
+        "unrestored": {
+          "CL-MIL": "NO_ELIGIBLE_ROUTE (NO_ALLOWED_KEY_SOURCE, SATELLITE_LOST): NO_ALLOWED_KEY_SOURCE: CL-MIL allows QKD, GW-BTZ offers PQC",
+          "CL-GOV": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-B has 15 Mbps left",
+          "CL-CI": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-B has 15 Mbps left",
+          "CL-COM": "NO_ELIGIBLE_ROUTE (SATELLITE_LOST): SATELLITE_LOST: SAT-A"
+        },
+        "rule_violations": []
+      },
+      "baseline_naive": {
+        "strategy": "baseline_naive",
+        "clients_restored": 2,
+        "clients_total": 5,
+        "restored_priority": 10,
+        "restored_mbps": 50.0,
+        "demanded_mbps": 110.0,
+        "policy_violations": 1,
+        "solver_status": "HEURISTIC",
+        "solve_ms": 0.02,
+        "allocations": [
+          {
+            "client_id": "CL-EMS",
+            "route_id": "R:GW-BTZ:SAT-B:T-EMS-2",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-MIL",
+            "route_id": "R:GW-BTZ:SAT-C:T-MIL-2",
+            "key_source": "pqc"
+          }
+        ],
+        "unrestored": {
+          "CL-GOV": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-B has 15 Mbps left; GW-BTZ has 10 Mbps left",
+          "CL-CI": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-B has 15 Mbps left; GW-BTZ has 10 Mbps left",
+          "CL-COM": "NO_ELIGIBLE_ROUTE (SATELLITE_LOST): SATELLITE_LOST: SAT-A"
+        },
+        "rule_violations": [
+          "CL-MIL: key source PQC not allowed by policy"
+        ]
+      }
+    },
+    "gateway_quarantined": {
+      "optimizer": {
+        "strategy": "optimizer",
+        "clients_restored": 2,
+        "clients_total": 5,
+        "restored_priority": 10,
+        "restored_mbps": 50.0,
+        "demanded_mbps": 110.0,
+        "policy_violations": 0,
+        "solver_status": "OPTIMAL",
+        "solve_ms": 3.03,
+        "allocations": [
+          {
+            "client_id": "CL-EMS",
+            "route_id": "R:GW-BTZ:SAT-B:T-EMS-2",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-MIL",
+            "route_id": "R:GW-BTZ:SAT-C:T-MIL-2",
+            "key_source": "qkd_emulated"
+          }
+        ],
+        "unrestored": {
+          "CL-GOV": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-B has 15 Mbps left; GW-BTZ has 10 Mbps left",
+          "CL-CI": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-B has 15 Mbps left; GW-BTZ has 10 Mbps left",
+          "CL-COM": "NO_ELIGIBLE_ROUTE (GATEWAY_QUARANTINED): GATEWAY_QUARANTINED: GW-FRA"
+        },
+        "rule_violations": []
+      },
+      "baseline_greedy": {
+        "strategy": "baseline_greedy",
+        "clients_restored": 2,
+        "clients_total": 5,
+        "restored_priority": 10,
+        "restored_mbps": 50.0,
+        "demanded_mbps": 110.0,
+        "policy_violations": 0,
+        "solver_status": "HEURISTIC",
+        "solve_ms": 0.05,
+        "allocations": [
+          {
+            "client_id": "CL-EMS",
+            "route_id": "R:GW-BTZ:SAT-B:T-EMS-2",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-MIL",
+            "route_id": "R:GW-BTZ:SAT-C:T-MIL-2",
+            "key_source": "qkd_emulated"
+          }
+        ],
+        "unrestored": {
+          "CL-GOV": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-B has 15 Mbps left; GW-BTZ has 10 Mbps left",
+          "CL-CI": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-B has 15 Mbps left; GW-BTZ has 10 Mbps left",
+          "CL-COM": "NO_ELIGIBLE_ROUTE (GATEWAY_QUARANTINED): GATEWAY_QUARANTINED: GW-FRA"
+        },
+        "rule_violations": []
+      },
+      "baseline_naive": {
+        "strategy": "baseline_naive",
+        "clients_restored": 2,
+        "clients_total": 5,
+        "restored_priority": 10,
+        "restored_mbps": 50.0,
+        "demanded_mbps": 110.0,
+        "policy_violations": 0,
+        "solver_status": "HEURISTIC",
+        "solve_ms": 0.06,
+        "allocations": [
+          {
+            "client_id": "CL-EMS",
+            "route_id": "R:GW-BTZ:SAT-B:T-EMS-2",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-MIL",
+            "route_id": "R:GW-BTZ:SAT-C:T-MIL-2",
+            "key_source": "qkd_emulated"
+          }
+        ],
+        "unrestored": {
+          "CL-GOV": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-B has 15 Mbps left; GW-BTZ has 10 Mbps left",
+          "CL-CI": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-B has 15 Mbps left; GW-BTZ has 10 Mbps left",
+          "CL-COM": "NO_ELIGIBLE_ROUTE (GATEWAY_QUARANTINED): GATEWAY_QUARANTINED: GW-FRA"
+        },
+        "rule_violations": []
+      }
+    },
+    "qkd_unavailable_frankfurt": {
+      "optimizer": {
+        "strategy": "optimizer",
+        "clients_restored": 4,
+        "clients_total": 5,
+        "restored_priority": 15,
+        "restored_mbps": 90.0,
+        "demanded_mbps": 110.0,
+        "policy_violations": 0,
+        "solver_status": "OPTIMAL",
+        "solve_ms": 2.73,
+        "allocations": [
+          {
+            "client_id": "CL-COM",
+            "route_id": "R:GW-FRA:SAT-A:T-COM-1",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-EMS",
+            "route_id": "R:GW-BTZ:SAT-B:T-EMS-2",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-GOV",
+            "route_id": "R:GW-FRA:SAT-A:T-GOV-1",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-MIL",
+            "route_id": "R:GW-BTZ:SAT-C:T-MIL-2",
+            "key_source": "qkd_emulated"
+          }
+        ],
+        "unrestored": {
+          "CL-CI": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-B has 15 Mbps left; GW-BTZ has 10 Mbps left"
+        },
+        "rule_violations": []
+      },
+      "baseline_greedy": {
+        "strategy": "baseline_greedy",
+        "clients_restored": 4,
+        "clients_total": 5,
+        "restored_priority": 15,
+        "restored_mbps": 90.0,
+        "demanded_mbps": 110.0,
+        "policy_violations": 0,
+        "solver_status": "HEURISTIC",
+        "solve_ms": 0.1,
+        "allocations": [
+          {
+            "client_id": "CL-EMS",
+            "route_id": "R:GW-BTZ:SAT-B:T-EMS-2",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-MIL",
+            "route_id": "R:GW-BTZ:SAT-C:T-MIL-2",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-GOV",
+            "route_id": "R:GW-FRA:SAT-A:T-GOV-1",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-COM",
+            "route_id": "R:GW-FRA:SAT-A:T-COM-1",
+            "key_source": "pqc"
+          }
+        ],
+        "unrestored": {
+          "CL-CI": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-B has 15 Mbps left; GW-BTZ has 10 Mbps left"
+        },
+        "rule_violations": []
+      },
+      "baseline_naive": {
+        "strategy": "baseline_naive",
+        "clients_restored": 4,
+        "clients_total": 5,
+        "restored_priority": 15,
+        "restored_mbps": 90.0,
+        "demanded_mbps": 110.0,
+        "policy_violations": 0,
+        "solver_status": "HEURISTIC",
+        "solve_ms": 0.02,
+        "allocations": [
+          {
+            "client_id": "CL-EMS",
+            "route_id": "R:GW-BTZ:SAT-B:T-EMS-2",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-MIL",
+            "route_id": "R:GW-BTZ:SAT-C:T-MIL-2",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-GOV",
+            "route_id": "R:GW-FRA:SAT-A:T-GOV-1",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-COM",
+            "route_id": "R:GW-FRA:SAT-A:T-COM-1",
+            "key_source": "pqc"
+          }
+        ],
+        "unrestored": {
+          "CL-CI": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-B has 15 Mbps left; GW-BTZ has 10 Mbps left"
+        },
+        "rule_violations": []
+      }
+    },
+    "random_seed_0": {
+      "optimizer": {
+        "strategy": "optimizer",
+        "clients_restored": 19,
+        "clients_total": 40,
+        "restored_priority": 69,
+        "restored_mbps": 275.0,
+        "demanded_mbps": 740.0,
+        "policy_violations": 0,
+        "solver_status": "OPTIMAL",
+        "solve_ms": 19.55,
+        "allocations": [
+          {
+            "client_id": "CL-0",
+            "route_id": "R:GW-2:SAT-3:T-0",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-10",
+            "route_id": "R:GW-1:SAT-1:T-10",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-13",
+            "route_id": "R:GW-0:SAT-3:T-13",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-14",
+            "route_id": "R:GW-0:SAT-2:T-14",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-15",
+            "route_id": "R:GW-0:SAT-3:T-15",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-17",
+            "route_id": "R:GW-0:SAT-5:T-17",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-2",
+            "route_id": "R:GW-0:SAT-1:T-2",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-22",
+            "route_id": "R:GW-1:SAT-1:T-22",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-24",
+            "route_id": "R:GW-2:SAT-5:T-24",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-25",
+            "route_id": "R:GW-0:SAT-5:T-25",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-28",
+            "route_id": "R:GW-3:SAT-5:T-28",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-3",
+            "route_id": "R:GW-3:SAT-2:T-3",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-32",
+            "route_id": "R:GW-2:SAT-5:T-32",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-34",
+            "route_id": "R:GW-0:SAT-2:T-34",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-38",
+            "route_id": "R:GW-4:SAT-4:T-38",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-39",
+            "route_id": "R:GW-4:SAT-1:T-39",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-4",
+            "route_id": "R:GW-3:SAT-4:T-4",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-5",
+            "route_id": "R:GW-0:SAT-4:T-5",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-6",
+            "route_id": "R:GW-2:SAT-3:T-6",
+            "key_source": "qkd_emulated"
+          }
+        ],
+        "unrestored": {
+          "CL-1": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left",
+          "CL-7": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 0 Mbps left",
+          "CL-8": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left",
+          "CL-9": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 0 Mbps left",
+          "CL-11": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 5 Mbps left",
+          "CL-12": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 5 Mbps left",
+          "CL-16": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left",
+          "CL-18": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-3 has 0 Mbps left",
+          "CL-19": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left",
+          "CL-20": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-3 has 0 Mbps left",
+          "CL-21": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-5 has 0 Mbps left",
+          "CL-23": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left",
+          "CL-26": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 5 Mbps left",
+          "CL-27": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left",
+          "CL-29": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 5 Mbps left",
+          "CL-30": "NO_ELIGIBLE_ROUTE (SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-31": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-3 has 0 Mbps left",
+          "CL-33": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-5 has 0 Mbps left",
+          "CL-35": "NO_ELIGIBLE_ROUTE (SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-36": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-5 has 0 Mbps left",
+          "CL-37": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-5 has 0 Mbps left"
+        },
+        "rule_violations": []
+      },
+      "baseline_greedy": {
+        "strategy": "baseline_greedy",
+        "clients_restored": 18,
+        "clients_total": 40,
+        "restored_priority": 64,
+        "restored_mbps": 270.0,
+        "demanded_mbps": 740.0,
+        "policy_violations": 0,
+        "solver_status": "HEURISTIC",
+        "solve_ms": 0.18,
+        "allocations": [
+          {
+            "client_id": "CL-4",
+            "route_id": "R:GW-3:SAT-4:T-4",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-13",
+            "route_id": "R:GW-0:SAT-3:T-13",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-38",
+            "route_id": "R:GW-4:SAT-4:T-38",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-5",
+            "route_id": "R:GW-0:SAT-4:T-5",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-24",
+            "route_id": "R:GW-2:SAT-5:T-24",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-6",
+            "route_id": "R:GW-2:SAT-3:T-6",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-14",
+            "route_id": "R:GW-0:SAT-2:T-14",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-3",
+            "route_id": "R:GW-3:SAT-2:T-3",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-39",
+            "route_id": "R:GW-0:SAT-3:T-39",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-10",
+            "route_id": "R:GW-1:SAT-1:T-10",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-17",
+            "route_id": "R:GW-0:SAT-5:T-17",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-22",
+            "route_id": "R:GW-1:SAT-1:T-22",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-25",
+            "route_id": "R:GW-0:SAT-5:T-25",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-26",
+            "route_id": "R:GW-2:SAT-2:T-26",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-28",
+            "route_id": "R:GW-3:SAT-5:T-28",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-2",
+            "route_id": "R:GW-0:SAT-1:T-2",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-32",
+            "route_id": "R:GW-2:SAT-5:T-32",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-34",
+            "route_id": "R:GW-1:SAT-1:T-34",
+            "key_source": "qkd_emulated"
+          }
+        ],
+        "unrestored": {
+          "CL-0": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-3 has 0 Mbps left",
+          "CL-1": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left",
+          "CL-7": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 10 Mbps left",
+          "CL-8": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left",
+          "CL-9": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 10 Mbps left",
+          "CL-11": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-12": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-15": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-3 has 0 Mbps left",
+          "CL-16": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left",
+          "CL-18": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-3 has 0 Mbps left",
+          "CL-19": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left",
+          "CL-20": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-3 has 0 Mbps left",
+          "CL-21": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-5 has 0 Mbps left",
+          "CL-23": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left",
+          "CL-27": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left",
+          "CL-29": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-30": "NO_ELIGIBLE_ROUTE (SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-31": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-3 has 0 Mbps left",
+          "CL-33": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-5 has 0 Mbps left",
+          "CL-35": "NO_ELIGIBLE_ROUTE (SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-36": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-5 has 0 Mbps left",
+          "CL-37": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-5 has 0 Mbps left"
+        },
+        "rule_violations": []
+      },
+      "baseline_naive": {
+        "strategy": "baseline_naive",
+        "clients_restored": 18,
+        "clients_total": 40,
+        "restored_priority": 64,
+        "restored_mbps": 270.0,
+        "demanded_mbps": 740.0,
+        "policy_violations": 0,
+        "solver_status": "HEURISTIC",
+        "solve_ms": 0.14,
+        "allocations": [
+          {
+            "client_id": "CL-4",
+            "route_id": "R:GW-3:SAT-4:T-4",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-13",
+            "route_id": "R:GW-0:SAT-3:T-13",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-38",
+            "route_id": "R:GW-4:SAT-4:T-38",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-5",
+            "route_id": "R:GW-0:SAT-4:T-5",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-24",
+            "route_id": "R:GW-2:SAT-5:T-24",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-6",
+            "route_id": "R:GW-2:SAT-3:T-6",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-14",
+            "route_id": "R:GW-0:SAT-2:T-14",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-3",
+            "route_id": "R:GW-3:SAT-2:T-3",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-39",
+            "route_id": "R:GW-0:SAT-3:T-39",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-10",
+            "route_id": "R:GW-1:SAT-1:T-10",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-17",
+            "route_id": "R:GW-0:SAT-5:T-17",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-22",
+            "route_id": "R:GW-1:SAT-1:T-22",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-25",
+            "route_id": "R:GW-0:SAT-5:T-25",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-26",
+            "route_id": "R:GW-2:SAT-2:T-26",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-28",
+            "route_id": "R:GW-3:SAT-5:T-28",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-2",
+            "route_id": "R:GW-0:SAT-1:T-2",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-32",
+            "route_id": "R:GW-2:SAT-5:T-32",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-34",
+            "route_id": "R:GW-1:SAT-1:T-34",
+            "key_source": "qkd_emulated"
+          }
+        ],
+        "unrestored": {
+          "CL-0": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-3 has 0 Mbps left",
+          "CL-1": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left",
+          "CL-7": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 10 Mbps left",
+          "CL-8": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left",
+          "CL-9": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 10 Mbps left",
+          "CL-11": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-12": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-15": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-3 has 0 Mbps left",
+          "CL-16": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left",
+          "CL-18": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-3 has 0 Mbps left",
+          "CL-19": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left",
+          "CL-20": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-3 has 0 Mbps left",
+          "CL-21": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-5 has 0 Mbps left",
+          "CL-23": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left",
+          "CL-27": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left",
+          "CL-29": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-30": "NO_ELIGIBLE_ROUTE (SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-31": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-3 has 0 Mbps left",
+          "CL-33": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-5 has 0 Mbps left",
+          "CL-35": "NO_ELIGIBLE_ROUTE (SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-36": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-5 has 0 Mbps left",
+          "CL-37": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-5 has 0 Mbps left"
+        },
+        "rule_violations": []
+      }
+    },
+    "random_seed_1": {
+      "optimizer": {
+        "strategy": "optimizer",
+        "clients_restored": 20,
+        "clients_total": 40,
+        "restored_priority": 81,
+        "restored_mbps": 255.0,
+        "demanded_mbps": 685.0,
+        "policy_violations": 0,
+        "solver_status": "OPTIMAL",
+        "solve_ms": 46.66,
+        "allocations": [
+          {
+            "client_id": "CL-0",
+            "route_id": "R:GW-3:SAT-3:T-0",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-1",
+            "route_id": "R:GW-4:SAT-3:T-1",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-10",
+            "route_id": "R:GW-0:SAT-4:T-10",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-12",
+            "route_id": "R:GW-0:SAT-4:T-12",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-13",
+            "route_id": "R:GW-2:SAT-3:T-13",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-14",
+            "route_id": "R:GW-2:SAT-2:T-14",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-19",
+            "route_id": "R:GW-3:SAT-5:T-19",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-22",
+            "route_id": "R:GW-4:SAT-1:T-22",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-24",
+            "route_id": "R:GW-2:SAT-5:T-24",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-26",
+            "route_id": "R:GW-4:SAT-5:T-26",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-27",
+            "route_id": "R:GW-3:SAT-1:T-27",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-28",
+            "route_id": "R:GW-2:SAT-2:T-28",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-29",
+            "route_id": "R:GW-2:SAT-1:T-29",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-3",
+            "route_id": "R:GW-3:SAT-5:T-3",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-31",
+            "route_id": "R:GW-0:SAT-4:T-31",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-32",
+            "route_id": "R:GW-2:SAT-4:T-32",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-35",
+            "route_id": "R:GW-4:SAT-4:T-35",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-7",
+            "route_id": "R:GW-1:SAT-1:T-7",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-8",
+            "route_id": "R:GW-4:SAT-2:T-8",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-9",
+            "route_id": "R:GW-3:SAT-3:T-9",
+            "key_source": "qkd_emulated"
+          }
+        ],
+        "unrestored": {
+          "CL-2": "NO_ELIGIBLE_ROUTE (NO_ALLOWED_KEY_SOURCE, SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-4": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 0 Mbps left",
+          "CL-5": "NO_ELIGIBLE_ROUTE (NO_ALLOWED_KEY_SOURCE, SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-6": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 5 Mbps left; GW-2 has 5 Mbps left",
+          "CL-11": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-3 has 0 Mbps left",
+          "CL-15": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 0 Mbps left",
+          "CL-16": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-5 has 0 Mbps left; GW-0 has 5 Mbps left",
+          "CL-17": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 5 Mbps left; GW-0 has 5 Mbps left",
+          "CL-18": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 0 Mbps left",
+          "CL-20": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 5 Mbps left",
+          "CL-21": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left",
+          "CL-23": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-3 has 0 Mbps left; GW-0 has 5 Mbps left",
+          "CL-25": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 0 Mbps left",
+          "CL-30": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 5 Mbps left; GW-0 has 5 Mbps left",
+          "CL-33": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 5 Mbps left",
+          "CL-34": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 5 Mbps left; GW-0 has 5 Mbps left",
+          "CL-36": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 0 Mbps left; GW-2 has 5 Mbps left",
+          "CL-37": "NO_ELIGIBLE_ROUTE (SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-38": "NO_ELIGIBLE_ROUTE (SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-39": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left"
+        },
+        "rule_violations": []
+      },
+      "baseline_greedy": {
+        "strategy": "baseline_greedy",
+        "clients_restored": 15,
+        "clients_total": 40,
+        "restored_priority": 63,
+        "restored_mbps": 260.0,
+        "demanded_mbps": 685.0,
+        "policy_violations": 0,
+        "solver_status": "HEURISTIC",
+        "solve_ms": 0.26,
+        "allocations": [
+          {
+            "client_id": "CL-6",
+            "route_id": "R:GW-2:SAT-2:T-6",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-8",
+            "route_id": "R:GW-3:SAT-5:T-8",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-10",
+            "route_id": "R:GW-0:SAT-4:T-10",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-11",
+            "route_id": "R:GW-4:SAT-3:T-11",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-14",
+            "route_id": "R:GW-2:SAT-2:T-14",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-7",
+            "route_id": "R:GW-1:SAT-1:T-7",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-12",
+            "route_id": "R:GW-0:SAT-4:T-12",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-31",
+            "route_id": "R:GW-0:SAT-1:T-31",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-13",
+            "route_id": "R:GW-2:SAT-3:T-13",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-19",
+            "route_id": "R:GW-3:SAT-5:T-19",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-0",
+            "route_id": "R:GW-3:SAT-3:T-0",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-21",
+            "route_id": "R:GW-1:SAT-4:T-21",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-32",
+            "route_id": "R:GW-4:SAT-2:T-32",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-22",
+            "route_id": "R:GW-4:SAT-1:T-22",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-39",
+            "route_id": "R:GW-3:SAT-4:T-39",
+            "key_source": "qkd_emulated"
+          }
+        ],
+        "unrestored": {
+          "CL-1": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-3 has 0 Mbps left",
+          "CL-2": "NO_ELIGIBLE_ROUTE (NO_ALLOWED_KEY_SOURCE, SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-3": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-5 has 0 Mbps left",
+          "CL-4": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 0 Mbps left",
+          "CL-5": "NO_ELIGIBLE_ROUTE (NO_ALLOWED_KEY_SOURCE, SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-9": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-3 has 0 Mbps left",
+          "CL-15": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 0 Mbps left",
+          "CL-16": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-5 has 0 Mbps left; GW-0 has 5 Mbps left",
+          "CL-17": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left; GW-0 has 5 Mbps left",
+          "CL-18": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 0 Mbps left",
+          "CL-20": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-23": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-3 has 0 Mbps left; GW-0 has 5 Mbps left",
+          "CL-24": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-5 has 0 Mbps left; GW-2 has 0 Mbps left",
+          "CL-25": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 0 Mbps left",
+          "CL-26": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-5 has 0 Mbps left",
+          "CL-27": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 0 Mbps left",
+          "CL-28": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-3 has 0 Mbps left",
+          "CL-29": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 0 Mbps left; GW-2 has 0 Mbps left",
+          "CL-30": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left; GW-0 has 5 Mbps left",
+          "CL-33": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-34": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left; GW-0 has 5 Mbps left",
+          "CL-35": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left",
+          "CL-36": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 0 Mbps left; GW-2 has 0 Mbps left",
+          "CL-37": "NO_ELIGIBLE_ROUTE (SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-38": "NO_ELIGIBLE_ROUTE (SATELLITE_LOST): SATELLITE_LOST: SAT-0"
+        },
+        "rule_violations": []
+      },
+      "baseline_naive": {
+        "strategy": "baseline_naive",
+        "clients_restored": 15,
+        "clients_total": 40,
+        "restored_priority": 67,
+        "restored_mbps": 255.0,
+        "demanded_mbps": 685.0,
+        "policy_violations": 1,
+        "solver_status": "HEURISTIC",
+        "solve_ms": 0.19,
+        "allocations": [
+          {
+            "client_id": "CL-6",
+            "route_id": "R:GW-2:SAT-2:T-6",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-8",
+            "route_id": "R:GW-3:SAT-5:T-8",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-10",
+            "route_id": "R:GW-0:SAT-4:T-10",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-11",
+            "route_id": "R:GW-4:SAT-3:T-11",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-14",
+            "route_id": "R:GW-2:SAT-2:T-14",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-7",
+            "route_id": "R:GW-1:SAT-1:T-7",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-12",
+            "route_id": "R:GW-0:SAT-4:T-12",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-31",
+            "route_id": "R:GW-0:SAT-1:T-31",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-13",
+            "route_id": "R:GW-2:SAT-3:T-13",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-19",
+            "route_id": "R:GW-3:SAT-5:T-19",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-0",
+            "route_id": "R:GW-3:SAT-3:T-0",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-3",
+            "route_id": "R:GW-0:SAT-1:T-3",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-21",
+            "route_id": "R:GW-1:SAT-4:T-21",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-32",
+            "route_id": "R:GW-4:SAT-2:T-32",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-22",
+            "route_id": "R:GW-4:SAT-4:T-22",
+            "key_source": "pqc"
+          }
+        ],
+        "unrestored": {
+          "CL-1": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-3 has 0 Mbps left",
+          "CL-2": "NO_ELIGIBLE_ROUTE (NO_ALLOWED_KEY_SOURCE, SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-4": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 0 Mbps left",
+          "CL-5": "NO_ELIGIBLE_ROUTE (NO_ALLOWED_KEY_SOURCE, SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-9": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-3 has 0 Mbps left",
+          "CL-15": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 0 Mbps left",
+          "CL-16": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-5 has 0 Mbps left; GW-0 has 0 Mbps left",
+          "CL-17": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left; GW-0 has 0 Mbps left",
+          "CL-18": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 0 Mbps left",
+          "CL-20": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-23": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-3 has 0 Mbps left; GW-0 has 0 Mbps left",
+          "CL-24": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-5 has 0 Mbps left; GW-2 has 0 Mbps left",
+          "CL-25": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 0 Mbps left",
+          "CL-26": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-5 has 0 Mbps left",
+          "CL-27": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 0 Mbps left",
+          "CL-28": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-3 has 0 Mbps left; GW-0 has 0 Mbps left",
+          "CL-29": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 0 Mbps left; GW-2 has 0 Mbps left",
+          "CL-30": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left; GW-0 has 0 Mbps left",
+          "CL-33": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-34": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left; GW-0 has 0 Mbps left",
+          "CL-35": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 5 Mbps left",
+          "CL-36": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 0 Mbps left; GW-2 has 0 Mbps left",
+          "CL-37": "NO_ELIGIBLE_ROUTE (SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-38": "NO_ELIGIBLE_ROUTE (SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-39": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 5 Mbps left"
+        },
+        "rule_violations": [
+          "CL-3: key source PQC not allowed by policy"
+        ]
+      }
+    },
+    "random_seed_2": {
+      "optimizer": {
+        "strategy": "optimizer",
+        "clients_restored": 18,
+        "clients_total": 40,
+        "restored_priority": 64,
+        "restored_mbps": 270.0,
+        "demanded_mbps": 725.0,
+        "policy_violations": 0,
+        "solver_status": "OPTIMAL",
+        "solve_ms": 32.76,
+        "allocations": [
+          {
+            "client_id": "CL-0",
+            "route_id": "R:GW-4:SAT-2:T-0",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-1",
+            "route_id": "R:GW-4:SAT-1:T-1",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-11",
+            "route_id": "R:GW-1:SAT-5:T-11",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-12",
+            "route_id": "R:GW-4:SAT-2:T-12",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-19",
+            "route_id": "R:GW-3:SAT-5:T-19",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-20",
+            "route_id": "R:GW-0:SAT-5:T-20",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-21",
+            "route_id": "R:GW-2:SAT-1:T-21",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-25",
+            "route_id": "R:GW-0:SAT-3:T-25",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-29",
+            "route_id": "R:GW-4:SAT-3:T-29",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-3",
+            "route_id": "R:GW-4:SAT-4:T-3",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-34",
+            "route_id": "R:GW-4:SAT-3:T-34",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-36",
+            "route_id": "R:GW-2:SAT-4:T-36",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-39",
+            "route_id": "R:GW-3:SAT-5:T-39",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-4",
+            "route_id": "R:GW-1:SAT-2:T-4",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-5",
+            "route_id": "R:GW-1:SAT-4:T-5",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-6",
+            "route_id": "R:GW-3:SAT-3:T-6",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-7",
+            "route_id": "R:GW-2:SAT-4:T-7",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-9",
+            "route_id": "R:GW-4:SAT-4:T-9",
+            "key_source": "pqc"
+          }
+        ],
+        "unrestored": {
+          "CL-2": "NO_ELIGIBLE_ROUTE (SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-8": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left",
+          "CL-10": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-3 has 0 Mbps left; GW-4 has 25 Mbps left",
+          "CL-13": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-14": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-15": "NO_ELIGIBLE_ROUTE (SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-16": "NO_ELIGIBLE_ROUTE (NO_ALLOWED_KEY_SOURCE): NO_ALLOWED_KEY_SOURCE: CL-16 allows QKD, GW-1 offers PQC",
+          "CL-17": "NO_ELIGIBLE_ROUTE (NO_ALLOWED_KEY_SOURCE): NO_ALLOWED_KEY_SOURCE: CL-17 allows QKD, GW-1 offers PQC",
+          "CL-18": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-22": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 10 Mbps left",
+          "CL-23": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 10 Mbps left",
+          "CL-24": "NO_ELIGIBLE_ROUTE (NO_ALLOWED_KEY_SOURCE): NO_ALLOWED_KEY_SOURCE: CL-24 allows QKD, GW-2 offers PQC",
+          "CL-26": "NO_ELIGIBLE_ROUTE (SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-27": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left",
+          "CL-28": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 10 Mbps left",
+          "CL-30": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left; GW-4 has 25 Mbps left",
+          "CL-31": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-32": "NO_ELIGIBLE_ROUTE (NO_ALLOWED_KEY_SOURCE, SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-33": "NO_ELIGIBLE_ROUTE (SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-35": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-37": "NO_ELIGIBLE_ROUTE (SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-38": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left"
+        },
+        "rule_violations": []
+      },
+      "baseline_greedy": {
+        "strategy": "baseline_greedy",
+        "clients_restored": 17,
+        "clients_total": 40,
+        "restored_priority": 63,
+        "restored_mbps": 275.0,
+        "demanded_mbps": 725.0,
+        "policy_violations": 0,
+        "solver_status": "HEURISTIC",
+        "solve_ms": 0.16,
+        "allocations": [
+          {
+            "client_id": "CL-12",
+            "route_id": "R:GW-4:SAT-2:T-12",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-29",
+            "route_id": "R:GW-4:SAT-3:T-29",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-5",
+            "route_id": "R:GW-1:SAT-4:T-5",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-6",
+            "route_id": "R:GW-3:SAT-3:T-6",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-1",
+            "route_id": "R:GW-2:SAT-3:T-1",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-11",
+            "route_id": "R:GW-1:SAT-5:T-11",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-35",
+            "route_id": "R:GW-3:SAT-1:T-35",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-19",
+            "route_id": "R:GW-3:SAT-5:T-19",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-39",
+            "route_id": "R:GW-3:SAT-5:T-39",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-7",
+            "route_id": "R:GW-2:SAT-4:T-7",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-9",
+            "route_id": "R:GW-4:SAT-4:T-9",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-28",
+            "route_id": "R:GW-4:SAT-4:T-28",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-34",
+            "route_id": "R:GW-4:SAT-3:T-34",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-20",
+            "route_id": "R:GW-0:SAT-5:T-20",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-25",
+            "route_id": "R:GW-4:SAT-1:T-25",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-4",
+            "route_id": "R:GW-1:SAT-2:T-4",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-0",
+            "route_id": "R:GW-4:SAT-2:T-0",
+            "key_source": "qkd_emulated"
+          }
+        ],
+        "unrestored": {
+          "CL-2": "NO_ELIGIBLE_ROUTE (SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-3": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 5 Mbps left",
+          "CL-8": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left",
+          "CL-10": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-3 has 0 Mbps left; GW-4 has 20 Mbps left",
+          "CL-13": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-14": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-15": "NO_ELIGIBLE_ROUTE (SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-16": "NO_ELIGIBLE_ROUTE (NO_ALLOWED_KEY_SOURCE): NO_ALLOWED_KEY_SOURCE: CL-16 allows QKD, GW-1 offers PQC",
+          "CL-17": "NO_ELIGIBLE_ROUTE (NO_ALLOWED_KEY_SOURCE): NO_ALLOWED_KEY_SOURCE: CL-17 allows QKD, GW-1 offers PQC",
+          "CL-18": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-21": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 5 Mbps left",
+          "CL-22": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 5 Mbps left",
+          "CL-23": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 5 Mbps left",
+          "CL-24": "NO_ELIGIBLE_ROUTE (NO_ALLOWED_KEY_SOURCE): NO_ALLOWED_KEY_SOURCE: CL-24 allows QKD, GW-2 offers PQC",
+          "CL-26": "NO_ELIGIBLE_ROUTE (SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-27": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left",
+          "CL-30": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left; GW-4 has 20 Mbps left",
+          "CL-31": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-32": "NO_ELIGIBLE_ROUTE (NO_ALLOWED_KEY_SOURCE, SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-33": "NO_ELIGIBLE_ROUTE (SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-36": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left",
+          "CL-37": "NO_ELIGIBLE_ROUTE (SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-38": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left"
+        },
+        "rule_violations": []
+      },
+      "baseline_naive": {
+        "strategy": "baseline_naive",
+        "clients_restored": 18,
+        "clients_total": 40,
+        "restored_priority": 66,
+        "restored_mbps": 280.0,
+        "demanded_mbps": 725.0,
+        "policy_violations": 1,
+        "solver_status": "HEURISTIC",
+        "solve_ms": 0.15,
+        "allocations": [
+          {
+            "client_id": "CL-12",
+            "route_id": "R:GW-4:SAT-2:T-12",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-29",
+            "route_id": "R:GW-4:SAT-3:T-29",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-5",
+            "route_id": "R:GW-1:SAT-4:T-5",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-6",
+            "route_id": "R:GW-3:SAT-3:T-6",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-1",
+            "route_id": "R:GW-2:SAT-3:T-1",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-11",
+            "route_id": "R:GW-1:SAT-5:T-11",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-35",
+            "route_id": "R:GW-3:SAT-1:T-35",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-19",
+            "route_id": "R:GW-3:SAT-5:T-19",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-39",
+            "route_id": "R:GW-3:SAT-5:T-39",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-7",
+            "route_id": "R:GW-2:SAT-4:T-7",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-9",
+            "route_id": "R:GW-4:SAT-4:T-9",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-28",
+            "route_id": "R:GW-4:SAT-4:T-28",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-34",
+            "route_id": "R:GW-4:SAT-3:T-34",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-24",
+            "route_id": "R:GW-2:SAT-1:T-24",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-20",
+            "route_id": "R:GW-0:SAT-5:T-20",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-25",
+            "route_id": "R:GW-4:SAT-1:T-25",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-4",
+            "route_id": "R:GW-1:SAT-2:T-4",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-0",
+            "route_id": "R:GW-4:SAT-2:T-0",
+            "key_source": "qkd_emulated"
+          }
+        ],
+        "unrestored": {
+          "CL-2": "NO_ELIGIBLE_ROUTE (SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-3": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 0 Mbps left",
+          "CL-8": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left",
+          "CL-10": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-3 has 0 Mbps left; GW-4 has 20 Mbps left",
+          "CL-13": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-14": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-15": "NO_ELIGIBLE_ROUTE (SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-16": "NO_ELIGIBLE_ROUTE (NO_ALLOWED_KEY_SOURCE): NO_ALLOWED_KEY_SOURCE: CL-16 allows QKD, GW-1 offers PQC",
+          "CL-17": "NO_ELIGIBLE_ROUTE (NO_ALLOWED_KEY_SOURCE): NO_ALLOWED_KEY_SOURCE: CL-17 allows QKD, GW-1 offers PQC",
+          "CL-18": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-21": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 0 Mbps left",
+          "CL-22": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 0 Mbps left",
+          "CL-23": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 0 Mbps left",
+          "CL-26": "NO_ELIGIBLE_ROUTE (SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-27": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left",
+          "CL-30": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left; GW-4 has 20 Mbps left",
+          "CL-31": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-32": "NO_ELIGIBLE_ROUTE (NO_ALLOWED_KEY_SOURCE, SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-33": "NO_ELIGIBLE_ROUTE (SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-36": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left",
+          "CL-37": "NO_ELIGIBLE_ROUTE (SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-38": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left"
+        },
+        "rule_violations": [
+          "CL-24: key source PQC not allowed by policy"
+        ]
+      }
+    },
+    "random_seed_3": {
+      "optimizer": {
+        "strategy": "optimizer",
+        "clients_restored": 14,
+        "clients_total": 40,
+        "restored_priority": 56,
+        "restored_mbps": 195.0,
+        "demanded_mbps": 710.0,
+        "policy_violations": 0,
+        "solver_status": "OPTIMAL",
+        "solve_ms": 28.25,
+        "allocations": [
+          {
+            "client_id": "CL-1",
+            "route_id": "R:GW-1:SAT-3:T-1",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-15",
+            "route_id": "R:GW-3:SAT-3:T-15",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-16",
+            "route_id": "R:GW-4:SAT-5:T-16",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-2",
+            "route_id": "R:GW-1:SAT-1:T-2",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-22",
+            "route_id": "R:GW-2:SAT-4:T-22",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-28",
+            "route_id": "R:GW-4:SAT-1:T-28",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-29",
+            "route_id": "R:GW-3:SAT-3:T-29",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-30",
+            "route_id": "R:GW-3:SAT-4:T-30",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-36",
+            "route_id": "R:GW-1:SAT-2:T-36",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-38",
+            "route_id": "R:GW-3:SAT-5:T-38",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-4",
+            "route_id": "R:GW-3:SAT-3:T-4",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-5",
+            "route_id": "R:GW-0:SAT-2:T-5",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-7",
+            "route_id": "R:GW-4:SAT-4:T-7",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-8",
+            "route_id": "R:GW-2:SAT-5:T-8",
+            "key_source": "pqc"
+          }
+        ],
+        "unrestored": {
+          "CL-0": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left; GW-4 has 0 Mbps left",
+          "CL-3": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 0 Mbps left; GW-4 has 0 Mbps left",
+          "CL-6": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-9": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 0 Mbps left",
+          "CL-10": "NO_ELIGIBLE_ROUTE (NO_ALLOWED_KEY_SOURCE, SATELLITE_LOST): NO_ALLOWED_KEY_SOURCE: CL-10 allows QKD, GW-0 offers PQC",
+          "CL-11": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-5 has 5 Mbps left; GW-4 has 0 Mbps left",
+          "CL-12": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left; GW-4 has 0 Mbps left",
+          "CL-13": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left; GW-4 has 0 Mbps left",
+          "CL-14": "NO_ELIGIBLE_ROUTE (NO_ALLOWED_KEY_SOURCE): NO_ALLOWED_KEY_SOURCE: CL-14 allows QKD, GW-0 offers PQC",
+          "CL-17": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-18": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-3 has 0 Mbps left",
+          "CL-19": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-20": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-5 has 5 Mbps left",
+          "CL-21": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left",
+          "CL-23": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 0 Mbps left",
+          "CL-24": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left",
+          "CL-25": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-26": "NO_ELIGIBLE_ROUTE (SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-27": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-31": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-5 has 5 Mbps left",
+          "CL-32": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-33": "NO_ELIGIBLE_ROUTE (SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-34": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 0 Mbps left; GW-4 has 0 Mbps left",
+          "CL-35": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-37": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 0 Mbps left",
+          "CL-39": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left"
+        },
+        "rule_violations": []
+      },
+      "baseline_greedy": {
+        "strategy": "baseline_greedy",
+        "clients_restored": 15,
+        "clients_total": 40,
+        "restored_priority": 54,
+        "restored_mbps": 185.0,
+        "demanded_mbps": 710.0,
+        "policy_violations": 0,
+        "solver_status": "HEURISTIC",
+        "solve_ms": 0.18,
+        "allocations": [
+          {
+            "client_id": "CL-0",
+            "route_id": "R:GW-4:SAT-2:T-0",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-2",
+            "route_id": "R:GW-1:SAT-1:T-2",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-16",
+            "route_id": "R:GW-4:SAT-4:T-16",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-28",
+            "route_id": "R:GW-2:SAT-3:T-28",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-8",
+            "route_id": "R:GW-2:SAT-5:T-8",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-1",
+            "route_id": "R:GW-1:SAT-2:T-1",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-29",
+            "route_id": "R:GW-0:SAT-4:T-29",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-25",
+            "route_id": "R:GW-1:SAT-2:T-25",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-15",
+            "route_id": "R:GW-3:SAT-3:T-15",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-24",
+            "route_id": "R:GW-4:SAT-3:T-24",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-4",
+            "route_id": "R:GW-3:SAT-4:T-4",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-39",
+            "route_id": "R:GW-3:SAT-5:T-39",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-30",
+            "route_id": "R:GW-4:SAT-5:T-30",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-38",
+            "route_id": "R:GW-3:SAT-5:T-38",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-23",
+            "route_id": "R:GW-1:SAT-1:T-23",
+            "key_source": "pqc"
+          }
+        ],
+        "unrestored": {
+          "CL-3": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 10 Mbps left; GW-4 has 0 Mbps left",
+          "CL-5": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-6": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-7": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left; GW-4 has 0 Mbps left",
+          "CL-9": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 10 Mbps left",
+          "CL-10": "NO_ELIGIBLE_ROUTE (NO_ALLOWED_KEY_SOURCE, SATELLITE_LOST): NO_ALLOWED_KEY_SOURCE: CL-10 allows QKD, GW-0 offers PQC",
+          "CL-11": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-5 has 5 Mbps left; GW-4 has 0 Mbps left",
+          "CL-12": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left; GW-4 has 0 Mbps left",
+          "CL-13": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left; GW-4 has 0 Mbps left",
+          "CL-14": "NO_ELIGIBLE_ROUTE (NO_ALLOWED_KEY_SOURCE): NO_ALLOWED_KEY_SOURCE: CL-14 allows QKD, GW-0 offers PQC",
+          "CL-17": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-18": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-3 has 0 Mbps left",
+          "CL-19": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-20": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-5 has 5 Mbps left",
+          "CL-21": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left",
+          "CL-22": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-26": "NO_ELIGIBLE_ROUTE (SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-27": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-31": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-5 has 5 Mbps left",
+          "CL-32": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-33": "NO_ELIGIBLE_ROUTE (SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-34": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 10 Mbps left; GW-4 has 0 Mbps left",
+          "CL-35": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-36": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-37": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 10 Mbps left"
+        },
+        "rule_violations": []
+      },
+      "baseline_naive": {
+        "strategy": "baseline_naive",
+        "clients_restored": 14,
+        "clients_total": 40,
+        "restored_priority": 54,
+        "restored_mbps": 195.0,
+        "demanded_mbps": 710.0,
+        "policy_violations": 1,
+        "solver_status": "HEURISTIC",
+        "solve_ms": 0.16,
+        "allocations": [
+          {
+            "client_id": "CL-0",
+            "route_id": "R:GW-4:SAT-2:T-0",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-2",
+            "route_id": "R:GW-1:SAT-1:T-2",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-16",
+            "route_id": "R:GW-4:SAT-4:T-16",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-28",
+            "route_id": "R:GW-2:SAT-3:T-28",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-8",
+            "route_id": "R:GW-2:SAT-5:T-8",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-1",
+            "route_id": "R:GW-1:SAT-2:T-1",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-12",
+            "route_id": "R:GW-0:SAT-5:T-12",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-29",
+            "route_id": "R:GW-0:SAT-4:T-29",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-25",
+            "route_id": "R:GW-1:SAT-2:T-25",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-15",
+            "route_id": "R:GW-3:SAT-3:T-15",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-24",
+            "route_id": "R:GW-4:SAT-3:T-24",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-4",
+            "route_id": "R:GW-3:SAT-4:T-4",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-32",
+            "route_id": "R:GW-4:SAT-1:T-32",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-23",
+            "route_id": "R:GW-1:SAT-1:T-23",
+            "key_source": "pqc"
+          }
+        ],
+        "unrestored": {
+          "CL-3": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 5 Mbps left; GW-4 has 0 Mbps left",
+          "CL-5": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left; GW-0 has 15 Mbps left",
+          "CL-6": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-7": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left; GW-4 has 0 Mbps left",
+          "CL-9": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 5 Mbps left",
+          "CL-10": "NO_ELIGIBLE_ROUTE (NO_ALLOWED_KEY_SOURCE, SATELLITE_LOST): NO_ALLOWED_KEY_SOURCE: CL-10 allows QKD, GW-0 offers PQC",
+          "CL-11": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-5 has 0 Mbps left; GW-4 has 0 Mbps left",
+          "CL-13": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left; GW-4 has 0 Mbps left",
+          "CL-14": "NO_ELIGIBLE_ROUTE (NO_ALLOWED_KEY_SOURCE): NO_ALLOWED_KEY_SOURCE: CL-14 allows QKD, GW-0 offers PQC",
+          "CL-17": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-18": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-3 has 0 Mbps left",
+          "CL-19": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-20": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-5 has 0 Mbps left; GW-0 has 15 Mbps left",
+          "CL-21": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left",
+          "CL-22": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-26": "NO_ELIGIBLE_ROUTE (SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-27": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-30": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left",
+          "CL-31": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-5 has 0 Mbps left",
+          "CL-33": "NO_ELIGIBLE_ROUTE (SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-34": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 5 Mbps left; GW-4 has 0 Mbps left",
+          "CL-35": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-36": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-37": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 5 Mbps left",
+          "CL-38": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left",
+          "CL-39": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left"
+        },
+        "rule_violations": [
+          "CL-12: key source PQC not allowed by policy"
+        ]
+      }
+    },
+    "random_seed_4": {
+      "optimizer": {
+        "strategy": "optimizer",
+        "clients_restored": 19,
+        "clients_total": 40,
+        "restored_priority": 70,
+        "restored_mbps": 270.0,
+        "demanded_mbps": 680.0,
+        "policy_violations": 0,
+        "solver_status": "OPTIMAL",
+        "solve_ms": 23.34,
+        "allocations": [
+          {
+            "client_id": "CL-0",
+            "route_id": "R:GW-0:SAT-5:T-0",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-1",
+            "route_id": "R:GW-4:SAT-1:T-1",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-10",
+            "route_id": "R:GW-3:SAT-2:T-10",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-13",
+            "route_id": "R:GW-3:SAT-2:T-13",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-15",
+            "route_id": "R:GW-3:SAT-4:T-15",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-18",
+            "route_id": "R:GW-2:SAT-4:T-18",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-2",
+            "route_id": "R:GW-1:SAT-2:T-2",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-20",
+            "route_id": "R:GW-3:SAT-3:T-20",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-21",
+            "route_id": "R:GW-0:SAT-1:T-21",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-24",
+            "route_id": "R:GW-3:SAT-3:T-24",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-25",
+            "route_id": "R:GW-2:SAT-2:T-25",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-26",
+            "route_id": "R:GW-2:SAT-3:T-26",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-28",
+            "route_id": "R:GW-3:SAT-5:T-28",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-36",
+            "route_id": "R:GW-0:SAT-5:T-36",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-37",
+            "route_id": "R:GW-1:SAT-4:T-37",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-4",
+            "route_id": "R:GW-3:SAT-1:T-4",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-6",
+            "route_id": "R:GW-1:SAT-2:T-6",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-8",
+            "route_id": "R:GW-1:SAT-1:T-8",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-9",
+            "route_id": "R:GW-2:SAT-4:T-9",
+            "key_source": "pqc"
+          }
+        ],
+        "unrestored": {
+          "CL-3": "NO_ELIGIBLE_ROUTE (NO_ALLOWED_KEY_SOURCE): NO_ALLOWED_KEY_SOURCE: CL-3 allows QKD, GW-2 offers PQC",
+          "CL-5": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left; GW-2 has 10 Mbps left",
+          "CL-7": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-3 has 0 Mbps left",
+          "CL-11": "NO_ELIGIBLE_ROUTE (NO_ALLOWED_KEY_SOURCE, SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-12": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left; GW-2 has 10 Mbps left",
+          "CL-14": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-16": "NO_ELIGIBLE_ROUTE (SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-17": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left",
+          "CL-19": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 0 Mbps left",
+          "CL-22": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 0 Mbps left",
+          "CL-23": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-27": "NO_ELIGIBLE_ROUTE (NO_ALLOWED_KEY_SOURCE): NO_ALLOWED_KEY_SOURCE: CL-27 allows QKD, GW-0 offers PQC",
+          "CL-29": "NO_ELIGIBLE_ROUTE (NO_ALLOWED_KEY_SOURCE): NO_ALLOWED_KEY_SOURCE: CL-29 allows QKD, GW-2 offers PQC",
+          "CL-30": "NO_ELIGIBLE_ROUTE (NO_ALLOWED_KEY_SOURCE): NO_ALLOWED_KEY_SOURCE: CL-30 allows QKD, GW-0 offers PQC",
+          "CL-31": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-3 has 0 Mbps left",
+          "CL-32": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-3 has 0 Mbps left; GW-1 has 0 Mbps left",
+          "CL-33": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left; GW-2 has 10 Mbps left",
+          "CL-34": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 0 Mbps left",
+          "CL-35": "NO_ELIGIBLE_ROUTE (SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-38": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 0 Mbps left",
+          "CL-39": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left"
+        },
+        "rule_violations": []
+      },
+      "baseline_greedy": {
+        "strategy": "baseline_greedy",
+        "clients_restored": 18,
+        "clients_total": 40,
+        "restored_priority": 67,
+        "restored_mbps": 265.0,
+        "demanded_mbps": 680.0,
+        "policy_violations": 0,
+        "solver_status": "HEURISTIC",
+        "solve_ms": 0.26,
+        "allocations": [
+          {
+            "client_id": "CL-24",
+            "route_id": "R:GW-3:SAT-3:T-24",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-36",
+            "route_id": "R:GW-0:SAT-5:T-36",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-1",
+            "route_id": "R:GW-4:SAT-1:T-1",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-25",
+            "route_id": "R:GW-2:SAT-2:T-25",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-28",
+            "route_id": "R:GW-3:SAT-5:T-28",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-37",
+            "route_id": "R:GW-1:SAT-4:T-37",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-6",
+            "route_id": "R:GW-1:SAT-2:T-6",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-13",
+            "route_id": "R:GW-3:SAT-2:T-13",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-21",
+            "route_id": "R:GW-0:SAT-1:T-21",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-20",
+            "route_id": "R:GW-3:SAT-3:T-20",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-10",
+            "route_id": "R:GW-3:SAT-2:T-10",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-9",
+            "route_id": "R:GW-2:SAT-4:T-9",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-26",
+            "route_id": "R:GW-2:SAT-3:T-26",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-2",
+            "route_id": "R:GW-1:SAT-2:T-2",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-8",
+            "route_id": "R:GW-1:SAT-1:T-8",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-0",
+            "route_id": "R:GW-0:SAT-1:T-0",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-18",
+            "route_id": "R:GW-2:SAT-4:T-18",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-15",
+            "route_id": "R:GW-3:SAT-4:T-15",
+            "key_source": "pqc"
+          }
+        ],
+        "unrestored": {
+          "CL-3": "NO_ELIGIBLE_ROUTE (NO_ALLOWED_KEY_SOURCE): NO_ALLOWED_KEY_SOURCE: CL-3 allows QKD, GW-2 offers PQC",
+          "CL-4": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left; GW-1 has 0 Mbps left",
+          "CL-5": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left; GW-2 has 10 Mbps left",
+          "CL-7": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-3 has 0 Mbps left",
+          "CL-11": "NO_ELIGIBLE_ROUTE (NO_ALLOWED_KEY_SOURCE, SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-12": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left; GW-2 has 10 Mbps left",
+          "CL-14": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-16": "NO_ELIGIBLE_ROUTE (SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-17": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left",
+          "CL-19": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 0 Mbps left",
+          "CL-22": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 0 Mbps left",
+          "CL-23": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-27": "NO_ELIGIBLE_ROUTE (NO_ALLOWED_KEY_SOURCE): NO_ALLOWED_KEY_SOURCE: CL-27 allows QKD, GW-0 offers PQC",
+          "CL-29": "NO_ELIGIBLE_ROUTE (NO_ALLOWED_KEY_SOURCE): NO_ALLOWED_KEY_SOURCE: CL-29 allows QKD, GW-2 offers PQC",
+          "CL-30": "NO_ELIGIBLE_ROUTE (NO_ALLOWED_KEY_SOURCE): NO_ALLOWED_KEY_SOURCE: CL-30 allows QKD, GW-0 offers PQC",
+          "CL-31": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-3 has 0 Mbps left",
+          "CL-32": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-3 has 0 Mbps left; GW-1 has 0 Mbps left",
+          "CL-33": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left; GW-2 has 10 Mbps left",
+          "CL-34": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 0 Mbps left",
+          "CL-35": "NO_ELIGIBLE_ROUTE (SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-38": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 0 Mbps left",
+          "CL-39": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left"
+        },
+        "rule_violations": []
+      },
+      "baseline_naive": {
+        "strategy": "baseline_naive",
+        "clients_restored": 17,
+        "clients_total": 40,
+        "restored_priority": 67,
+        "restored_mbps": 270.0,
+        "demanded_mbps": 680.0,
+        "policy_violations": 3,
+        "solver_status": "HEURISTIC",
+        "solve_ms": 0.16,
+        "allocations": [
+          {
+            "client_id": "CL-24",
+            "route_id": "R:GW-3:SAT-3:T-24",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-36",
+            "route_id": "R:GW-0:SAT-5:T-36",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-1",
+            "route_id": "R:GW-4:SAT-1:T-1",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-25",
+            "route_id": "R:GW-2:SAT-2:T-25",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-27",
+            "route_id": "R:GW-0:SAT-2:T-27",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-28",
+            "route_id": "R:GW-3:SAT-5:T-28",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-30",
+            "route_id": "R:GW-0:SAT-4:T-30",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-37",
+            "route_id": "R:GW-1:SAT-4:T-37",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-6",
+            "route_id": "R:GW-1:SAT-2:T-6",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-13",
+            "route_id": "R:GW-3:SAT-2:T-13",
+            "key_source": "qkd_emulated"
+          },
+          {
+            "client_id": "CL-21",
+            "route_id": "R:GW-0:SAT-1:T-21",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-20",
+            "route_id": "R:GW-3:SAT-3:T-20",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-9",
+            "route_id": "R:GW-2:SAT-4:T-9",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-26",
+            "route_id": "R:GW-2:SAT-3:T-26",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-3",
+            "route_id": "R:GW-2:SAT-1:T-3",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-2",
+            "route_id": "R:GW-1:SAT-2:T-2",
+            "key_source": "pqc"
+          },
+          {
+            "client_id": "CL-0",
+            "route_id": "R:GW-0:SAT-5:T-0",
+            "key_source": "pqc"
+          }
+        ],
+        "unrestored": {
+          "CL-4": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-5": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left; GW-2 has 0 Mbps left",
+          "CL-7": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-3 has 0 Mbps left; GW-2 has 0 Mbps left",
+          "CL-8": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 0 Mbps left",
+          "CL-10": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 0 Mbps left; GW-1 has 10 Mbps left",
+          "CL-11": "NO_ELIGIBLE_ROUTE (NO_ALLOWED_KEY_SOURCE, SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-12": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left; GW-2 has 0 Mbps left",
+          "CL-14": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left; GW-0 has 20 Mbps left",
+          "CL-15": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-16": "NO_ELIGIBLE_ROUTE (SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-17": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left",
+          "CL-18": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-4 has 0 Mbps left; GW-2 has 0 Mbps left",
+          "CL-19": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 0 Mbps left",
+          "CL-22": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 0 Mbps left",
+          "CL-23": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left",
+          "CL-29": "NO_ELIGIBLE_ROUTE (NO_ALLOWED_KEY_SOURCE): NO_ALLOWED_KEY_SOURCE: CL-29 allows QKD, GW-2 offers PQC",
+          "CL-31": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-3 has 0 Mbps left; GW-0 has 20 Mbps left",
+          "CL-32": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-3 has 0 Mbps left; GW-1 has 10 Mbps left",
+          "CL-33": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left; GW-2 has 0 Mbps left",
+          "CL-34": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 0 Mbps left",
+          "CL-35": "NO_ELIGIBLE_ROUTE (SATELLITE_LOST): SATELLITE_LOST: SAT-0",
+          "CL-38": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-1 has 0 Mbps left; GW-2 has 0 Mbps left",
+          "CL-39": "DISPLACED_BY_HIGHER_PRIORITY: CAPACITY_TAKEN_BY_HIGHER_PRIORITY: SAT-2 has 0 Mbps left"
+        },
+        "rule_violations": [
+          "CL-27: key source PQC not allowed by policy",
+          "CL-30: key source PQC not allowed by policy",
+          "CL-3: key source PQC not allowed by policy"
+        ]
+      }
+    }
+  }
+}

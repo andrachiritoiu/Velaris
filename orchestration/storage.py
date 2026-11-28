@@ -50,6 +50,20 @@ class StateStore:
                     document TEXT NOT NULL,
                     PRIMARY KEY (run_id, evidence_ref)
                 );
+                CREATE TABLE IF NOT EXISTS security_reports (
+                    report_id TEXT PRIMARY KEY NOT NULL,
+                    simulation_id TEXT NOT NULL REFERENCES runs(id),
+                    digest TEXT NOT NULL,
+                    document TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS security_reports_simulation
+                    ON security_reports(simulation_id);
+                CREATE TABLE IF NOT EXISTS crypto_benchmarks (
+                    benchmark_id TEXT PRIMARY KEY NOT NULL,
+                    document TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
                 """
             )
 
@@ -170,6 +184,110 @@ class StateStore:
         with self._connection() as connection:
             row = self._evidence_row(connection, run_id, evidence_ref)
             return None if row is None else json.loads(row["document"])
+
+    def save_security_report(
+        self,
+        report_id: str,
+        simulation_id: str,
+        digest: str,
+        document: dict[str, Any],
+        created_at: str,
+    ) -> None:
+        """Persist one sanitized security report, linked to its simulation run."""
+        if not isinstance(document, dict):
+            raise TypeError("Security report must be a JSON object")
+        document_json = json.dumps(document, sort_keys=True, allow_nan=False)
+        with self._connection() as connection:
+            try:
+                inserted = connection.execute(
+                    """
+                    INSERT INTO security_reports
+                        (report_id, simulation_id, digest, document, created_at)
+                    VALUES (?, ?, ?, ?, ?) ON CONFLICT(report_id) DO NOTHING
+                    """,
+                    (report_id, simulation_id, digest, document_json, created_at),
+                )
+            except sqlite3.IntegrityError as exc:
+                if exc.sqlite_errorcode == sqlite3.SQLITE_CONSTRAINT_FOREIGNKEY:
+                    raise RunNotFound(simulation_id) from None
+                raise
+            if inserted.rowcount == 0:
+                stored = self._security_report_row(connection, report_id)
+                if stored is None or stored["document"] != document_json:
+                    raise StateConflict("Security report identifier already has different content")
+
+    def get_security_report(self, report_id: str) -> dict[str, Any] | None:
+        with self._connection() as connection:
+            row = self._security_report_row(connection, report_id)
+            return None if row is None else json.loads(row["document"])
+
+    def list_security_reports(self, simulation_id: str | None = None) -> list[dict[str, Any]]:
+        with self._connection() as connection:
+            if simulation_id is None:
+                rows = connection.execute(
+                    "SELECT document FROM security_reports ORDER BY rowid"
+                ).fetchall()
+            else:
+                rows = connection.execute(
+                    "SELECT document FROM security_reports WHERE simulation_id = ? ORDER BY rowid",
+                    (simulation_id,),
+                ).fetchall()
+            return [json.loads(row["document"]) for row in rows]
+
+    @staticmethod
+    def _security_report_row(connection: sqlite3.Connection, report_id: str) -> sqlite3.Row | None:
+        return connection.execute(
+            "SELECT report_id, simulation_id, digest, document, created_at "
+            "FROM security_reports WHERE report_id = ?",
+            (report_id,),
+        ).fetchone()
+
+    def save_crypto_benchmark(
+        self,
+        benchmark_id: str,
+        document: dict[str, Any],
+        created_at: str,
+    ) -> None:
+        """Persist one sanitized benchmark result; it is independent of a run."""
+        if not isinstance(document, dict):
+            raise TypeError("Benchmark result must be a JSON object")
+        document_json = json.dumps(document, sort_keys=True, allow_nan=False)
+        with self._connection() as connection:
+            inserted = connection.execute(
+                """
+                INSERT INTO crypto_benchmarks (benchmark_id, document, created_at)
+                VALUES (?, ?, ?) ON CONFLICT(benchmark_id) DO NOTHING
+                """,
+                (benchmark_id, document_json, created_at),
+            )
+            if inserted.rowcount == 0:
+                row = connection.execute(
+                    "SELECT document FROM crypto_benchmarks WHERE benchmark_id = ?",
+                    (benchmark_id,),
+                ).fetchone()
+                if row is None or row["document"] != document_json:
+                    raise StateConflict("Benchmark identifier already has different content")
+
+    def get_crypto_benchmark(self, benchmark_id: str) -> dict[str, Any] | None:
+        with self._connection() as connection:
+            row = connection.execute(
+                "SELECT document FROM crypto_benchmarks WHERE benchmark_id = ?",
+                (benchmark_id,),
+            ).fetchone()
+            return None if row is None else json.loads(row["document"])
+
+    def list_crypto_benchmarks(self, limit: int | None = None) -> list[dict[str, Any]]:
+        with self._connection() as connection:
+            if limit is None:
+                rows = connection.execute(
+                    "SELECT document FROM crypto_benchmarks ORDER BY rowid DESC"
+                ).fetchall()
+            else:
+                rows = connection.execute(
+                    "SELECT document FROM crypto_benchmarks ORDER BY rowid DESC LIMIT ?",
+                    (limit,),
+                ).fetchall()
+            return [json.loads(row["document"]) for row in rows]
 
     @staticmethod
     def _evidence_row(connection: sqlite3.Connection, run_id: str, evidence_ref: str) -> sqlite3.Row | None:

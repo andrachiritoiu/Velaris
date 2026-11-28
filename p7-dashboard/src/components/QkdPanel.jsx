@@ -1,80 +1,112 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import {
+  CartesianGrid,
+  Line,
+  LineChart,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
 import { api } from '../lib/api'
-import { label } from '../lib/lab'
 
-// BB84 abort threshold used by P5's emulator; rounds above it are discarded as possible eavesdropping.
-const QBER_LIMIT = 0.11
+// P5's QKD detail, read-only (/api/keys/qkd/*). QKD is emulated. Every value is
+// a real backend field; absent fields show "—". Polls while mounted and
+// refetches when refreshKey (the run stage) changes.
+
+const QBER_LIMIT = 0.11 // BB84 abort threshold (docs/qkd-emulator.md)
 const POLL_MS = 5000
+const TEAL = '#4fe3c7'
+const GOLD = '#ffb15c'
+const CORAL = '#ff7a6b'
+const GRID = 'rgba(140, 160, 220, 0.12)'
+const AXIS = '#565f80'
+const DASH = '—'
 
-const percent = (value) => (value == null ? '—' : `${(value * 100).toFixed(1)}%`)
+const fmtBps = (v) => (v == null ? DASH : v >= 1e6 ? `${(v / 1e6).toFixed(2)} Mbps` : v >= 1e3 ? `${(v / 1e3).toFixed(1)} kbps` : `${Math.round(v)} bps`)
+const fmtSecs = (v) => (v == null ? DASH : v < 1 ? `${v.toFixed(3)} s` : `${v.toFixed(1)} s`)
+const fmtPct = (v) => (v == null ? DASH : `${(v * 100).toFixed(2)}%`)
+const fmtInt = (v) => (v == null ? DASH : String(v))
 
-function QberTrend({ history }) {
-  if (!history || history.length < 2) return null
-  const width = 120
-  const height = 28
-  const step = width / (history.length - 1)
-  const y = (qber) => height - Math.min(qber / (QBER_LIMIT * 1.5), 1) * height
-  const points = history.map((round, index) => `${(index * step).toFixed(1)},${y(round.qber).toFixed(1)}`).join(' ')
+function fmtTime(ts) {
+  if (ts == null) return ''
+  const d = new Date(ts > 1e12 ? ts : ts * 1000)
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString('en-GB', { hour12: false })
+}
+
+// Readable security-feed line from a raw audit event; null = routine/skip.
+function notableEvent(event) {
+  const d = event.details || {}
+  const qber = typeof d.qber === 'number' ? ` (QBER ${(d.qber * 100).toFixed(1)}%)` : ''
+  switch (event.event) {
+    case 'eavesdropper_suspected':
+      return d.attack === 'pns_suspected'
+        ? { text: `PNS attack suspected — decoy-state estimate failed${qber}`, tone: 'bad' }
+        : { text: `Eavesdropper suspected — intercept/resend${qber}`, tone: 'bad' }
+    case 'key_blocked':
+      return { text: `${d.requester_id || event.link_id || 'Client'} blocked: ${d.reason || 'policy'}`, tone: 'bad' }
+    case 'session_source_changed':
+      return d.downgrade ? { text: `Session downgraded ${d.from_source || 'QKD'} → ${d.to_source || 'PQC'}`, tone: 'warn' } : null
+    case 'unverified_claim_ignored':
+      return { text: `Fake ${String(d.claim || 'link-down').replace(/_/g, ' ')} claim ignored`, tone: 'ok' }
+    case 'fault_injected':
+      return { text: `Fault injected${d.fault ? `: ${String(d.fault).replace(/_/g, ' ')}` : ''}`, tone: 'warn' }
+    case 'qkd_round':
+      return d.aborted ? { text: `Round ${d.round_id ?? ''} aborted: ${String(d.abort_reason || 'unknown').replace(/_/g, ' ')}${qber}`, tone: 'warn' } : null
+    default:
+      return null
+  }
+}
+
+const toneClass = { bad: 'text-space-coral', warn: 'text-space-gold', ok: 'text-space-teal', muted: 'text-space-muted' }
+
+function Tile({ label, value, tone }) {
   return (
-    <svg width={width} height={height} className="mt-2 block" role="img" aria-label="QBER per round">
-      <line x1="0" x2={width} y1={y(QBER_LIMIT)} y2={y(QBER_LIMIT)} stroke="#ff7a6b" strokeDasharray="3 3" strokeWidth="1" opacity="0.6" />
-      <polyline points={points} fill="none" stroke="#4fe3c7" strokeWidth="1.5" />
-      {history.map((round, index) => (
-        <circle key={round.round_id} cx={index * step} cy={y(round.qber)} r="2" fill={round.aborted ? '#ff7a6b' : '#4fe3c7'} />
-      ))}
-    </svg>
+    <div className="qkd-tile">
+      <div className="qkd-tile__label">{label}</div>
+      <div className="qkd-tile__value" style={tone ? { color: tone } : undefined}>{value}</div>
+    </div>
   )
 }
 
-function LinkCard({ link, metrics }) {
-  const { pool } = link
-  const fill = pool.capacity ? Math.min(pool.available / pool.capacity, 1) : 0
-  const state = !link.online ? ['Offline', 'text-space-coral'] : link.eavesdropper_flag
-    ? ['Eavesdropper suspected', 'text-space-coral'] : pool.available === 0 ? ['Pool empty', 'text-space-gold'] : ['Online', 'text-space-teal']
+function ChartTooltip({ active, payload }) {
+  if (!active || !payload || !payload.length) return null
+  const p = payload[0].payload
   return (
-    <li className="rounded border border-space-line/70 bg-space-void/60 p-4">
-      <div className="flex items-baseline justify-between gap-3">
-        <code className="text-sm text-space-text">{link.link_id}</code>
-        <span className={`font-mono text-[10px] uppercase tracking-[0.08em] ${state[1]}`}>{state[0]}</span>
-      </div>
-      <p className="mt-1 font-mono text-[10px] text-space-dim">{link.endpoint_a} ↔ {link.endpoint_b}</p>
-
-      <div className="mt-3 text-xs text-space-muted">
-        <div className="flex justify-between"><span>Key pool</span><span className="text-space-text">{pool.available} / {pool.capacity}</span></div>
-        <div className="mt-1 h-1.5 overflow-hidden rounded bg-space-line/60">
-          <div className="h-full bg-space-teal" style={{ width: `${Math.max(fill * 100, pool.available ? 2 : 0)}%` }} />
-        </div>
-      </div>
-
-      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-space-muted">
-        <dt>Last QBER</dt>
-        <dd className={`text-right ${link.last_qber != null && link.last_qber > QBER_LIMIT ? 'text-space-coral' : 'text-space-text'}`}>{percent(link.last_qber)}</dd>
-        <dt>Rounds aborted</dt><dd className="text-right text-space-text">{link.rounds_aborted} / {link.rounds_total}</dd>
-        <dt>Keys generated</dt><dd className="text-right text-space-text">{link.keys_generated_total}</dd>
-        <dt>PQC fallbacks</dt><dd className="text-right text-space-text">{link.fallback_count}</dd>
-        <dt>Blocked downgrades</dt><dd className={`text-right ${link.blocked_count ? 'text-space-gold' : 'text-space-text'}`}>{link.blocked_count}</dd>
-      </dl>
-      {link.last_abort_reason && <p className="mt-2 text-[11px] text-space-coral">Last abort: {label(link.last_abort_reason)}</p>}
-      <QberTrend history={metrics?.qber_history} />
-    </li>
+    <div className="border border-space-edge bg-space-void/95 px-2.5 py-1.5 font-mono text-[10px] text-space-text">
+      <div className="text-space-dim">ROUND {p.round_id}</div>
+      <div>QBER {p.pct == null ? DASH : `${p.pct.toFixed(2)}%`}</div>
+      {p.aborted && <div className="text-space-coral">ROUND ABORTED</div>}
+    </div>
   )
+}
+
+function AbortDot({ cx, cy, payload }) {
+  if (cx == null || cy == null) return null
+  return payload.aborted
+    ? <circle cx={cx} cy={cy} r={4} fill={CORAL} stroke="#05060e" strokeWidth={1} />
+    : <circle cx={cx} cy={cy} r={2} fill={TEAL} />
 }
 
 export function QkdPanel({ refreshKey }) {
   const [data, setData] = useState(null)
-  const [unavailable, setUnavailable] = useState(false)
+  const [stale, setStale] = useState(false)
+  const [selected, setSelected] = useState(null)
 
   useEffect(() => {
     const controller = new AbortController()
     const load = async () => {
       try {
         const [status, metrics, audit] = await Promise.all([
-          api.qkdStatus(controller.signal), api.qkdMetrics(controller.signal), api.qkdAudit(controller.signal),
+          api.qkdStatus(controller.signal),
+          api.qkdMetrics(controller.signal),
+          api.qkdAudit(controller.signal),
         ])
-        setData({ status, metrics: new Map(metrics.links.map((link) => [link.link_id, link])), audit })
-        setUnavailable(false)
+        setData({ status, metricsByLink: new Map(metrics.links.map((l) => [l.link_id, l])), metrics, audit })
+        setStale(false)
       } catch {
-        if (!controller.signal.aborted) setUnavailable(true)
+        if (!controller.signal.aborted) setStale(true)
       }
     }
     load()
@@ -85,46 +117,139 @@ export function QkdPanel({ refreshKey }) {
     }
   }, [refreshKey])
 
+  const links = data?.status.links || []
+  useEffect(() => {
+    if (!links.length) return
+    if (!links.some((l) => l.link_id === selected)) setSelected(links[0].link_id)
+  }, [links, selected])
+
+  const sLink = links.find((l) => l.link_id === selected) || links[0] || null
+  const mLink = sLink ? data?.metricsByLink.get(sLink.link_id) : null
+
+  const chartData = useMemo(
+    () => (mLink?.qber_history || []).map((h) => ({ round_id: h.round_id, pct: typeof h.qber === 'number' ? h.qber * 100 : null, aborted: Boolean(h.aborted) })),
+    [mLink],
+  )
+  const yMax = Math.max(14, Math.ceil(chartData.reduce((m, p) => (p.pct != null && p.pct > m ? p.pct : m), 0) / 5) * 5)
+
+  const feed = useMemo(() => (data?.audit || [])
+    .filter((e) => !sLink || !e.link_id || e.link_id === sLink.link_id)
+    .map((e) => ({ e, info: notableEvent(e) }))
+    .filter((x) => x.info)
+    .slice(-10)
+    .reverse(), [data, sLink])
+
   if (!data) return null
-  const { status, metrics, audit } = data
+  const { status } = data
 
   return (
     <section className="relative mx-auto max-w-[1680px] px-5 pb-8 sm:px-8 lg:px-10" aria-label="Quantum key distribution">
       <div className="panel panel--notch p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
             <h2 className="font-display text-lg text-space-text">Quantum key distribution</h2>
-            {status.qkd_emulated && <span className="hud-chip text-space-gold">EMULATED</span>}
-            {unavailable && <span className="hud-chip text-space-coral">STALE</span>}
+            <span className="chip">Reference links</span>
+            <span className="chip chip--emulated" title="No quantum hardware — BB84 statistics are simulated in an isolated lab (docs/qkd-emulator.md).">Emulated</span>
+            {stale && <span className="chip chip--bad">Stale</span>}
           </div>
-          <div className="flex flex-wrap gap-x-5 gap-y-1 font-mono text-[10px] tracking-[0.06em] text-space-muted">
-            <span>PQC fallback <b className={status.pqc_configured ? 'text-space-teal' : 'text-space-coral'}>{status.pqc_configured ? 'READY' : 'NOT CONFIGURED'}</b></span>
-            <span>Rekey pending <b className="text-space-text">{status.rekey_pending}</b></span>
-            <span title={status.audit_head}>
-              Audit chain <b className={status.audit_valid ? 'text-space-teal' : 'text-space-coral'}>{status.audit_valid ? 'VERIFIED' : 'TAMPERED'}</b>
-              <span className="ml-1 text-space-dim">{status.audit_head.slice(0, 10)}…</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={`chip ${status.audit_valid ? 'chip--ok' : 'chip--bad'}`} title={status.audit_head}>
+              {status.audit_valid ? 'Audit chain verified ✓' : 'Audit chain tampered'}
             </span>
+            <span className={`chip ${status.pqc_configured ? 'chip--ok' : 'chip--bad'}`}>PQC {status.pqc_configured ? 'ready' : 'off'}</span>
+            {status.rekey_pending ? <span className="chip">Rekey pending · {status.rekey_pending}</span> : null}
           </div>
         </div>
 
-        <ul className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {status.links.map((link) => <LinkCard key={link.link_id} link={link} metrics={metrics.get(link.link_id)} />)}
-        </ul>
+        {links.length > 0 && (
+          <div className="qkd-tabs mt-4" role="tablist" aria-label="QKD links">
+            {links.map((l) => {
+              const warn = !l.online || l.eavesdropper_flag
+              return (
+                <button
+                  key={l.link_id}
+                  type="button"
+                  role="tab"
+                  aria-selected={l.link_id === sLink?.link_id}
+                  className={`qkd-tab ${l.link_id === sLink?.link_id ? 'qkd-tab--active' : ''}`}
+                  onClick={() => setSelected(l.link_id)}
+                >
+                  {l.link_id}{warn ? ' ⚠' : ''}
+                </button>
+              )
+            })}
+          </div>
+        )}
 
-        {audit.length > 0 && <>
-          <h3 className="mt-6 font-display text-sm text-space-text">Audit log · latest events</h3>
-          <ol className="mt-2 max-h-48 space-y-1 overflow-auto font-mono text-[10px] leading-5 text-space-muted">
-            {audit.slice().reverse().map((event) => (
-              <li key={event.seq} className="flex gap-3">
-                <span className="w-8 shrink-0 text-space-dim">#{event.seq}</span>
-                <span className="w-16 shrink-0 text-space-dim">{new Date(event.ts * 1000).toLocaleTimeString()}</span>
-                <span className="w-36 shrink-0 text-space-text">{label(event.event)}</span>
-                <span className="shrink-0">{event.link_id || '—'}</span>
-                <span className="truncate text-space-dim" title={event.hash}>{event.hash.slice(0, 12)}</span>
-              </li>
-            ))}
-          </ol>
-        </>}
+        {sLink && (
+          <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+            <div className="min-w-0">
+              <p className="font-mono text-[10px] tracking-[0.06em] text-space-dim">
+                {sLink.endpoint_a} ↔ {sLink.endpoint_b} ·{' '}
+                <span className={!sLink.online ? 'text-space-coral' : sLink.eavesdropper_flag ? 'text-space-coral' : 'text-space-teal'}>
+                  {!sLink.online ? 'OFFLINE' : sLink.eavesdropper_flag ? 'EAVESDROPPER SUSPECTED' : 'ONLINE'}
+                </span>
+              </p>
+
+              <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                <Tile label="Key rate" value={fmtBps(mLink?.key_rate_bps)} />
+                <Tile label="Time to fallback" value={fmtSecs(mLink?.time_to_fallback_s)} />
+                <Tile label="Mean QBER (ok)" value={fmtPct(mLink?.mean_qber_ok)} />
+                <Tile label="Fallbacks / blocked" value={`${fmtInt(mLink?.fallbacks)} / ${fmtInt(mLink?.blocked)}`} tone={mLink?.blocked ? CORAL : undefined} />
+                <Tile label="Eavesdropper alerts" value={fmtInt(mLink?.eavesdropper_alerts)} tone={mLink?.eavesdropper_alerts ? CORAL : undefined} />
+                <Tile label="Key pool avail / cap" value={sLink.pool ? `${fmtInt(sLink.pool.available)} / ${fmtInt(sLink.pool.capacity)}` : DASH} />
+              </div>
+
+              <div className="mt-4">
+                <div className="mb-2 flex items-center justify-between">
+                  <span className="font-mono text-[10px] tracking-[0.1em] text-space-dim">QBER PER ROUND · {sLink.link_id}</span>
+                  <span className="font-mono text-[9px] tracking-[0.08em] text-space-gold">— ABORT THRESHOLD 11%</span>
+                </div>
+                {chartData.length ? (
+                  <div className="h-[210px] w-full" aria-label={`QBER per round for ${sLink.link_id}`}>
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart data={chartData} margin={{ top: 6, right: 12, bottom: 2, left: -18 }}>
+                        <CartesianGrid stroke={GRID} vertical={false} />
+                        <XAxis dataKey="round_id" stroke={AXIS} tick={{ fill: AXIS, fontSize: 9, fontFamily: 'Made Tommy' }} tickLine={false} axisLine={{ stroke: GRID }} />
+                        <YAxis domain={[0, yMax]} stroke={AXIS} tick={{ fill: AXIS, fontSize: 9, fontFamily: 'Made Tommy' }} tickLine={false} axisLine={{ stroke: GRID }} tickFormatter={(v) => `${v}%`} width={46} />
+                        <Tooltip content={<ChartTooltip />} cursor={{ stroke: GRID }} />
+                        <ReferenceLine y={QBER_LIMIT * 100} stroke={GOLD} strokeDasharray="4 4" />
+                        <Line type="monotone" dataKey="pct" stroke={TEAL} strokeWidth={2} dot={<AbortDot />} activeDot={{ r: 5, fill: TEAL, stroke: '#05060e', strokeWidth: 1 }} isAnimationActive={false} connectNulls={false} />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </div>
+                ) : (
+                  <p className="font-mono text-[11px] text-space-dim">No QBER rounds recorded yet — run the lab to generate keys.</p>
+                )}
+                <p className="mt-2 font-mono text-[9px] tracking-[0.04em] text-space-dim">
+                  {fmtInt(mLink?.rounds_total ?? sLink.rounds_total)} rounds · {fmtInt(mLink?.rounds_aborted ?? sLink.rounds_aborted)} aborted
+                  {mLink?.abort_reasons && Object.keys(mLink.abort_reasons).length
+                    ? ` (${Object.entries(mLink.abort_reasons).map(([k, v]) => `${k.replace(/_/g, ' ')} ${v}`).join(', ')})`
+                    : ''}
+                </p>
+              </div>
+            </div>
+
+            <div className="min-w-0">
+              <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-space-dim">Security feed</span>
+              <div className="mt-3 max-h-[260px] space-y-1.5 overflow-auto pr-1">
+                {feed.length ? (
+                  feed.map(({ e, info }) => (
+                    <div key={e.seq ?? `${e.ts}-${e.event}`} className="flex gap-2 font-mono text-[10px] leading-4">
+                      <span className="shrink-0 text-space-dim">{fmtTime(e.ts)}</span>
+                      <span className={toneClass[info.tone] || 'text-space-muted'}>{info.text}</span>
+                    </div>
+                  ))
+                ) : (
+                  <p className="font-mono text-[11px] text-space-dim">No security events yet.</p>
+                )}
+              </div>
+              {data.metrics?.audit_events != null && (
+                <p className="mt-3 font-mono text-[9px] tracking-[0.08em] text-space-dim">{data.metrics.audit_events} events in HMAC-chained log</p>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </section>
   )

@@ -1,0 +1,1341 @@
+{
+  "application_version": "0.1.0",
+  "benchmark_id": "bench-82a04175938649218d45052ae87967d3",
+  "classical": {
+    "authentication": "Ed25519",
+    "handshake": {
+      "authentication_outcome": true,
+      "encrypted_payload_exchange": true,
+      "messages": 2,
+      "raw_key_establishment_bytes": 64,
+      "raw_signature_bytes": 128,
+      "sequential_round_trips": 1,
+      "serialization_overhead_bytes": 340,
+      "serialized_bytes": 532,
+      "session_established": true
+    },
+    "key_derivation": "HKDF-SHA256",
+    "key_establishment": "X25519",
+    "operations": {
+      "handshake": {
+        "failed_samples": 0,
+        "maximum": 1.6675,
+        "mean": 0.876626,
+        "median": 0.81585,
+        "minimum": 0.7487,
+        "p95": 1.2887,
+        "p99": 1.5008,
+        "sample_count": 200,
+        "samples": 200,
+        "samples_exported": null,
+        "standard_deviation": 0.17015120447980864,
+        "unit": "ms"
+      },
+      "identity_key_generation": {
+        "failed_samples": 0,
+        "maximum": 0.0956,
+        "mean": 0.08404,
+        "median": 0.0909,
+        "minimum": 0.0592,
+        "p95": 0.0956,
+        "p99": null,
+        "sample_count": 5,
+        "samples": 5,
+        "samples_exported": null,
+        "standard_deviation": 0.014546924073494024,
+        "unit": "ms"
+      },
+      "key_agreement": {
+        "failed_samples": 0,
+        "maximum": 0.2645,
+        "mean": 0.1066805,
+        "median": 0.10064999999999999,
+        "minimum": 0.095,
+        "p95": 0.1455,
+        "p99": 0.1571,
+        "sample_count": 200,
+        "samples": 200,
+        "samples_exported": null,
+        "standard_deviation": 0.018162152644812437,
+        "unit": "ms"
+      },
+      "key_derivation": {
+        "failed_samples": 0,
+        "maximum": 0.0992,
+        "mean": 0.042266500000000005,
+        "median": 0.0378,
+        "minimum": 0.0337,
+        "p95": 0.0729,
+        "p99": 0.098,
+        "sample_count": 200,
+        "samples": 200,
+        "samples_exported": null,
+        "standard_deviation": 0.012593247283194211,
+        "unit": "ms"
+      },
+      "key_pair_generation": {
+        "failed_samples": 0,
+        "maximum": 0.2667,
+        "mean": 0.113494,
+        "median": 0.10345,
+        "minimum": 0.0968,
+        "p95": 0.1742,
+        "p99": 0.2435,
+        "sample_count": 200,
+        "samples": 200,
+        "samples_exported": null,
+        "standard_deviation": 0.02778535936378859,
+        "unit": "ms"
+      },
+      "payload_decryption": {
+        "failed_samples": 0,
+        "maximum": 0.0585,
+        "mean": 0.016935,
+        "median": 0.0155,
+        "minimum": 0.014,
+        "p95": 0.0256,
+        "p99": 0.0286,
+        "sample_count": 200,
+        "samples": 200,
+        "samples_exported": null,
+        "standard_deviation": 0.004429818445183327,
+        "unit": "ms"
+      },
+      "payload_encryption": {
+        "failed_samples": 0,
+        "maximum": 0.0543,
+        "mean": 0.024620000000000003,
+        "median": 0.0216,
+        "minimum": 0.0192,
+        "p95": 0.0425,
+        "p99": 0.0486,
+        "sample_count": 200,
+        "samples": 200,
+        "samples_exported": null,
+        "standard_deviation": 0.007360133000764641,
+        "unit": "ms"
+      },
+      "signature_generation": {
+        "failed_samples": 0,
+        "maximum": 0.2104,
+        "mean": 0.102263,
+        "median": 0.0947,
+        "minimum": 0.088,
+        "p95": 0.1442,
+        "p99": 0.1792,
+        "sample_count": 200,
+        "samples": 200,
+        "samples_exported": null,
+        "standard_deviation": 0.0202207896152281,
+        "unit": "ms"
+      },
+      "signature_verification": {
+        "failed_samples": 0,
+        "maximum": 0.5025,
+        "mean": 0.2808045,
+        "median": 0.2651,
+        "minimum": 0.2469,
+        "p95": 0.4034,
+        "p99": 0.46599999999999997,
+        "sample_count": 200,
+        "samples": 200,
+        "samples_exported": null,
+        "standard_deviation": 0.04663257461071735,
+        "unit": "ms"
+      }
+    },
+    "payload_encryption": "AES-256-GCM",
+    "payloads": [
+      {
+        "authentication_tag_bytes": 16,
+        "ciphertext_size_bytes": 80,
+        "decryption": {
+          "failed_samples": 0,
+          "maximum": 0.0116,
+          "mean": 0.006934,
+          "median": 0.0067,
+          "minimum": 0.0064,
+          "p95": 0.0079,
+          "p99": 0.0112,
+          "sample_count": 200,
+          "samples": 200,
+          "samples_exported": null,
+          "standard_deviation": 0.000827749871184666,
+          "unit": "ms"
+        },
+        "decryption_throughput_mib_s": 9.109724813432836,
+        "encryption": {
+          "failed_samples": 0,
+          "maximum": 0.0571,
+          "mean": 0.0079995,
+          "median": 0.0073,
+          "minimum": 0.0069,
+          "p95": 0.012,
+          "p99": 0.0159,
+          "sample_count": 200,
+          "samples": 200,
+          "samples_exported": null,
+          "standard_deviation": 0.0038326224342632668,
+          "unit": "ms"
+        },
+        "encryption_throughput_mib_s": 8.360980308219178,
+        "payload_size_bytes": 64,
+        "total_encrypted_overhead_bytes": 16
+      },
+      {
+        "authentication_tag_bytes": 16,
+        "ciphertext_size_bytes": 1040,
+        "decryption": {
+          "failed_samples": 0,
+          "maximum": 0.0208,
+          "mean": 0.010003,
+          "median": 0.0104,
+          "minimum": 0.0067,
+          "p95": 0.0132,
+          "p99": 0.0165,
+          "sample_count": 200,
+          "samples": 200,
+          "samples_exported": null,
+          "standard_deviation": 0.0026952388693423945,
+          "unit": "ms"
+        },
+        "decryption_throughput_mib_s": 93.9002403846154,
+        "encryption": {
+          "failed_samples": 0,
+          "maximum": 0.0238,
+          "mean": 0.0109505,
+          "median": 0.0116,
+          "minimum": 0.0073,
+          "p95": 0.0145,
+          "p99": 0.016,
+          "sample_count": 200,
+          "samples": 200,
+          "samples_exported": null,
+          "standard_deviation": 0.0029405499348927897,
+          "unit": "ms"
+        },
+        "encryption_throughput_mib_s": 84.18642241379311,
+        "payload_size_bytes": 1024,
+        "total_encrypted_overhead_bytes": 16
+      },
+      {
+        "authentication_tag_bytes": 16,
+        "ciphertext_size_bytes": 16400,
+        "decryption": {
+          "failed_samples": 0,
+          "maximum": 0.0329,
+          "mean": 0.0120515,
+          "median": 0.0113,
+          "minimum": 0.0108,
+          "p95": 0.0171,
+          "p99": 0.0197,
+          "sample_count": 200,
+          "samples": 200,
+          "samples_exported": null,
+          "standard_deviation": 0.0024226522593738553,
+          "unit": "ms"
+        },
+        "decryption_throughput_mib_s": 1382.7433628318586,
+        "encryption": {
+          "failed_samples": 0,
+          "maximum": 0.0233,
+          "mean": 0.013242499999999999,
+          "median": 0.0124,
+          "minimum": 0.0119,
+          "p95": 0.0189,
+          "p99": 0.0203,
+          "sample_count": 200,
+          "samples": 200,
+          "samples_exported": null,
+          "standard_deviation": 0.002188192101568515,
+          "unit": "ms"
+        },
+        "encryption_throughput_mib_s": 1260.0806451612902,
+        "payload_size_bytes": 16384,
+        "total_encrypted_overhead_bytes": 16
+      },
+      {
+        "authentication_tag_bytes": 16,
+        "ciphertext_size_bytes": 65552,
+        "decryption": {
+          "failed_samples": 0,
+          "maximum": 0.0445,
+          "mean": 0.025936,
+          "median": 0.0233,
+          "minimum": 0.023,
+          "p95": 0.0358,
+          "p99": 0.0367,
+          "sample_count": 200,
+          "samples": 200,
+          "samples_exported": null,
+          "standard_deviation": 0.004874907962022561,
+          "unit": "ms"
+        },
+        "decryption_throughput_mib_s": 2682.4034334763946,
+        "encryption": {
+          "failed_samples": 0,
+          "maximum": 0.0406,
+          "mean": 0.028532000000000002,
+          "median": 0.0257,
+          "minimum": 0.0252,
+          "p95": 0.0389,
+          "p99": 0.04,
+          "sample_count": 200,
+          "samples": 200,
+          "samples_exported": null,
+          "standard_deviation": 0.005034401852261125,
+          "unit": "ms"
+        },
+        "encryption_throughput_mib_s": 2431.906614785992,
+        "payload_size_bytes": 65536,
+        "total_encrypted_overhead_bytes": 16
+      },
+      {
+        "authentication_tag_bytes": 16,
+        "ciphertext_size_bytes": 1048592,
+        "decryption": {
+          "failed_samples": 0,
+          "maximum": 1.1368,
+          "mean": 0.6851999999999999,
+          "median": 0.6549,
+          "minimum": 0.5587,
+          "p95": 0.8355,
+          "p99": 0.8672,
+          "sample_count": 200,
+          "samples": 200,
+          "samples_exported": null,
+          "standard_deviation": 0.07723129068781988,
+          "unit": "ms"
+        },
+        "decryption_throughput_mib_s": 1526.9506794930523,
+        "encryption": {
+          "failed_samples": 0,
+          "maximum": 1.695,
+          "mean": 1.1024375,
+          "median": 1.0585,
+          "minimum": 0.9442,
+          "p95": 1.3267,
+          "p99": 1.5464,
+          "sample_count": 200,
+          "samples": 200,
+          "samples_exported": null,
+          "standard_deviation": 0.12352992860052277,
+          "unit": "ms"
+        },
+        "encryption_throughput_mib_s": 944.7331128956071,
+        "payload_size_bytes": 1048576,
+        "total_encrypted_overhead_bytes": 16
+      }
+    ],
+    "profile": "classical",
+    "provider": "PyCA cryptography",
+    "resources": {
+      "cpu_time_ms": 781.25,
+      "measurement_scope": "process_time CPU delta and tracemalloc peak while the profile runs",
+      "peak_traced_memory_bytes": 4611177
+    },
+    "sizes": {
+      "authentication_message_bytes": 128,
+      "authentication_private_key_bytes": 32,
+      "authentication_public_key_bytes": 32,
+      "key_establishment_message_bytes": 64,
+      "key_establishment_private_key_bytes": 32,
+      "key_establishment_public_key_bytes": 32,
+      "serialized_handshake_bytes": 532,
+      "signature_bytes": 64
+    }
+  },
+  "comparisons": [
+    {
+      "absolute_difference": 1.4307999999999998,
+      "classical": 0.81585,
+      "metric": "handshake median",
+      "pqc": 2.24665,
+      "ratio": 2.7537537537537538,
+      "relative_overhead_percent": 175.37537537537537,
+      "unit": "ms"
+    },
+    {
+      "absolute_difference": 1.1363,
+      "classical": 0.0909,
+      "metric": "authentication key-pair generation median",
+      "pqc": 1.2272,
+      "ratio": 13.500550055005503,
+      "relative_overhead_percent": 1250.0550055005504,
+      "unit": "ms"
+    },
+    {
+      "absolute_difference": 0.04150000000000002,
+      "classical": 0.10345,
+      "metric": "key-establishment key-pair generation median",
+      "pqc": 0.14495000000000002,
+      "ratio": 1.4011599806669892,
+      "relative_overhead_percent": 40.11599806669891,
+      "unit": "ms"
+    },
+    {
+      "absolute_difference": 0.85985,
+      "classical": 0.0947,
+      "metric": "signature generation median",
+      "pqc": 0.95455,
+      "ratio": 10.079725448785638,
+      "relative_overhead_percent": 907.9725448785638,
+      "unit": "ms"
+    },
+    {
+      "absolute_difference": 0.13979999999999998,
+      "classical": 0.2651,
+      "metric": "signature verification median",
+      "pqc": 0.4049,
+      "ratio": 1.5273481705016974,
+      "relative_overhead_percent": 52.73481705016974,
+      "unit": "ms"
+    },
+    {
+      "absolute_difference": 0.0276,
+      "classical": 0.0378,
+      "metric": "HKDF-SHA256 derivation median",
+      "pqc": 0.0654,
+      "ratio": 1.7301587301587302,
+      "relative_overhead_percent": 73.01587301587301,
+      "unit": "ms"
+    },
+    {
+      "absolute_difference": 2.173,
+      "classical": 1.2887,
+      "metric": "handshake p95",
+      "pqc": 3.4617,
+      "ratio": 2.6861953907038103,
+      "relative_overhead_percent": 168.619539070381,
+      "unit": "ms"
+    },
+    {
+      "absolute_difference": null,
+      "classical": 0.10064999999999999,
+      "metric": "classical key agreement",
+      "pqc": null,
+      "ratio": null,
+      "relative_overhead_percent": null,
+      "unit": "ms"
+    },
+    {
+      "absolute_difference": null,
+      "classical": null,
+      "metric": "ML-KEM encapsulation",
+      "pqc": 0.19924999999999998,
+      "ratio": null,
+      "relative_overhead_percent": null,
+      "unit": "ms"
+    },
+    {
+      "absolute_difference": null,
+      "classical": null,
+      "metric": "ML-KEM decapsulation",
+      "pqc": 0.079,
+      "ratio": null,
+      "relative_overhead_percent": null,
+      "unit": "ms"
+    },
+    {
+      "absolute_difference": 11572.0,
+      "classical": 532.0,
+      "metric": "serialized handshake bytes",
+      "pqc": 12104.0,
+      "ratio": 22.75187969924812,
+      "relative_overhead_percent": 2175.187969924812,
+      "unit": "bytes"
+    },
+    {
+      "absolute_difference": 2208.0,
+      "classical": 64.0,
+      "metric": "key-establishment message bytes",
+      "pqc": 2272.0,
+      "ratio": 35.5,
+      "relative_overhead_percent": 3450.0,
+      "unit": "bytes"
+    },
+    {
+      "absolute_difference": 6490.0,
+      "classical": 128.0,
+      "metric": "authentication message bytes",
+      "pqc": 6618.0,
+      "ratio": 51.703125,
+      "relative_overhead_percent": 5070.3125,
+      "unit": "bytes"
+    },
+    {
+      "absolute_difference": 1152.0,
+      "classical": 32.0,
+      "metric": "key-establishment public key bytes",
+      "pqc": 1184.0,
+      "ratio": 37.0,
+      "relative_overhead_percent": 3600.0,
+      "unit": "bytes"
+    },
+    {
+      "absolute_difference": 2368.0,
+      "classical": 32.0,
+      "metric": "key-establishment private key bytes",
+      "pqc": 2400.0,
+      "ratio": 75.0,
+      "relative_overhead_percent": 7400.0,
+      "unit": "bytes"
+    },
+    {
+      "absolute_difference": 1920.0,
+      "classical": 32.0,
+      "metric": "authentication public key bytes",
+      "pqc": 1952.0,
+      "ratio": 61.0,
+      "relative_overhead_percent": 6000.0,
+      "unit": "bytes"
+    },
+    {
+      "absolute_difference": 4000.0,
+      "classical": 32.0,
+      "metric": "authentication private key bytes",
+      "pqc": 4032.0,
+      "ratio": 126.0,
+      "relative_overhead_percent": 12500.0,
+      "unit": "bytes"
+    },
+    {
+      "absolute_difference": 3245.0,
+      "classical": 64.0,
+      "metric": "signature bytes",
+      "pqc": 3309.0,
+      "ratio": 51.703125,
+      "relative_overhead_percent": 5070.3125,
+      "unit": "bytes"
+    }
+  ],
+  "config": {
+    "include_raw_samples": false,
+    "max_additional_handshake_ms": null,
+    "max_handshake_bytes": null,
+    "measured_iterations": 200,
+    "payload_sizes": [
+      64,
+      1024,
+      16384,
+      65536,
+      1048576
+    ],
+    "scenarios": [
+      {
+        "bandwidth_mbps": 20.0,
+        "description": "Illustrative LEO ground-link profile",
+        "illustrative": true,
+        "jitter_ms": 0.0,
+        "name": "leo-20mbps-40ms",
+        "packet_loss_percent": 0.0,
+        "round_trip_ms": 40.0
+      },
+      {
+        "bandwidth_mbps": 5.0,
+        "description": "Illustrative GEO profile",
+        "illustrative": true,
+        "jitter_ms": 0.0,
+        "name": "geo-5mbps-600ms",
+        "packet_loss_percent": 0.0,
+        "round_trip_ms": 600.0
+      },
+      {
+        "bandwidth_mbps": 1.0,
+        "description": "Illustrative constrained link profile",
+        "illustrative": true,
+        "jitter_ms": 0.0,
+        "name": "constrained-1mbps-800ms",
+        "packet_loss_percent": 0.0,
+        "round_trip_ms": 800.0
+      }
+    ],
+    "warmup_iterations": 20
+  },
+  "environment": {
+    "cpu_count": 12,
+    "cryptography_version": "50.0.2",
+    "liboqs_python_version": "0.16.0.2",
+    "liboqs_version": "0.16.0",
+    "machine": "AMD64",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
+    "python_implementation": "CPython",
+    "python_version": "3.12.8",
+    "system": "Windows"
+  },
+  "generated_at": "2026-11-28T18:55:00.416957Z",
+  "git_commit": "18075ebeac5855d657763f6ab6697ebb0735cc39",
+  "limitations": [
+    "Every timing in this report came from actual local execution; it is not a universal performance claim.",
+    "Both profiles execute a simplified two-message authenticated handshake in isolated local instances.",
+    "The production P4/P6 handshake has additional state, validation, and orchestration work not measured here.",
+    "Network scenarios are illustrative models of serialization and propagation, not measured link behavior.",
+    "Packet loss, jitter, retransmission, queueing, and CPU frequency scaling are not simulated.",
+    "CPU process time and tracemalloc peak are coarse resource indicators, not a dedicated memory profile.",
+    "No cryptographic primitive is implemented by this benchmark; providers retain their native implementations.",
+    "A benchmark result alone does not establish production readiness, security certification, or quantum safety.",
+    "QKD is not part of this comparison; the PQC profile uses ML-KEM-768 and ML-DSA-65."
+  ],
+  "migration": {
+    "additional_handshake_bytes": 11572,
+    "additional_handshake_ms": 1.4307999999999998,
+    "notes": [
+      "No acceptance thresholds were supplied, so the outcome is informational.",
+      "Thresholds are optional demonstration inputs; this assessment is not a production-readiness decision.",
+      "Latency and byte differences are measured on the current machine and do not include network effects.",
+      "A within-threshold result does not establish security, operational suitability, or certification."
+    ],
+    "outcome": "informational",
+    "relative_handshake_bytes_percent": 2175.187969924812,
+    "relative_handshake_latency_percent": 175.37537537537537,
+    "thresholds": {
+      "max_additional_handshake_ms": null,
+      "max_handshake_bytes": null
+    }
+  },
+  "network": [
+    {
+      "assumptions": [
+        "Scenario is illustrative: Illustrative LEO ground-link profile.",
+        "Transmission uses 20 Mbps with no protocol overhead.",
+        "One sequential round trip adds 40 ms propagation.",
+        "Measured local cryptographic handshake median is added once.",
+        "Packet loss, jitter, retransmission, queueing, and contention are not modeled."
+      ],
+      "handshake_bytes": 532,
+      "modeled_handshake_latency_ms": 41.02865,
+      "packet_loss_modeled": false,
+      "profile": "classical",
+      "scenario": "leo-20mbps-40ms",
+      "sequential_round_trips": 1,
+      "transmission_ms": 0.2128
+    },
+    {
+      "assumptions": [
+        "Scenario is illustrative: Illustrative LEO ground-link profile.",
+        "Transmission uses 20 Mbps with no protocol overhead.",
+        "One sequential round trip adds 40 ms propagation.",
+        "Measured local cryptographic handshake median is added once.",
+        "Packet loss, jitter, retransmission, queueing, and contention are not modeled."
+      ],
+      "handshake_bytes": 12104,
+      "modeled_handshake_latency_ms": 47.08825,
+      "packet_loss_modeled": false,
+      "profile": "pqc",
+      "scenario": "leo-20mbps-40ms",
+      "sequential_round_trips": 1,
+      "transmission_ms": 4.8416
+    },
+    {
+      "assumptions": [
+        "Scenario is illustrative: Illustrative GEO profile.",
+        "Transmission uses 5 Mbps with no protocol overhead.",
+        "One sequential round trip adds 600 ms propagation.",
+        "Measured local cryptographic handshake median is added once.",
+        "Packet loss, jitter, retransmission, queueing, and contention are not modeled."
+      ],
+      "handshake_bytes": 532,
+      "modeled_handshake_latency_ms": 601.66705,
+      "packet_loss_modeled": false,
+      "profile": "classical",
+      "scenario": "geo-5mbps-600ms",
+      "sequential_round_trips": 1,
+      "transmission_ms": 0.8512
+    },
+    {
+      "assumptions": [
+        "Scenario is illustrative: Illustrative GEO profile.",
+        "Transmission uses 5 Mbps with no protocol overhead.",
+        "One sequential round trip adds 600 ms propagation.",
+        "Measured local cryptographic handshake median is added once.",
+        "Packet loss, jitter, retransmission, queueing, and contention are not modeled."
+      ],
+      "handshake_bytes": 12104,
+      "modeled_handshake_latency_ms": 621.61305,
+      "packet_loss_modeled": false,
+      "profile": "pqc",
+      "scenario": "geo-5mbps-600ms",
+      "sequential_round_trips": 1,
+      "transmission_ms": 19.3664
+    },
+    {
+      "assumptions": [
+        "Scenario is illustrative: Illustrative constrained link profile.",
+        "Transmission uses 1 Mbps with no protocol overhead.",
+        "One sequential round trip adds 800 ms propagation.",
+        "Measured local cryptographic handshake median is added once.",
+        "Packet loss, jitter, retransmission, queueing, and contention are not modeled."
+      ],
+      "handshake_bytes": 532,
+      "modeled_handshake_latency_ms": 805.07185,
+      "packet_loss_modeled": false,
+      "profile": "classical",
+      "scenario": "constrained-1mbps-800ms",
+      "sequential_round_trips": 1,
+      "transmission_ms": 4.256
+    },
+    {
+      "assumptions": [
+        "Scenario is illustrative: Illustrative constrained link profile.",
+        "Transmission uses 1 Mbps with no protocol overhead.",
+        "One sequential round trip adds 800 ms propagation.",
+        "Measured local cryptographic handshake median is added once.",
+        "Packet loss, jitter, retransmission, queueing, and contention are not modeled."
+      ],
+      "handshake_bytes": 12104,
+      "modeled_handshake_latency_ms": 899.07865,
+      "packet_loss_modeled": false,
+      "profile": "pqc",
+      "scenario": "constrained-1mbps-800ms",
+      "sequential_round_trips": 1,
+      "transmission_ms": 96.83200000000001
+    }
+  ],
+  "payload_comparisons": [
+    {
+      "ciphertext_size": {
+        "absolute_difference": 0.0,
+        "classical": 80.0,
+        "metric": "ciphertext bytes",
+        "pqc": 80.0,
+        "ratio": 1.0,
+        "relative_overhead_percent": 0.0,
+        "unit": "bytes"
+      },
+      "decryption_throughput": {
+        "absolute_difference": 1.413577988291303,
+        "classical": 9.109724813432836,
+        "metric": "decryption throughput",
+        "pqc": 10.523302801724139,
+        "ratio": 1.1551724137931036,
+        "relative_overhead_percent": 15.517241379310356,
+        "unit": "MiB/s"
+      },
+      "decryption_time": {
+        "absolute_difference": -0.0009000000000000006,
+        "classical": 0.0067,
+        "metric": "payload decryption median",
+        "pqc": 0.0058,
+        "ratio": 0.8656716417910447,
+        "relative_overhead_percent": -13.43283582089553,
+        "unit": "ms"
+      },
+      "encrypted_overhead": {
+        "absolute_difference": 0.0,
+        "classical": 16.0,
+        "metric": "encryption overhead bytes",
+        "pqc": 16.0,
+        "ratio": 1.0,
+        "relative_overhead_percent": 0.0,
+        "unit": "bytes"
+      },
+      "encryption_throughput": {
+        "absolute_difference": 1.4833997321034023,
+        "classical": 8.360980308219178,
+        "metric": "encryption throughput",
+        "pqc": 9.84438004032258,
+        "ratio": 1.1774193548387097,
+        "relative_overhead_percent": 17.741935483870964,
+        "unit": "MiB/s"
+      },
+      "encryption_time": {
+        "absolute_difference": -0.0011000000000000003,
+        "classical": 0.0073,
+        "metric": "payload encryption median",
+        "pqc": 0.0062,
+        "ratio": 0.8493150684931506,
+        "relative_overhead_percent": -15.068493150684937,
+        "unit": "ms"
+      },
+      "payload_size_bytes": 64
+    },
+    {
+      "ciphertext_size": {
+        "absolute_difference": 0.0,
+        "classical": 1040.0,
+        "metric": "ciphertext bytes",
+        "pqc": 1040.0,
+        "ratio": 1.0,
+        "relative_overhead_percent": 0.0,
+        "unit": "bytes"
+      },
+      "decryption_throughput": {
+        "absolute_difference": 66.19197273013869,
+        "classical": 93.9002403846154,
+        "metric": "decryption throughput",
+        "pqc": 160.0922131147541,
+        "ratio": 1.704918032786885,
+        "relative_overhead_percent": 70.49180327868848,
+        "unit": "MiB/s"
+      },
+      "decryption_time": {
+        "absolute_difference": -0.004299999999999999,
+        "classical": 0.0104,
+        "metric": "payload decryption median",
+        "pqc": 0.0061,
+        "ratio": 0.5865384615384616,
+        "relative_overhead_percent": -41.34615384615384,
+        "unit": "ms"
+      },
+      "encrypted_overhead": {
+        "absolute_difference": 0.0,
+        "classical": 16.0,
+        "metric": "encryption overhead bytes",
+        "pqc": 16.0,
+        "ratio": 1.0,
+        "relative_overhead_percent": 0.0,
+        "unit": "bytes"
+      },
+      "encryption_throughput": {
+        "absolute_difference": 63.777592737722046,
+        "classical": 84.18642241379311,
+        "metric": "encryption throughput",
+        "pqc": 147.96401515151516,
+        "ratio": 1.7575757575757576,
+        "relative_overhead_percent": 75.75757575757575,
+        "unit": "MiB/s"
+      },
+      "encryption_time": {
+        "absolute_difference": -0.004999999999999999,
+        "classical": 0.0116,
+        "metric": "payload encryption median",
+        "pqc": 0.0066,
+        "ratio": 0.5689655172413793,
+        "relative_overhead_percent": -43.103448275862064,
+        "unit": "ms"
+      },
+      "payload_size_bytes": 1024
+    },
+    {
+      "ciphertext_size": {
+        "absolute_difference": 0.0,
+        "classical": 16400.0,
+        "metric": "ciphertext bytes",
+        "pqc": 16400.0,
+        "ratio": 1.0,
+        "relative_overhead_percent": 0.0,
+        "unit": "bytes"
+      },
+      "decryption_throughput": {
+        "absolute_difference": -301.42848393912504,
+        "classical": 1382.7433628318586,
+        "metric": "decryption throughput",
+        "pqc": 1081.3148788927335,
+        "ratio": 0.7820069204152248,
+        "relative_overhead_percent": -21.79930795847752,
+        "unit": "MiB/s"
+      },
+      "decryption_time": {
+        "absolute_difference": 0.0031500000000000018,
+        "classical": 0.0113,
+        "metric": "payload decryption median",
+        "pqc": 0.014450000000000001,
+        "ratio": 1.2787610619469028,
+        "relative_overhead_percent": 27.87610619469028,
+        "unit": "ms"
+      },
+      "encrypted_overhead": {
+        "absolute_difference": 0.0,
+        "classical": 16.0,
+        "metric": "encryption overhead bytes",
+        "pqc": 16.0,
+        "ratio": 1.0,
+        "relative_overhead_percent": 0.0,
+        "unit": "bytes"
+      },
+      "encryption_throughput": {
+        "absolute_difference": -292.5883850993705,
+        "classical": 1260.0806451612902,
+        "metric": "encryption throughput",
+        "pqc": 967.4922600619198,
+        "ratio": 0.7678018575851395,
+        "relative_overhead_percent": -23.219814241486045,
+        "unit": "MiB/s"
+      },
+      "encryption_time": {
+        "absolute_difference": 0.003749999999999998,
+        "classical": 0.0124,
+        "metric": "payload encryption median",
+        "pqc": 0.016149999999999998,
+        "ratio": 1.3024193548387095,
+        "relative_overhead_percent": 30.241935483870954,
+        "unit": "ms"
+      },
+      "payload_size_bytes": 16384
+    },
+    {
+      "ciphertext_size": {
+        "absolute_difference": 0.0,
+        "classical": 65552.0,
+        "metric": "ciphertext bytes",
+        "pqc": 65552.0,
+        "ratio": 1.0,
+        "relative_overhead_percent": 0.0,
+        "unit": "bytes"
+      },
+      "decryption_throughput": {
+        "absolute_difference": -592.102430131913,
+        "classical": 2682.4034334763946,
+        "metric": "decryption throughput",
+        "pqc": 2090.3010033444816,
+        "ratio": 0.7792642140468228,
+        "relative_overhead_percent": -22.07357859531772,
+        "unit": "MiB/s"
+      },
+      "decryption_time": {
+        "absolute_difference": 0.006599999999999998,
+        "classical": 0.0233,
+        "metric": "payload decryption median",
+        "pqc": 0.0299,
+        "ratio": 1.2832618025751072,
+        "relative_overhead_percent": 28.326180257510718,
+        "unit": "ms"
+      },
+      "encrypted_overhead": {
+        "absolute_difference": 0.0,
+        "classical": 16.0,
+        "metric": "encryption overhead bytes",
+        "pqc": 16.0,
+        "ratio": 1.0,
+        "relative_overhead_percent": 0.0,
+        "unit": "bytes"
+      },
+      "encryption_throughput": {
+        "absolute_difference": -563.4462261462313,
+        "classical": 2431.906614785992,
+        "metric": "encryption throughput",
+        "pqc": 1868.4603886397608,
+        "ratio": 0.7683109118086697,
+        "relative_overhead_percent": -23.168908819133033,
+        "unit": "MiB/s"
+      },
+      "encryption_time": {
+        "absolute_difference": 0.00775,
+        "classical": 0.0257,
+        "metric": "payload encryption median",
+        "pqc": 0.03345,
+        "ratio": 1.301556420233463,
+        "relative_overhead_percent": 30.155642023346303,
+        "unit": "ms"
+      },
+      "payload_size_bytes": 65536
+    },
+    {
+      "ciphertext_size": {
+        "absolute_difference": 0.0,
+        "classical": 1048592.0,
+        "metric": "ciphertext bytes",
+        "pqc": 1048592.0,
+        "ratio": 1.0,
+        "relative_overhead_percent": 0.0,
+        "unit": "bytes"
+      },
+      "decryption_throughput": {
+        "absolute_difference": 67.30998212512236,
+        "classical": 1526.9506794930523,
+        "metric": "decryption throughput",
+        "pqc": 1594.2606616181747,
+        "ratio": 1.0440813072937427,
+        "relative_overhead_percent": 4.408130729374263,
+        "unit": "MiB/s"
+      },
+      "decryption_time": {
+        "absolute_difference": -0.027650000000000063,
+        "classical": 0.6549,
+        "metric": "payload decryption median",
+        "pqc": 0.62725,
+        "ratio": 0.957779813712017,
+        "relative_overhead_percent": -4.222018628798299,
+        "unit": "ms"
+      },
+      "encrypted_overhead": {
+        "absolute_difference": 0.0,
+        "classical": 16.0,
+        "metric": "encryption overhead bytes",
+        "pqc": 16.0,
+        "ratio": 1.0,
+        "relative_overhead_percent": 0.0,
+        "unit": "bytes"
+      },
+      "encryption_throughput": {
+        "absolute_difference": 46.83852815545902,
+        "classical": 944.7331128956071,
+        "metric": "encryption throughput",
+        "pqc": 991.5716410510661,
+        "ratio": 1.0495785820525534,
+        "relative_overhead_percent": 4.957858205255337,
+        "unit": "MiB/s"
+      },
+      "encryption_time": {
+        "absolute_difference": -0.050000000000000044,
+        "classical": 1.0585,
+        "metric": "payload encryption median",
+        "pqc": 1.0085,
+        "ratio": 0.9527633443552196,
+        "relative_overhead_percent": -4.723665564478039,
+        "unit": "ms"
+      },
+      "payload_size_bytes": 1048576
+    }
+  ],
+  "pqc": {
+    "authentication": "ML-DSA-65",
+    "handshake": {
+      "authentication_outcome": true,
+      "encrypted_payload_exchange": true,
+      "messages": 2,
+      "raw_key_establishment_bytes": 2272,
+      "raw_signature_bytes": 6618,
+      "sequential_round_trips": 1,
+      "serialization_overhead_bytes": 3214,
+      "serialized_bytes": 12104,
+      "session_established": true
+    },
+    "key_derivation": "HKDF-SHA256",
+    "key_establishment": "ML-KEM-768",
+    "operations": {
+      "decapsulation": {
+        "failed_samples": 0,
+        "maximum": 0.2528,
+        "mean": 0.08612,
+        "median": 0.079,
+        "minimum": 0.071,
+        "p95": 0.1385,
+        "p99": 0.1621,
+        "sample_count": 200,
+        "samples": 200,
+        "samples_exported": null,
+        "standard_deviation": 0.02322934377162432,
+        "unit": "ms"
+      },
+      "encapsulation": {
+        "failed_samples": 0,
+        "maximum": 0.4045,
+        "mean": 0.214207,
+        "median": 0.19924999999999998,
+        "minimum": 0.1745,
+        "p95": 0.338,
+        "p99": 0.3814,
+        "sample_count": 200,
+        "samples": 200,
+        "samples_exported": null,
+        "standard_deviation": 0.04559090704323753,
+        "unit": "ms"
+      },
+      "handshake": {
+        "failed_samples": 0,
+        "maximum": 4.5165,
+        "mean": 2.3850905,
+        "median": 2.24665,
+        "minimum": 1.6585,
+        "p95": 3.4617,
+        "p99": 4.034,
+        "sample_count": 200,
+        "samples": 200,
+        "samples_exported": null,
+        "standard_deviation": 0.5196571026952853,
+        "unit": "ms"
+      },
+      "identity_key_generation": {
+        "failed_samples": 0,
+        "maximum": 1.4137,
+        "mean": 1.2503,
+        "median": 1.2272,
+        "minimum": 1.1639,
+        "p95": 1.4137,
+        "p99": null,
+        "sample_count": 5,
+        "samples": 5,
+        "samples_exported": null,
+        "standard_deviation": 0.10214815221040464,
+        "unit": "ms"
+      },
+      "key_derivation": {
+        "failed_samples": 0,
+        "maximum": 0.256,
+        "mean": 0.07064,
+        "median": 0.0654,
+        "minimum": 0.0558,
+        "p95": 0.1069,
+        "p99": 0.1254,
+        "sample_count": 200,
+        "samples": 200,
+        "samples_exported": null,
+        "standard_deviation": 0.019452774924449894,
+        "unit": "ms"
+      },
+      "key_pair_generation": {
+        "failed_samples": 0,
+        "maximum": 0.3409,
+        "mean": 0.1580915,
+        "median": 0.14495000000000002,
+        "minimum": 0.126,
+        "p95": 0.2494,
+        "p99": 0.2893,
+        "sample_count": 200,
+        "samples": 200,
+        "samples_exported": null,
+        "standard_deviation": 0.03793675082377676,
+        "unit": "ms"
+      },
+      "payload_decryption": {
+        "failed_samples": 0,
+        "maximum": 0.0319,
+        "mean": 0.0177205,
+        "median": 0.01675,
+        "minimum": 0.0149,
+        "p95": 0.0267,
+        "p99": 0.0292,
+        "sample_count": 200,
+        "samples": 200,
+        "samples_exported": null,
+        "standard_deviation": 0.0033882489437056735,
+        "unit": "ms"
+      },
+      "payload_encryption": {
+        "failed_samples": 0,
+        "maximum": 0.0685,
+        "mean": 0.02959,
+        "median": 0.02685,
+        "minimum": 0.022,
+        "p95": 0.0462,
+        "p99": 0.0607,
+        "sample_count": 200,
+        "samples": 200,
+        "samples_exported": null,
+        "standard_deviation": 0.00772480179772079,
+        "unit": "ms"
+      },
+      "signature_generation": {
+        "failed_samples": 0,
+        "maximum": 2.4539,
+        "mean": 1.0449380000000001,
+        "median": 0.95455,
+        "minimum": 0.5262,
+        "p95": 1.6706,
+        "p99": 2.2485999999999997,
+        "sample_count": 200,
+        "samples": 200,
+        "samples_exported": null,
+        "standard_deviation": 0.3706775901442868,
+        "unit": "ms"
+      },
+      "signature_verification": {
+        "failed_samples": 0,
+        "maximum": 0.7782,
+        "mean": 0.42957650000000003,
+        "median": 0.4049,
+        "minimum": 0.3683,
+        "p95": 0.5994999999999999,
+        "p99": 0.7343,
+        "sample_count": 200,
+        "samples": 200,
+        "samples_exported": null,
+        "standard_deviation": 0.0780522096735552,
+        "unit": "ms"
+      }
+    },
+    "payload_encryption": "AES-256-GCM",
+    "payloads": [
+      {
+        "authentication_tag_bytes": 16,
+        "ciphertext_size_bytes": 80,
+        "decryption": {
+          "failed_samples": 0,
+          "maximum": 0.0065,
+          "mean": 0.0058375,
+          "median": 0.0058,
+          "minimum": 0.0055,
+          "p95": 0.0061,
+          "p99": 0.0063,
+          "sample_count": 200,
+          "samples": 200,
+          "samples_exported": null,
+          "standard_deviation": 0.00015152076660830306,
+          "unit": "ms"
+        },
+        "decryption_throughput_mib_s": 10.523302801724139,
+        "encryption": {
+          "failed_samples": 0,
+          "maximum": 0.0173,
+          "mean": 0.006363,
+          "median": 0.0062,
+          "minimum": 0.006,
+          "p95": 0.0066,
+          "p99": 0.0089,
+          "sample_count": 200,
+          "samples": 200,
+          "samples_exported": null,
+          "standard_deviation": 0.0008864876206171959,
+          "unit": "ms"
+        },
+        "encryption_throughput_mib_s": 9.84438004032258,
+        "payload_size_bytes": 64,
+        "total_encrypted_overhead_bytes": 16
+      },
+      {
+        "authentication_tag_bytes": 16,
+        "ciphertext_size_bytes": 1040,
+        "decryption": {
+          "failed_samples": 0,
+          "maximum": 0.0128,
+          "mean": 0.006314500000000001,
+          "median": 0.0061,
+          "minimum": 0.0059,
+          "p95": 0.0066,
+          "p99": 0.0098,
+          "sample_count": 200,
+          "samples": 200,
+          "samples_exported": null,
+          "standard_deviation": 0.0008530994333699211,
+          "unit": "ms"
+        },
+        "decryption_throughput_mib_s": 160.0922131147541,
+        "encryption": {
+          "failed_samples": 0,
+          "maximum": 0.0118,
+          "mean": 0.0067865,
+          "median": 0.0066,
+          "minimum": 0.0063,
+          "p95": 0.0071,
+          "p99": 0.0108,
+          "sample_count": 200,
+          "samples": 200,
+          "samples_exported": null,
+          "standard_deviation": 0.0007990369517433198,
+          "unit": "ms"
+        },
+        "encryption_throughput_mib_s": 147.96401515151516,
+        "payload_size_bytes": 1024,
+        "total_encrypted_overhead_bytes": 16
+      },
+      {
+        "authentication_tag_bytes": 16,
+        "ciphertext_size_bytes": 16400,
+        "decryption": {
+          "failed_samples": 0,
+          "maximum": 0.0265,
+          "mean": 0.0139985,
+          "median": 0.014450000000000001,
+          "minimum": 0.0099,
+          "p95": 0.0156,
+          "p99": 0.0219,
+          "sample_count": 200,
+          "samples": 200,
+          "samples_exported": null,
+          "standard_deviation": 0.0020681474607962534,
+          "unit": "ms"
+        },
+        "decryption_throughput_mib_s": 1081.3148788927335,
+        "encryption": {
+          "failed_samples": 0,
+          "maximum": 0.0319,
+          "mean": 0.015502499999999999,
+          "median": 0.016149999999999998,
+          "minimum": 0.0107,
+          "p95": 0.0173,
+          "p99": 0.0182,
+          "sample_count": 200,
+          "samples": 200,
+          "samples_exported": null,
+          "standard_deviation": 0.0022653038998761226,
+          "unit": "ms"
+        },
+        "encryption_throughput_mib_s": 967.4922600619198,
+        "payload_size_bytes": 16384,
+        "total_encrypted_overhead_bytes": 16
+      },
+      {
+        "authentication_tag_bytes": 16,
+        "ciphertext_size_bytes": 65552,
+        "decryption": {
+          "failed_samples": 0,
+          "maximum": 0.0874,
+          "mean": 0.031273,
+          "median": 0.0299,
+          "minimum": 0.0241,
+          "p95": 0.0407,
+          "p99": 0.0546,
+          "sample_count": 200,
+          "samples": 200,
+          "samples_exported": null,
+          "standard_deviation": 0.006085254523277176,
+          "unit": "ms"
+        },
+        "decryption_throughput_mib_s": 2090.3010033444816,
+        "encryption": {
+          "failed_samples": 0,
+          "maximum": 0.0785,
+          "mean": 0.0344425,
+          "median": 0.03345,
+          "minimum": 0.0263,
+          "p95": 0.0434,
+          "p99": 0.0741,
+          "sample_count": 200,
+          "samples": 200,
+          "samples_exported": null,
+          "standard_deviation": 0.0069290404645083415,
+          "unit": "ms"
+        },
+        "encryption_throughput_mib_s": 1868.4603886397608,
+        "payload_size_bytes": 65536,
+        "total_encrypted_overhead_bytes": 16
+      },
+      {
+        "authentication_tag_bytes": 16,
+        "ciphertext_size_bytes": 1048592,
+        "decryption": {
+          "failed_samples": 0,
+          "maximum": 1.0697,
+          "mean": 0.6552495,
+          "median": 0.62725,
+          "minimum": 0.5514,
+          "p95": 0.8188,
+          "p99": 0.9927,
+          "sample_count": 200,
+          "samples": 200,
+          "samples_exported": null,
+          "standard_deviation": 0.08497672397685849,
+          "unit": "ms"
+        },
+        "decryption_throughput_mib_s": 1594.2606616181747,
+        "encryption": {
+          "failed_samples": 0,
+          "maximum": 1.775,
+          "mean": 1.046772,
+          "median": 1.0085,
+          "minimum": 0.9041,
+          "p95": 1.2693,
+          "p99": 1.5491,
+          "sample_count": 200,
+          "samples": 200,
+          "samples_exported": null,
+          "standard_deviation": 0.12565580177052296,
+          "unit": "ms"
+        },
+        "encryption_throughput_mib_s": 991.5716410510661,
+        "payload_size_bytes": 1048576,
+        "total_encrypted_overhead_bytes": 16
+      }
+    ],
+    "profile": "pqc",
+    "provider": "liboqs-python 0.16.0.2 / native liboqs 0.16.0",
+    "resources": {
+      "cpu_time_ms": 1062.5,
+      "measurement_scope": "process_time CPU delta and tracemalloc peak while the profile runs",
+      "peak_traced_memory_bytes": 4433224
+    },
+    "sizes": {
+      "authentication_message_bytes": 6618,
+      "authentication_private_key_bytes": 4032,
+      "authentication_public_key_bytes": 1952,
+      "key_establishment_message_bytes": 2272,
+      "key_establishment_private_key_bytes": 2400,
+      "key_establishment_public_key_bytes": 1184,
+      "serialized_handshake_bytes": 12104,
+      "signature_bytes": 3309
+    }
+  },
+  "schema_version": 1
+}

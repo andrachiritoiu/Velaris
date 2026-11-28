@@ -8,6 +8,7 @@ from httpx import ASGITransport, AsyncClient
 import pytest
 
 from main import create_app
+from test_contracts import topology as small_topology
 
 
 @asynccontextmanager
@@ -16,6 +17,63 @@ async def live_client(database):
     async with app.router.lifespan_context(app):
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://lab") as client:
             yield client
+
+
+def test_user_defined_topology_distinguishes_plaintext_encrypted_and_unverified_probes(tmp_path):
+    topology = small_topology("custom-operator-test")
+    for name in ("satellites", "gateways", "terminals"):
+        for resource in topology[name]:
+            resource["status"] = "available"
+            if "capacity_mbps" in resource:
+                resource["capacity_mbps"] = 40
+    original = topology["routes"][0]
+    original.update(status="available", encryption="plaintext", capacity_mbps=10)
+    topology["routes"].append({**original, "id": "route-standby", "encryption": "unknown"})
+    topology["key_providers"] = [
+        {"id": "qkd:gw-1", "source": "qkd_emulated"}, {"id": "pqc:lab", "source": "pqc"},
+    ]
+    pqc_only = {**topology["security_policies"][0], "id": "pqc-only", "allowed_key_sources": ["pqc"]}
+    topology["security_policies"].append(pqc_only)
+    for suffix, source in (("encrypted", "pqc"), ("policy-mismatch", "qkd_emulated")):
+        terminal_id, client_id = f"term-{suffix}", f"client-{suffix}"
+        topology["terminals"].append({"id": terminal_id, "name": suffix, "status": "available"})
+        topology["clients"].append({**topology["clients"][0], "id": client_id, "security_policy": pqc_only})
+        topology["routes"].append({
+            **original, "id": f"route-{suffix}", "terminal_id": terminal_id, "client_id": client_id,
+            "encryption": "aes_256_gcm", "key_source": source,
+        })
+
+    async def check():
+        async with live_client(tmp_path / "operator.sqlite3") as client:
+            imported = await client.post("/api/topology/import", json={"topology": topology})
+            assert imported.status_code == 201, imported.text
+            run = {key: imported.json()[key] for key in ("run_id", "topology_version")}
+            scan = await client.post("/api/security/scan", json=run)
+            assert scan.status_code == 200, scan.text
+            findings = {item["route_id"]: item for item in scan.json()["findings"]}
+            assert set(findings) == {"route-1", "route-encrypted", "route-policy-mismatch"}
+            exposed = findings["route-1"]
+            assert exposed["observed_encryption"] == "plaintext"
+            assert exposed["recommended_key_source"] == "qkd_emulated"
+            assert exposed["observation"]["plaintext_canary_seen"] is True
+            secure = findings["route-encrypted"]
+            assert secure["observed_encryption"] == "aes_256_gcm"
+            assert secure["observation"]["key_source"] == "pqc"
+            assert secure["observation"]["plaintext_canary_seen"] is False
+            assert findings["route-policy-mismatch"]["observed_encryption"] == "unknown"
+            assert findings["route-policy-mismatch"]["evidence_ref"] is None
+            path = f"/api/runs/{run['run_id']}/evidence/{secure['evidence_ref']}"
+            proof = (await client.get(path)).json()
+            assert proof["passed"] and proof["receiver_verdict"]["outcome"] == "ACCEPTED"
+            assert (await client.post("/api/security/protect", json=run)).status_code == 200
+            retest = await client.post("/api/security/retest", json=run)
+            assert retest.status_code == 200, retest.text
+            protected = next(item for item in retest.json()["results"] if item["test_name"] == "retest:route-1")
+            assert protected["verdict"] == "pass"
+            assert protected["observation"]["key_source"] == "qkd_emulated"
+            assert protected["observation"]["plaintext_canary_seen"] is False
+
+    asyncio.run(check())
 
 
 def test_dashboard_fixture_runs_every_stage_with_measured_key_availability(tmp_path):

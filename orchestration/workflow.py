@@ -3,7 +3,7 @@
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
-from typing import Literal, TypeVar
+from typing import Any, Literal, TypeVar
 from uuid import uuid4
 
 from pydantic import Field, TypeAdapter
@@ -64,9 +64,24 @@ def _check_run(artifact: RunReference, run: RunReference) -> None:
 
 
 class Workflow:
-    def __init__(self, store: StateStore, integrations: Integrations):
+    def __init__(
+        self,
+        store: StateStore,
+        integrations: Integrations,
+        *,
+        on_failure: Callable[[str], Any] | None = None,
+    ):
         self.store = store
         self.integrations = integrations
+        self.on_failure = on_failure
+
+    def _record_failure(self, run_id: str) -> None:
+        if self.on_failure is None:
+            return
+        try:
+            self.on_failure(run_id)
+        except Exception:  # noqa: BLE001 - the primary workflow error must win
+            pass
 
     def import_topology(self, topology: Topology) -> RunState:
         run = RunState(
@@ -145,11 +160,13 @@ class Workflow:
             state.status = RunStatus.UNAVAILABLE if error.code == "dependency_unavailable" else RunStatus.FAILED
             state.active_step = None
             self._save(claimed, state)
+            self._record_failure(row.run_id)
             raise
         except Exception:
             state.status = RunStatus.FAILED
             state.active_step = None
             self._save(claimed, state)
+            self._record_failure(row.run_id)
             raise WorkflowError("integration_failed", "Invalid result from the integration") from None
         else:
             state.stage = target
@@ -157,8 +174,8 @@ class Workflow:
             state.active_step = None
             self._save(claimed, state)
 
-    async def topology_risks(self) -> list[TopologyRisk]:
-        topology = self.topology()
+    async def topology_risks(self, topology_version: str | None = None) -> list[TopologyRisk]:
+        topology = self.topology(topology_version)
         risks = await _invoke("Graph risk analysis", self.integrations.graph_risks, topology)
         try:
             risks = RISKS.validate_python(risks)
