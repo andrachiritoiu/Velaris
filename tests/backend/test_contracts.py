@@ -74,6 +74,11 @@ def test_openapi_matches_running_app():
         "/api/reports/generate": "post",
         "/api/results": "get",
         "/api/reports": "get",
+        "/api/security/reports": "get",
+        "/api/security/reports/{report_id}": "get",
+        "/api/security/reports/{report_id}/export/json": "get",
+        "/api/security/reports/{report_id}/export/pdf": "get",
+        "/api/simulations/{simulation_id}/security-report": "get",
     }
     assert {path: list(methods) for path, methods in schema["paths"].items()} == {
         path: [method] for path, method in expected_paths.items()

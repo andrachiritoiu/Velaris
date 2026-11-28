@@ -53,6 +53,7 @@ export const api = {
   qkdMetrics: (signal) => request('GET', '/api/keys/qkd/metrics?history=20', undefined, signal),
   qkdAudit: (signal) => request('GET', '/api/keys/qkd/audit?limit=8', undefined, signal),
   keyStatus: (runId) => request('GET', `/api/keys/status${runId ? `?run_id=${encodeURIComponent(runId)}` : ''}`),
+  securityReport: (runId) => request('GET', `/api/simulations/${encodeURIComponent(runId)}/security-report`),
   scan: (run) => request('POST', '/api/security/scan', ref(run)),
   protect: (run) => request('POST', '/api/security/protect', ref(run)),
   retest: (run) => request('POST', '/api/security/retest', ref(run)),
