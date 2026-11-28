@@ -116,7 +116,7 @@ function Glyph({ node, tone }) {
   return null
 }
 
-export function NetworkDiagram({ topology, states, broken, lostClients, unservedClients, highlight, selectedId, targets, onSelect, onHover }) {
+export function NetworkDiagram({ topology, states, broken, lostClients, unservedClients, highlight, selectedId, selectedEdge, targets, onSelect, onSelectEdge, onHover }) {
   const { nodes, byId } = useMemo(() => layout(topology), [topology])
   const brokenId = broken ? `${broken.kind}:${broken.id}` : null
   const list = useMemo(() => edges(topology, states, brokenId), [topology, states, brokenId])
@@ -135,10 +135,22 @@ export function NetworkDiagram({ topology, states, broken, lostClients, unserved
           if (!a || !b) return null
           const style = STROKE[edge.state] || STROKE.idle
           const dimmed = lit && !edge.routes.some((id) => lit.has(id))
+          const selected = selectedEdge === edge.key
           return (
-            <path key={edge.key} d={curve(a, b)} stroke={style.stroke} strokeWidth={lit && !dimmed ? style.width + 1.5 : style.width}
-              strokeDasharray={style.dash} opacity={dimmed ? 0.18 : style.opacity ?? 1}
-              className="transition-[stroke,opacity,stroke-width] duration-300" />
+            <g key={edge.key}>
+              {selected && <path d={curve(a, b)} stroke="#FFC85C" strokeWidth={style.width + 6} fill="none" opacity={0.22} strokeLinecap="round" />}
+              <path d={curve(a, b)} stroke={style.stroke} strokeWidth={selected ? style.width + 1.5 : lit && !dimmed ? style.width + 1.5 : style.width}
+                strokeDasharray={style.dash} opacity={dimmed ? 0.18 : style.opacity ?? 1}
+                className="transition-[stroke,opacity,stroke-width] duration-300" />
+              {onSelectEdge && (
+                <path d={curve(a, b)} stroke="transparent" strokeWidth={16} fill="none" strokeLinecap="round"
+                  className="cursor-pointer outline-none focus-visible:stroke-space-sky/40"
+                  role="button" tabIndex={0} aria-pressed={selected}
+                  aria-label={`Connection ${edge.from} to ${edge.to}, ${edge.routes.length} route${edge.routes.length === 1 ? '' : 's'}`}
+                  onClick={() => onSelectEdge(edge)}
+                  onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSelectEdge(edge) } }} />
+              )}
+            </g>
           )
         })}
       </g>

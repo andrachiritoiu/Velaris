@@ -9,10 +9,11 @@ import { CITIES, assignStations, latLonToVector3 } from '../data/geoSites'
 // European ground-station coordinates (see geoSites.js — a display mapping, not
 // a claim of real hardware location); satellites float on a schematic orbit.
 //
-// Performance guardrails: devicePixelRatio capped at 2, markers batched in one
-// InstancedMesh, cities in one Points cloud, reusable scratch vectors (no
-// per-frame allocation), positions rebuilt only on data change, rendering
-// paused when the tab is hidden, and full .dispose() on unmount.
+// Performance guardrails: devicePixelRatio capped at 2, markers batched in two
+// InstancedMeshes (satellites as octahedra, ground nodes as spheres), cities in
+// one Points cloud, reusable scratch vectors (no per-frame allocation),
+// positions rebuilt only on data change, rendering paused when the tab is
+// hidden, and full .dispose() on unmount.
 
 const R = 1
 const SAT_R = 1.52
@@ -23,12 +24,10 @@ const COLORS = {
   isolated: new THREE.Color('#FF653F'),
   selected: new THREE.Color('#ffffff'),
 }
-// Optional local override (drop a file at p7-dashboard/public/earth-dark.jpg),
-// then a well-known CDN texture; both are static assets (no user data sent).
-// Earth textures: a local override in public/earth/ first, then a CDN; the
-// globe falls back to a stylised sphere if neither loads. Blue-marble map
-// (blue oceans + land), topology bump (relief: plains/hills/mountains) and
-// water specular (ocean sheen).
+// Earth textures ship in public/earth/ (4096x2048 Blue Marble, topology bump,
+// water specular); a well-known CDN copy stays as a fallback. The globe falls
+// back to a stylised sphere if neither loads. All are static assets, so no
+// user data is sent.
 const TEX = (file) => [`/earth/${file}`, `https://unpkg.com/three-globe/example/img/${file}`]
 
 function colorFor(node) {
@@ -39,24 +38,29 @@ function colorFor(node) {
   return COLORS.ground
 }
 
-function labelTexture(text) {
-  const pad = 10
-  const font = '500 26px "Made Tommy", sans-serif'
+function labelTexture(text, accent) {
+  const pad = 9
+  const font = '500 23px "Made Tommy", sans-serif'
   const canvas = document.createElement('canvas')
   const ctx = canvas.getContext('2d')
   ctx.font = font
-  const width = Math.ceil(ctx.measureText(text).width) + pad * 2
+  const width = Math.ceil(ctx.measureText(text).width) + pad * 2 + 5
   canvas.width = width
-  canvas.height = 40
+  canvas.height = 34
   ctx.font = font
   ctx.textBaseline = 'middle'
-  ctx.fillStyle = 'rgba(22, 17, 94,0.72)'
-  ctx.fillRect(0, 0, width, 40)
-  ctx.fillStyle = 'rgba(232,238,251,0.96)'
-  ctx.fillText(text, pad, 21)
+  // A quiet night-indigo plaque rather than an opaque box; the 2px accent
+  // tick carries the node's semantic colour without any glow.
+  ctx.fillStyle = 'rgba(22, 17, 94, 0.66)'
+  ctx.fillRect(0, 0, width, 34)
+  ctx.fillStyle = accent
+  ctx.fillRect(0, 0, 2, 34)
+  ctx.fillStyle = 'rgba(255, 244, 230, 0.96)'
+  ctx.fillText(text, pad + 4, 18)
   const texture = new THREE.CanvasTexture(canvas)
-  texture.anisotropy = 2
-  return { texture, aspect: width / 40 }
+  texture.colorSpace = THREE.SRGBColorSpace
+  texture.anisotropy = 4
+  return { texture, aspect: width / 34 }
 }
 
 export function SpaceMap({ selectedId, affectedId, nodes, links, path, packet, onSelect, linkTones }) {
@@ -80,8 +84,12 @@ export function SpaceMap({ selectedId, affectedId, nodes, links, path, packet, o
       setFailed(true)
       return undefined
     }
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+    // Match the landing scene's colour pipeline: sRGB output with AgX tone
+    // mapping, so the Earth's highlights roll off instead of clipping.
+    renderer.outputColorSpace = THREE.SRGBColorSpace
+    renderer.toneMapping = THREE.AgXToneMapping
+    renderer.toneMappingExposure = 1.0
     renderer.setSize(mount.clientWidth || 1, mount.clientHeight || 1)
     mount.appendChild(renderer.domElement)
     renderer.domElement.style.cssText = 'display:block;width:100%;height:100%'
@@ -97,22 +105,26 @@ export function SpaceMap({ selectedId, affectedId, nodes, links, path, packet, o
     controls.minDistance = 1.5
     controls.maxDistance = 6
     controls.rotateSpeed = 0.6
-    controls.enableZoom = false
+    controls.enableZoom = true
     controls.autoRotate = false
 
     const root = new THREE.Group()
     scene.add(root)
 
-    // Globe: dark fallback colour now; swap in the Earth texture once loaded.
-    const globeMat = new THREE.MeshPhongMaterial({ color: new THREE.Color('#0a1430'), specular: new THREE.Color('#0d2a4a'), shininess: 12, bumpScale: 0.012 })
+    // Globe: muted blue fallback colour; swap in the Earth texture once loaded.
+    const globeMat = new THREE.MeshPhongMaterial({ color: new THREE.Color('#1c2a48'), specular: new THREE.Color('#10233d'), shininess: 8, bumpScale: 0.009 })
     const globe = new THREE.Mesh(new THREE.SphereGeometry(R, 64, 48), globeMat)
     root.add(globe)
 
-    // Sun + fill so the bump-mapped relief reads as plains / hills / mountains.
-    const ambient = new THREE.AmbientLight(0x8092c0, 1.1)
-    const sun = new THREE.DirectionalLight(0xfff2e0, 1.1)
-    sun.position.set(-2, 1.4, 2.2)
-    scene.add(ambient, sun)
+    // Two-temperature lighting after the landing scene: a warm key just off the
+    // camera axis, a cool opposite fill, and a sky/ground hemisphere so the
+    // night side stays readable instead of collapsing into a hard black shadow.
+    const sky = new THREE.HemisphereLight(new THREE.Color('#dbe7ff'), new THREE.Color('#1a2440'), 1.45)
+    const sun = new THREE.DirectionalLight(new THREE.Color('#fff3df'), 2.1)
+    sun.position.set(3.6, 2.4, 1.4)
+    const fill = new THREE.DirectionalLight(new THREE.Color('#7fa6e0'), 0.75)
+    fill.position.set(-3.5, -1.2, -2.5)
+    scene.add(sky, sun, fill)
 
     const earthTextures = []
     const loader = new THREE.TextureLoader()
@@ -134,7 +146,12 @@ export function SpaceMap({ selectedId, affectedId, nodes, links, path, packet, o
       }
       attempt(0)
     }
-    loadInto(TEX('earth-blue-marble.jpg'), (t) => { globeMat.map = t; globeMat.color.set('#ffffff') }, true)
+    loadInto(TEX('earth-blue-marble.jpg'), (t) => {
+      // Anisotropic filtering keeps the 4096px map crisp at the limb.
+      t.anisotropy = renderer.capabilities.getMaxAnisotropy()
+      globeMat.map = t
+      globeMat.color.set('#ffffff')
+    }, true)
     loadInto(TEX('earth-topology.png'), (t) => { globeMat.bumpMap = t }, false)
     loadInto(TEX('earth-water.png'), (t) => { globeMat.specularMap = t }, false)
 
@@ -155,18 +172,11 @@ export function SpaceMap({ selectedId, affectedId, nodes, links, path, packet, o
     }
     const graticule = new THREE.LineSegments(
       new THREE.BufferGeometry().setFromPoints(gratPts),
-      new THREE.LineBasicMaterial({ color: new THREE.Color('#5b74b0'), transparent: true, opacity: 0.18 }),
+      new THREE.LineBasicMaterial({ color: new THREE.Color('#8aa3d8'), transparent: true, opacity: 0.15, toneMapped: false }),
     )
     root.add(graticule)
 
-    // Atmosphere halo.
-    const atmosphere = new THREE.Mesh(
-      new THREE.SphereGeometry(R * 1.12, 48, 32),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color('#4a74d0'), transparent: true, opacity: 0.12, side: THREE.BackSide, blending: THREE.AdditiveBlending, depthWrite: false }),
-    )
-    root.add(atmosphere)
-
-    // Starfield.
+    // Starfield. Kept very faint: it is spatial context, not decoration.
     const starCount = 900
     const starPos = new Float32Array(starCount * 3)
     for (let i = 0; i < starCount; i += 1) {
@@ -177,7 +187,7 @@ export function SpaceMap({ selectedId, affectedId, nodes, links, path, packet, o
     }
     const starGeo = new THREE.BufferGeometry()
     starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3))
-    const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: new THREE.Color('#aebfe6'), size: 0.09, sizeAttenuation: true, transparent: true, opacity: 0.7 }))
+    const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: new THREE.Color('#aebfe6'), size: 0.07, sizeAttenuation: true, transparent: true, opacity: 0.55, depthWrite: false, toneMapped: false }))
     scene.add(stars)
 
     // Major cities as faint reference dots (one draw call, no labels => no pileup).
@@ -191,37 +201,95 @@ export function SpaceMap({ selectedId, affectedId, nodes, links, path, packet, o
     })
     const cityGeo = new THREE.BufferGeometry()
     cityGeo.setAttribute('position', new THREE.BufferAttribute(cityPos, 3))
-    const cities = new THREE.Points(cityGeo, new THREE.PointsMaterial({ color: new THREE.Color('#8fa6d8'), size: 0.02, sizeAttenuation: true, transparent: true, opacity: 0.55, depthWrite: false }))
+    const cities = new THREE.Points(cityGeo, new THREE.PointsMaterial({ color: new THREE.Color('#8fa6d8'), size: 0.02, sizeAttenuation: true, transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false }))
     cities.renderOrder = 1
     root.add(cities)
 
     const reticle = new THREE.Mesh(
-      new THREE.RingGeometry(0.045, 0.058, 32),
-      new THREE.MeshBasicMaterial({ color: COLORS.selected, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthTest: true }),
+      new THREE.RingGeometry(0.05, 0.062, 32),
+      new THREE.MeshBasicMaterial({ color: COLORS.selected, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthTest: true, toneMapped: false }),
     )
     reticle.visible = false
     reticle.renderOrder = 4
     root.add(reticle)
 
-    const packetMesh = new THREE.Mesh(new THREE.SphereGeometry(0.03, 16, 16), new THREE.MeshBasicMaterial({ color: new THREE.Color('#FFC85C') }))
+    const packetMesh = new THREE.Mesh(new THREE.SphereGeometry(0.03, 16, 16), new THREE.MeshBasicMaterial({ color: new THREE.Color('#FFC85C'), toneMapped: false }))
     packetMesh.visible = false
     packetMesh.renderOrder = 5
     root.add(packetMesh)
 
-    const dynamic = { markers: null, indexToId: [], positions: new Map(), nodeById: new Map(), arcs: [], pathCurves: [], pathSet: new Set(), labelById: new Map() }
+    const dynamic = { markerMeshes: [], markerRefs: [], indexToId: [], positions: new Map(), nodeById: new Map(), arcs: [], pathCurves: [], pathSet: new Set(), labelById: new Map() }
     const scratch = { pkt: new THREE.Vector3(), proj: new THREE.Vector3(), n: new THREE.Vector3(), view: new THREE.Vector3(), down: { x: 0, y: 0 } }
     const core = { renderer, scene, camera, controls, root, globeMat, dynamic, scratch, reticle, packetMesh, raf: 0, running: true, selectedId: null, hovered: null }
     coreRef.current = core
 
     const updateLabels = () => {
       dynamic.labelById.forEach((sprite, id) => {
-        sprite.visible = id === core.selectedId || id === core.hovered || dynamic.pathSet.has(id)
+        sprite.userData.wanted = id === core.selectedId || id === core.hovered || dynamic.pathSet.has(id)
       })
     }
     core.updateLabels = updateLabels
 
+    // Screen-space label layout: hide far-side labels and nudge overlaps apart
+    // while keeping each sprite attached to its node.
+    const labelCamDir = new THREE.Vector3()
+    const labelUp = new THREE.Vector3()
+    const labelProj = new THREE.Vector3()
+    const labelNormal = new THREE.Vector3()
+    const layoutLabels = () => {
+      const width = renderer.domElement.clientWidth || 1
+      const height = renderer.domElement.clientHeight || 1
+      camera.updateMatrixWorld()
+      camera.matrixWorldInverse.copy(camera.matrixWorld).invert()
+      camera.getWorldDirection(labelCamDir)
+      labelUp.set(0, 1, 0).applyQuaternion(camera.quaternion)
+      const halfFov = THREE.MathUtils.degToRad(camera.fov * 0.5)
+      const visible = []
+      dynamic.labelById.forEach((sprite, id) => {
+        sprite.visible = false
+        if (!sprite.userData.wanted) return
+        const p = dynamic.positions.get(id)
+        if (!p) return
+        labelNormal.copy(p).normalize()
+        if (labelNormal.dot(labelCamDir) > 0.02) return // behind the globe
+        labelProj.copy(p).project(camera)
+        if (labelProj.z > 1) return
+        const distance = camera.position.distanceTo(p)
+        const worldPerPixel = (2 * Math.tan(halfFov) * distance) / height
+        // Labels keep a constant screen size, like the HTML HUD chips, so they
+        // stay readable on a phone and while zooming.
+        const pxHeight = 18
+        visible.push({
+          sprite,
+          x: (labelProj.x * 0.5 + 0.5) * width,
+          y: (-labelProj.y * 0.5 + 0.5) * height,
+          w: pxHeight * sprite.userData.aspect,
+          h: pxHeight,
+          worldPerPixel,
+        })
+      })
+      visible.sort((a, b) => a.y - b.y)
+      const placed = []
+      for (const label of visible) {
+        // Sit the plaque above its marker first, then resolve any overlap.
+        let offsetY = -(label.h * 0.5 + 22)
+        for (const other of placed) {
+          if (Math.abs(label.x - other.x) >= (label.w + other.w) * 0.5 + 4) continue
+          if (Math.abs(label.y + offsetY - other.y) < (label.h + other.h) * 0.5 + 2) {
+            offsetY = other.y + (other.h + label.h) * 0.5 + 2 - label.y
+          }
+        }
+        placed.push({ x: label.x, y: label.y + offsetY, w: label.w, h: label.h })
+        const worldHeight = label.h * label.worldPerPixel
+        label.sprite.scale.set(worldHeight * label.sprite.userData.aspect, worldHeight, 1)
+        // offsetY is in screen pixels (down positive); labelUp is screen-up.
+        label.sprite.position.copy(label.sprite.userData.base).addScaledVector(labelUp, -offsetY * label.worldPerPixel)
+        label.sprite.visible = true
+      }
+    }
+
     const pickAt = (clientX, clientY) => {
-      if (!dynamic.markers) return null
+      if (!dynamic.markerMeshes.length) return null
       const rect = renderer.domElement.getBoundingClientRect()
       const px = clientX - rect.left
       const py = clientY - rect.top
@@ -275,7 +343,12 @@ export function SpaceMap({ selectedId, affectedId, nodes, links, path, packet, o
       const w = mount.clientWidth || 1
       const h = mount.clientHeight || 1
       renderer.setSize(w, h)
-      camera.aspect = w / h
+      const aspect = w / h
+      camera.aspect = aspect
+      // Narrow stages need a wider vertical fov or the globe would be cropped
+      // sideways; wide screens keep the original 42° framing.
+      const fitted = THREE.MathUtils.radToDeg(2 * Math.atan(0.366 / Math.max(aspect, 0.2)))
+      camera.fov = THREE.MathUtils.clamp(fitted, 42, 72)
       camera.updateProjectionMatrix()
     }
     const observer = new ResizeObserver(resize)
@@ -286,6 +359,7 @@ export function SpaceMap({ selectedId, affectedId, nodes, links, path, packet, o
       if (!core.running) return
       t += 1
       controls.update()
+      layoutLabels()
       const pkt = propsRef.current.packet
       if (pkt && dynamic.pathCurves[pkt.edge]) {
         dynamic.pathCurves[pkt.edge].getPoint(Math.min(1, Math.max(0, pkt.progress)), scratch.pkt)
@@ -326,7 +400,6 @@ export function SpaceMap({ selectedId, affectedId, nodes, links, path, packet, o
       disposeDynamic(dynamic)
       globe.geometry.dispose(); globeMat.dispose(); earthTextures.forEach((t) => t.dispose())
       graticule.geometry.dispose(); graticule.material.dispose()
-      atmosphere.geometry.dispose(); atmosphere.material.dispose()
       starGeo.dispose(); stars.material.dispose()
       cityGeo.dispose(); cities.material.dispose()
       reticle.geometry.dispose(); reticle.material.dispose()
@@ -347,7 +420,7 @@ export function SpaceMap({ selectedId, affectedId, nodes, links, path, packet, o
 
   useEffect(() => {
     const core = coreRef.current
-    if (!core || !core.dynamic.markers) return
+    if (!core || !core.dynamic.markerRefs.length) return
     applyHighlight(core, selectedId, affectedId, linkTones)
   }, [selectedId, affectedId, linkTones])
 
@@ -378,12 +451,13 @@ export function SpaceMap({ selectedId, affectedId, nodes, links, path, packet, o
 // ---- helpers --------------------------------------------------------------
 
 function disposeDynamic(dynamic) {
-  if (dynamic.markers) {
-    dynamic.markers.parent?.remove(dynamic.markers)
-    dynamic.markers.geometry.dispose()
-    dynamic.markers.material.dispose()
-    dynamic.markers = null
-  }
+  dynamic.markerMeshes.forEach((mesh) => {
+    mesh.parent?.remove(mesh)
+    mesh.geometry.dispose()
+    mesh.material.dispose()
+  })
+  dynamic.markerMeshes = []
+  dynamic.markerRefs = []
   dynamic.arcs.forEach(({ line }) => {
     line.parent?.remove(line)
     line.geometry.dispose()
@@ -450,24 +524,34 @@ function rebuild(core, nodes, links, path) {
   const drawn = nodes.filter((n) => positions.has(n.id))
   dynamic.nodeById = new Map(drawn.map((n) => [n.id, n]))
 
-  const markers = new THREE.InstancedMesh(new THREE.SphereGeometry(0.02, 14, 14), new THREE.MeshBasicMaterial(), Math.max(1, drawn.length))
-  markers.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, drawn.length) * 3), 3)
-  const m = new THREE.Matrix4()
   const indexToId = []
-  drawn.forEach((node, i) => {
-    const p = positions.get(node.id)
-    const s = node.type === 'satellite' ? 1.3 : 1
-    m.makeScale(s, s, s)
-    m.setPosition(p.x, p.y, p.z)
-    markers.setMatrixAt(i, m)
-    markers.setColorAt(i, colorFor(node))
-    indexToId[i] = node.id
-  })
-  markers.instanceMatrix.needsUpdate = true
-  if (markers.instanceColor) markers.instanceColor.needsUpdate = true
-  markers.renderOrder = 2
-  root.add(markers)
-  dynamic.markers = markers
+  const addMarkers = (geometry, items, radius) => {
+    if (!items.length) {
+      geometry.dispose()
+      return
+    }
+    const mesh = new THREE.InstancedMesh(geometry, new THREE.MeshBasicMaterial({ toneMapped: false }), items.length)
+    mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(items.length * 3), 3)
+    const matrix = new THREE.Matrix4()
+    items.forEach((node, index) => {
+      const p = positions.get(node.id)
+      matrix.makeScale(radius, radius, radius)
+      matrix.setPosition(p.x, p.y, p.z)
+      mesh.setMatrixAt(index, matrix)
+      mesh.setColorAt(index, colorFor(node))
+      dynamic.markerRefs.push({ mesh, index, id: node.id })
+      indexToId.push(node.id)
+    })
+    mesh.instanceMatrix.needsUpdate = true
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+    mesh.renderOrder = 2
+    root.add(mesh)
+    dynamic.markerMeshes.push(mesh)
+  }
+  // Satellites are faceted octahedra; ground stations and services stay round,
+  // so the two classes read apart by shape as well as by semantic colour.
+  addMarkers(new THREE.OctahedronGeometry(1, 0), drawn.filter((node) => node.type === 'satellite'), 0.03)
+  addMarkers(new THREE.SphereGeometry(1, 14, 12), drawn.filter((node) => node.type !== 'satellite'), 0.021)
   dynamic.indexToId = indexToId
 
   const pathSet = new Set()
@@ -486,7 +570,7 @@ function rebuild(core, nodes, links, path) {
     const onPath = pathPairs.has(`${a}|${b}`)
     const line = new THREE.Line(
       new THREE.BufferGeometry().setFromPoints(makeArc(pa, pb).getPoints(40)),
-      new THREE.LineBasicMaterial({ transparent: true }),
+      new THREE.LineBasicMaterial({ transparent: true, toneMapped: false }),
     )
     line.renderOrder = 1
     root.add(line)
@@ -502,11 +586,18 @@ function rebuild(core, nodes, links, path) {
 
   drawn.forEach((node) => {
     const p = positions.get(node.id)
-    const { texture, aspect } = labelTexture(node.name || node.id)
-    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: true }))
-    const h = 0.05
+    const { texture, aspect } = labelTexture(node.name || node.id, `#${colorFor(node).getHexString()}`)
+    // Labels are overlays: no depth test, so a plaque at the limb is not sliced
+    // by the globe's silhouette. The layout pass hides far-side labels instead.
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }))
+    const h = 0.058
     sprite.scale.set(h * aspect, h, 1)
-    sprite.position.copy(p).multiplyScalar(node.type === 'satellite' ? 1.08 : 1.11)
+    // Anchor at the node itself; layoutLabels lifts the plaque upward in
+    // screen space so it never covers the marker or its reticle.
+    sprite.position.copy(p)
+    sprite.userData.base = sprite.position.clone()
+    sprite.userData.aspect = aspect
+    sprite.userData.wanted = false
     sprite.renderOrder = 3
     sprite.visible = false
     root.add(sprite)
@@ -516,21 +607,24 @@ function rebuild(core, nodes, links, path) {
 
 function applyHighlight(core, selectedId, affectedId, linkTones) {
   const { dynamic, reticle } = core
-  const markers = dynamic.markers
-  if (!markers) return
+  if (!dynamic.markerRefs.length) return
   core.selectedId = selectedId
 
   const isIso = (id) => dynamic.nodeById.get(id)?.isolated || id === affectedId
 
-  dynamic.indexToId.forEach((id, i) => {
+  const touched = new Set()
+  dynamic.markerRefs.forEach(({ mesh, index, id }) => {
     const node = dynamic.nodeById.get(id)
     if (!node) return
     let color = colorFor(node)
     if (id === affectedId) color = COLORS.isolated
     if (id === selectedId) color = COLORS.selected
-    markers.setColorAt(i, color)
+    mesh.setColorAt(index, color)
+    touched.add(mesh)
   })
-  if (markers.instanceColor) markers.instanceColor.needsUpdate = true
+  touched.forEach((mesh) => {
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+  })
 
   // Recolour arcs: compromised (touching an isolated/affected node) in coral,
   // the active delivery path in teal, everything else faint.
