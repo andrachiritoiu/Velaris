@@ -1,0 +1,96 @@
+C3-ORBIT P5: QKD key management demo
+QKD is EMULATED (pseudo-random simulation), not real quantum hardware.
+PQC: real ML-KEM-768 + ML-DSA-65 (P4 provider, in-memory lab transport)
+
+=== [A] BB84 round on a clean link (2% channel error) ===
+case   raw   sifted  QBER  EC leak  keys  result
+-----  ----  ------  ----  -------  ----  ------
+clean  8192  4084    1.5%  535      8     ok    
+final key bits: 2048 (32-byte keys; bytes never printed)
+
+=== [B] Eavesdropper (intercept-resend) -> QBER ~25% -> abort ===
+case  raw   sifted  QBER   EC leak  keys  result                     
+----  ----  ------  -----  -------  ----  ---------------------------
+Eve   8192  4103    25.6%  0        0     ABORT: qber_above_threshold
+Abort threshold is 11% QBER: no key is produced.
+
+=== [C] MITM on the classical channel -> authentication failure ===
+case  raw   sifted  QBER  EC leak  keys  result            
+----  ----  ------  ----  -------  ----  ------------------
+MITM  8192  4160    2.8%  618      0     ABORT: auth_failed
+A public message was altered in transit; the HMAC-SHA3-256 tag mismatched.
+
+=== [D] Satellite pass: elevation vs link budget (assumed hardware) ===
+elevation  loss dB  QBER   proj. kbit/s  result
+---------  -------  -----  ------------  ------
+11 deg     41.6     2.06%  15            ok    
+20 deg     36.8     1.69%  53            ok    
+30 deg     33.6     1.09%  109           ok    
+40 deg     31.4     0.97%  179           ok    
+50 deg     29.9     0.97%  255           ok    
+58 deg     29.0     0.97%  314           ok    
+Projected = keys from the simulated sample scaled to the full 1 s round.
+
+=== [E] Five demo clients through the QKD-loss scenario ===
+
+step: baseline  (online=True, eve_flag=False, pool=18, last_abort=None)
+client  outcome  peer fetched  new session
+------  -------  ------------  -----------
+CL-MIL  QKD      True          no         
+CL-GOV  QKD      True          no         
+CL-EMS  QKD      True          no         
+CL-CI   PQC      True          no         
+CL-COM  PQC      True          no         
+
+step: qkd_offline_reserve_drained  (online=False, eve_flag=False, pool=0, last_abort=link_offline)
+client  outcome         peer fetched  new session
+------  --------------  ------------  -----------
+CL-MIL  BLOCKED         -             no         
+CL-GOV  PQC (fallback)  True          yes        
+CL-EMS  PQC (fallback)  True          yes        
+CL-CI   PQC             True          no         
+CL-COM  PQC             True          no         
+
+step: unverified_down_claim  (online=True, eve_flag=False, pool=18, last_abort=None)
+client  outcome  peer fetched  new session
+------  -------  ------------  -----------
+CL-MIL  QKD      True          no         
+CL-GOV  QKD      True          yes        
+CL-EMS  QKD      True          yes        
+CL-CI   PQC      True          no         
+CL-COM  PQC      True          no         
+
+step: eavesdropper  (online=True, eve_flag=True, pool=0, last_abort=qber_above_threshold)
+client  outcome         peer fetched  new session
+------  --------------  ------------  -----------
+CL-MIL  BLOCKED         -             no         
+CL-GOV  PQC (fallback)  True          yes        
+CL-EMS  PQC (fallback)  True          yes        
+CL-CI   PQC             True          no         
+CL-COM  PQC             True          no         
+
+step: qkd_restored  (online=True, eve_flag=False, pool=17, last_abort=None)
+client  outcome  peer fetched  new session
+------  -------  ------------  -----------
+CL-MIL  QKD      True          no         
+CL-GOV  QKD      True          yes        
+CL-EMS  QKD      True          yes        
+CL-CI   PQC      True          no         
+CL-COM  PQC      True          no         
+
+=== [F] Audit log ===
+event                     count
+------------------------  -----
+eavesdropper_suspected    1    
+fault_injected            6    
+key_blocked               2    
+key_fetched               23   
+key_issued                23   
+link_registered           2    
+qkd_round                 22   
+reserve_drained           2    
+session_opened            5    
+session_source_changed    8    
+unverified_claim_ignored  1    
+chain verify(): True
+head hash: 5fdd677165b44d44... (HMAC keyed per run, so it differs run to run)
