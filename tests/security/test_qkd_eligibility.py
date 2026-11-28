@@ -139,3 +139,21 @@ def test_no_key_bytes_in_dump() -> None:
     dumps += [b.model_dump_json() for b in key_budgets(km).values()]
     for d in dumps:
         assert hexkey not in d and "key\":" not in d
+
+
+def test_unavailable_qkd_links() -> None:
+    from security.qkd_eligibility import unavailable_qkd_links
+
+    km, _ = mk()
+    assert unavailable_qkd_links(km) == frozenset()
+    km.link("L1").online = False  # offline but reserve keys remain -> still available
+    assert unavailable_qkd_links(km) == frozenset()
+    km.drain_reserve("L1")
+    before = [s.pool for s in km.status()]
+    assert unavailable_qkd_links(km) == frozenset({"L1"})
+    assert [s.pool for s in km.status()] == before  # read-only
+    km.link("L1").online = True
+    km.tick(1)
+    assert unavailable_qkd_links(km) == frozenset()
+    empty, _ = mk(filled=False)
+    assert unavailable_qkd_links(empty) == frozenset({"L1", "L2"})
