@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#04070c" />
+    <title>C3-ORBIT / Message Path</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="space-shell">
+      <header class="command-bar">
+        <div class="wordmark"><span class="wordmark-sigil" aria-hidden="true">✦</span><span><b>ORBITALSHIELD</b><strong>C3—ORBIT</strong></span></div>
+        <div class="mission-label"><span class="micro-label">SIMULATION / 07</span><span class="slash">/</span><span>Message path integrity</span></div>
+        <div class="command-actions">
+          <span class="link-status"><i></i> LOCAL LINK</span>
+          <button id="sendBtn" class="command-button primary" type="button">SEND PAYLOAD <span>↗</span></button>
+          <button id="failureBtn" class="command-button" type="button">INJECT FAILURE</button>
+          <button id="rekeyBtn" class="command-button" type="button">REKEY</button>
+        </div>
+      </header>
+
+      <main class="space-stage">
+        <canvas id="spaceCanvas" aria-label="Interactive 3D network of devices represented as stars"></canvas>
+        <div class="axis-label axis-x">X / ORBITAL PLANE</div>
+        <div class="axis-label axis-y">Z / TRUST DEPTH</div>
+        <div class="map-readout"><span id="nodeCount">09</span> NODES <span class="divider">·</span> <span id="linkCount">11</span> LINKS <span class="divider">·</span> DRAG TO ROTATE</div>
+        <div class="map-legend"><span><i class="legend-star source"></i> SOURCE</span><span><i class="legend-star relay"></i> RELAY</span><span><i class="legend-star target"></i> TARGET</span><span><i class="legend-line"></i> TRUSTED PATH</span></div>
+
+        <aside class="inspector" aria-live="polite">
+          <div class="inspector-head"><span class="micro-label">NODE INSPECTOR</span><span id="selectedKind">SOURCE</span></div>
+          <div class="selected-title"><span class="selected-star" id="selectedStar">✦</span><div><h1 id="selectedName">ORBIT-01</h1><p id="selectedRole">Primary satellite / GEO relay</p></div></div>
+          <div class="rule"></div>
+          <dl class="node-facts"><div><dt>ADDRESS</dt><dd id="selectedAddress">ORB://01.04.19</dd></div><div><dt>TRUST</dt><dd id="selectedTrust" class="ok">VERIFIED</dd></div><div><dt>LINK STATE</dt><dd id="selectedLink">LISTENING</dd></div><div><dt>LAST EVENT</dt><dd id="selectedEvent">14:32:08 UTC</dd></div></dl>
+          <div class="protocol-title"><span class="micro-label">PAYLOAD TRANSCRIPT</span><span id="packetState" class="packet-state">IDLE</span></div>
+          <div class="transcript" id="transcript"><p><span class="transcript-time">14:32:08</span><span class="transcript-tag neutral">SYS</span> topology v0.7 loaded</p><p><span class="transcript-time">14:32:08</span><span class="transcript-tag cyan">LINK</span> all routes listening</p></div>
+          <div class="inspector-footer"><span>CLICK A STAR TO INSPECT</span><span>ESC RESET</span></div>
+        </aside>
+
+        <div class="selection-hint" id="selectionHint"><span>01</span> select a node to inspect its trust boundary</div>
+      </main>
+
+      <footer class="transmission-rail">
+        <div class="rail-intro"><span class="micro-label">WIRE PROTOCOL</span><strong id="railTitle">Waiting for a payload</strong></div>
+        <div class="phase-track" aria-label="Message transmission phases">
+          <div class="phase active" data-phase="plain"><b>01</b><span>PLAINTEXT</span></div><i></i><div class="phase" data-phase="auth"><b>02</b><span>AUTH TAG</span></div><i></i><div class="phase" data-phase="encrypt"><b>03</b><span>ENCRYPT</span></div><i></i><div class="phase" data-phase="relay"><b>04</b><span>FORWARD</span></div><i></i><div class="phase" data-phase="ack"><b>05</b><span>ACK</span></div>
+        </div>
+        <div class="rail-command"><span id="railPayload">HELLO / 24 B</span><span class="rail-divider"></span><span id="railCipher">AES—GCM · READY</span></div>
+      </footer>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="./app.js"></script>
+  </body>
+</html>
