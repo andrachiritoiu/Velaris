@@ -1,0 +1,7 @@
+# P4 -- Post-Quantum Cryptography (OrbitalShield / C3-ORBIT)
+# Target interpreter: CPython 3.12 on Windows x64 (tested with 3.12.8).
+# See docs/PQC.md for native liboqs build prerequisites.
+
+cryptography==50.0.2
+liboqs-python==0.16.0.2
+pytest==9.2.0
