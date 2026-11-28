@@ -25,6 +25,11 @@
 - P4-09 provides only the P4-side key adapter; AES-GCM/nonce/AAD/anti-replay are validated with a test-only `StubAESGCMChannel` using `cryptography`.
 - This is stub-based, not completed P6 integration.
 
+## P5 integration gap (post-merge)
+- `tests/security/test_qkd_p4_integration.py` expects `app.security.pqc_key_provider.PQCKeyProvider(links=...)` serving both endpoints.
+- P4 exposes `app.security.pqc_provider.PQCKeyProvider(endpoint_id, session_manager, links)` (endpoint-local), so the 2 P5 tests skip. Needs P4/P5 coordination.
+- `pydantic` remains missing from `requirements.txt`.
+
 ## Not implemented
 - P4-10 is not started.
 - No real AES-GCM/transport, network transport, persistence, QKD policy, or remote session-close notification.

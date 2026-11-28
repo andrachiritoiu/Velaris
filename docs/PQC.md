@@ -1362,6 +1362,12 @@ stub is not production code.
   endpoint-local and never log/serialize them.
 - P6's dependency/contract version is unknown; integration may need
   adapter changes.
+- P5's newly merged `tests/security/test_qkd_p4_integration.py` expects
+  `app.security.pqc_key_provider.PQCKeyProvider(links=...)` for a single
+  provider serving both endpoints. P4-08 exposes
+  `app.security.pqc_provider.PQCKeyProvider` with an endpoint-local
+  constructor, so those 2 tests currently skip. Aligning the module name
+  and constructor requires P4/P5 coordination.
 - P5's `pydantic` dependency remains absent from `requirements.txt`.
 
 ## 22. Next task: P4-10
