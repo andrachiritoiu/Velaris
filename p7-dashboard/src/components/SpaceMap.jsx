@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react'
-import { links, nodes, payloadPath } from '../data/topology'
 import { collectFaces, faceNormal, getModel, rotate, shadeToCss } from '../lib/models'
 
 const CAM = 3.75
@@ -56,16 +55,16 @@ const orbitRings = [
   return { pts, color: ring.color }
 })
 
-export function SpaceMap({ selectedId, failure, packet, onSelect }) {
+export function SpaceMap({ nodes, links, payloadPath, selectedId, packet, onSelect }) {
   const canvasRef = useRef(null)
-  const dataRef = useRef({ selectedId, failure, packet })
+  const dataRef = useRef({ nodes, links, payloadPath, selectedId, packet })
   const callbackRef = useRef(onSelect)
   const viewRef = useRef({ yaw: -0.5, pitch: -0.16, zoom: 1, pointer: null, hover: null, autoYaw: 0, idle: 0 })
 
   useEffect(() => {
-    dataRef.current = { selectedId, failure, packet }
+    dataRef.current = { nodes, links, payloadPath, selectedId, packet }
     callbackRef.current = onSelect
-  }, [selectedId, failure, packet, onSelect])
+  }, [nodes, links, payloadPath, selectedId, packet, onSelect])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -101,7 +100,7 @@ export function SpaceMap({ selectedId, failure, packet, onSelect }) {
       const c = center()
       let closest = null
       let best = 26
-      nodes.forEach((node) => {
+      dataRef.current.nodes.forEach((node) => {
         const p = projectWorld(node, c)
         const d = Math.hypot(p.x - sx, p.y - sy)
         if (d < best) {
@@ -112,7 +111,7 @@ export function SpaceMap({ selectedId, failure, packet, onSelect }) {
       return closest
     }
 
-    const isPathSegment = (a, b) =>
+    const isPathSegment = (payloadPath, a, b) =>
       payloadPath.includes(a) && payloadPath.includes(b) && Math.abs(payloadPath.indexOf(a) - payloadPath.indexOf(b)) === 1
 
     const drawBackdrop = (time) => {
@@ -182,12 +181,14 @@ export function SpaceMap({ selectedId, failure, packet, onSelect }) {
     }
 
     const drawLinks = (c, state) => {
-      const proj = new Map(nodes.map((n) => [n.id, projectWorld(n, c)]))
-      links.forEach(([a, b]) => {
+      const proj = new Map(state.nodes.map((n) => [n.id, projectWorld(n, c)]))
+      const isolatedIds = new Set(state.nodes.filter((n) => n.isolated).map((n) => n.id))
+      state.links.forEach(([a, b]) => {
         const start = proj.get(a)
         const end = proj.get(b)
-        const compromised = state.failure && (a === 'west' || b === 'west')
-        const route = isPathSegment(a, b)
+        if (!start || !end) return
+        const compromised = isolatedIds.has(a) || isolatedIds.has(b)
+        const route = isPathSegment(state.payloadPath, a, b)
         ctx.beginPath()
         ctx.moveTo(start.x, start.y)
         ctx.lineTo(end.x, end.y)
@@ -224,8 +225,8 @@ export function SpaceMap({ selectedId, failure, packet, onSelect }) {
       // Build a single depth-sorted draw list across every model.
       const drawList = []
       const overlays = []
-      nodes.forEach((node) => {
-        const isolated = state.failure && node.id === 'west'
+      state.nodes.forEach((node) => {
+        const isolated = Boolean(node.isolated)
         const accent = isolated ? '#ff7a6b' : node.color
         const model = getModel(node.type, accent)
         const spin = reduceMotion ? 0 : (model.spin || 0) * now
@@ -354,8 +355,10 @@ export function SpaceMap({ selectedId, failure, packet, onSelect }) {
       // Packet in flight.
       if (state.packet) {
         const c2 = center()
-        const start = projectWorld(nodes.find((n) => n.id === payloadPath[state.packet.edge]), c2)
-        const end = projectWorld(nodes.find((n) => n.id === payloadPath[state.packet.edge + 1]), c2)
+        const from = state.nodes.find((n) => n.id === state.payloadPath[state.packet.edge])
+        const to = state.nodes.find((n) => n.id === state.payloadPath[state.packet.edge + 1])
+        const start = from && projectWorld(from, c2)
+        const end = to && projectWorld(to, c2)
         if (start && end) {
           const x = start.x + (end.x - start.x) * state.packet.progress
           const y = start.y + (end.y - start.y) * state.packet.progress
