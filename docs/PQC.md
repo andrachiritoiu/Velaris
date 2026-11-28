@@ -1,10 +1,10 @@
 # P4 — Post-Quantum Cryptography (PQC)
 
-> **Status:** P4-01 (environment setup), P4-02 (ML-KEM-768 smoke test),
-> P4-03 (reusable ML-KEM-768 provider), and P4-04 (HKDF-SHA256 session
-> key derivation) are complete on Windows. ML-DSA authentication and
-> session management are **not implemented yet**; they are added from
-> P4-05 onward.
+> **Status:** P4-01 through P4-04 are complete, and P4-06 (authenticated
+> key establishment) is complete on Windows. P4-05 was not implemented
+> separately; its ML-DSA-65 prerequisite is included in
+> `authentication.py`. Session management and AES-GCM payload encryption
+> are **not implemented yet**.
 
 ## 1. Purpose of the P4 module
 
@@ -29,7 +29,7 @@ provide physical quantum key distribution.
 
 ## 2. Current repository structure
 
-After P4-04:
+After P4-06:
 
 ```text
 fmi-space-project/
@@ -42,12 +42,15 @@ fmi-space-project/
 │   │   └── security/
 │   │       ├── __init__.py
 │   │       ├── pqc.py                # reusable ML-KEM-768 provider
-│   │       └── key_derivation.py     # HKDF-SHA256 session keys
+│   │       ├── key_derivation.py     # HKDF-SHA256 session keys
+│   │       ├── authentication.py     # ML-DSA-65 + trust store
+│   │       └── handshake.py          # authenticated key establishment
 │   └── tests/
 │       ├── conftest.py               # backend import path for pytest
 │       ├── test_ml_kem_smoke.py      # P4-02 library-level tests
 │       ├── test_pqc.py               # P4-03 provider tests
-│       └── test_key_derivation.py    # P4-04 HKDF tests
+│       ├── test_key_derivation.py    # P4-04 HKDF tests
+│       └── test_handshake.py         # P4-06 handshake tests
 ├── docs/
 │   └── PQC.md                        # this document
 └── scripts/
@@ -58,7 +61,6 @@ fmi-space-project/
 Planned for later P4 tasks (not created yet):
 
 ```text
-backend/app/security/authentication.py   # P4-05/P4-06
 backend/app/security/session.py          # later task
 benchmarks/pqc_benchmark.py              # later task
 ```
@@ -280,9 +282,10 @@ controls to make an installation succeed.
   NIST-standardized ML-KEM and ML-DSA mechanisms.
 - `cryptography` 50.0.2 does not expose ML-KEM/ML-DSA in this build; PQC
   operations therefore depend on liboqs.
-- No authentication or session-management code exists yet. The provider
-  implements ML-KEM key establishment and P4-04 adds HKDF session-key
-  derivation; ML-DSA authentication and session management are pending.
+- ML-DSA-65 signing/verification and an authenticated handshake now exist
+  (P4-06, with the ML-DSA prerequisite in `authentication.py`). Session
+  management, AES-GCM payload encryption, and QKD integration are still
+  pending.
 - QKD is emulated by P5. No physical quantum key distribution is present.
 - The project is a hackathon proof of concept, not a production-certified
   cryptographic system.
@@ -796,10 +799,17 @@ C3-ORBIT/v1/aes-256-gcm/initiator-to-responder
 C3-ORBIT/v1/aes-256-gcm/responder-to-initiator
 ```
 
-Each purpose must have its own label. Future purposes (handshake
-confirmation, other session operations) must add a distinct label and
-must never reuse the AES session keys. Only the AES-256-GCM purpose is
-implemented in P4-04.
+Each purpose must have its own label. P4-06 adds the separate purpose
+`handshake-confirmation` for HMAC key confirmation:
+
+```text
+C3-ORBIT/v1/handshake-confirmation/initiator-to-responder
+C3-ORBIT/v1/handshake-confirmation/responder-to-initiator
+```
+
+Future purposes must add a distinct label and must never reuse the AES
+session keys. `derive_session_key` remains AES-only; confirmation keys
+use `derive_confirmation_key`.
 
 ### 17.10 Public module interface
 
@@ -811,6 +821,7 @@ implemented in P4-04.
 | `build_hkdf_info(context, direction, purpose)` | Context, direction, purpose | `bytes` | Canonical HKDF info | — |
 | `derive_session_key(secret, salt, context, direction, purpose="aes-256-gcm")` | See 17.5 | `SessionKey` | Derive one 32-byte key | `InvalidSharedSecretError`, `InvalidSaltError`, `InvalidSessionContextError`, `UnsupportedDirectionError`, `UnsupportedPurposeError`, `DerivationFailureError`, `UnexpectedKeyLengthError` |
 | `derive_directional_session_keys(secret, salt, context, purpose="aes-256-gcm")` | See 17.5 | `DirectionalSessionKeys` | Derive both directional keys | Same as above |
+| `derive_confirmation_key(secret, salt, context, direction)` | See 17.5 | `SessionKey` | Derive a 32-byte HMAC confirmation key (`handshake-confirmation` purpose) | `InvalidSharedSecretError`, `InvalidSaltError`, `InvalidSessionContextError`, `UnsupportedDirectionError`, `DerivationFailureError`, `UnexpectedKeyLengthError` |
 | `DirectionalSessionKeys.local_keys(is_initiator=...)` | `bool` | `(tx_key, rx_key)` | Map global directions to local roles | `TypeError` |
 | `SessionKey.reveal()` | — | `bytes` | Authorized internal key access | — |
 | `SessionKey.matches(other)` | `SessionKey` | `bool` | Constant-time comparison | `TypeError` |
@@ -925,13 +936,13 @@ Actual results:
 - The salt/transcript is not authenticated until a later handshake binds
   it, so an active attacker could attempt context manipulation before
   authentication exists.
-- No key confirmation: matching keys are verified only in the test
-  harness.
+- P4-04 alone has no key confirmation; P4-06 adds HMAC confirmation in
+  the authenticated handshake.
 - Python cannot guarantee zeroization of immutable `bytes` copies, and
   `SessionKey.reveal()` returns a reference to the raw key.
-- Only the AES-256-GCM purpose and two directions are supported.
-- No AES-GCM encryption, nonce management, AAD, anti-replay, ML-DSA,
-  session management, or QKD integration is implemented.
+- Only the AES-256-GCM and handshake-confirmation purposes are supported.
+- No AES-GCM encryption, nonce management, AAD, anti-replay, session
+  management, or QKD integration is implemented.
 - Tests use synthetic identifiers and contexts; no production protocol
   exists.
 - The project is a hackathon PoC; `cryptography` and the surrounding
@@ -939,16 +950,116 @@ Actual results:
 
 ### 17.17 Next implementation task
 
-P4-05 — ML-DSA Digital Signatures: implement ML-DSA-65 signing and
-verification through a reusable provider, using the existing liboqs
-environment. Key derivation must not be extended with authentication
-logic in P4-04.
+P4-06 — Authenticated Key Establishment: implemented; see section 18.
+(ML-DSA-65, originally P4-05, is included in `authentication.py` as the
+prerequisite for P4-06.)
 
-## 18. Next task: P4-05 — ML-DSA Digital Signatures
+## 18. P4-06 — Authenticated Key Establishment
 
-P4-05 will add ML-DSA-65 (FIPS 204) key generation, signing, and
-verification as a separate provider. It must not claim that signatures
-alone create a complete authenticated handshake; transcript binding, key
-confirmation, and session management remain later tasks. AES-GCM payload
-encryption and QKD integration remain out of scope until their
-respective owners' tasks.
+**Status: complete (2026-11-28).** Module at
+`backend/app/security/handshake.py`, with ML-DSA-65 in
+`backend/app/security/authentication.py`.
+
+### 18.1 Protocol flow
+
+```text
+Initiator                                   Responder
+create_offer(session_id, peer_id)
+  SignedOffer  ------------------------------>
+                                        accept_offer(offer)
+  <--------------------------  SignedResponse + confirmation
+finalize_handshake(response)
+  PendingSession (keys sealed)
+  SessionConfirmation  ----------------------->
+                                        confirm_session(confirmation)
+                                        AuthenticatedSession
+  PendingSession.activate()
+  AuthenticatedSession
+```
+
+### 18.2 ML-DSA-65 prerequisite
+
+P4-05 was absent, so `authentication.py` implements ML-DSA-65 (FIPS 204)
+with liboqs: public key 1952 B, secret key 4032 B, signature 3309 B,
+NIST level 3. `MLDSASigningKey` keeps the private key in the native
+context. `TrustStore` maps identity → verification key and is provisioned
+out of band; handshake messages never add trust.
+
+### 18.3 Public interface
+
+| Operation | Input | Output |
+| --- | --- | --- |
+| `HandshakeEndpoint(identity, signing_key, trust_store)` | Identity, ML-DSA key, preconfigured trust | Endpoint |
+| `create_offer(session_id, peer_id)` | Session ID, trusted peer | `SignedOffer` |
+| `accept_offer(offer)` | `SignedOffer` | `SignedResponse` (includes responder confirmation) |
+| `finalize_handshake(response)` | `SignedResponse` | `PendingSession` (keys sealed) |
+| `PendingSession.activate()` | — | `AuthenticatedSession` |
+| `confirm_session(confirmation)` | Initiator confirmation | `AuthenticatedSession` |
+| `AuthenticatedSession.local_keys()` | — | `(tx_key, rx_key)` |
+
+`PendingSession.confirmation` is the initiator confirmation to deliver.
+`AuthenticatedSession.keys` returns `DirectionalSessionKeys` with
+redacted representations.
+
+### 18.4 Transcript binding and key schedule
+
+Both payloads are canonical JSON and ML-DSA-65 signed. The transcript
+hash is `SHA-256(canonical JSON of both payloads and both signatures)`
+and binds: protocol/version, message type, session ID, initiator and
+responder identities, sender/receiver roles, both 32-byte nonces, the
+algorithm suite, the ephemeral ML-KEM public key, the KEM ciphertext,
+and the offer hash.
+
+HKDF-SHA256 uses the transcript hash as the 32-byte salt and derives:
+
+- directional AES keys (`aes-256-gcm` purpose);
+- two separate HMAC keys (`handshake-confirmation` purpose, one per
+  direction).
+
+Confirmation MACs are HMAC-SHA256 over canonical JSON containing the
+session ID, sender identity, direction, and transcript hash. Application
+keys are released only after peer signature verification and confirmation.
+
+### 18.5 Failure handling
+
+The endpoint fails closed on malformed/non-canonical payloads, unknown
+identities, untrusted or invalid signatures, modified transcript or
+ciphertext, substituted public keys, algorithm downgrades, replayed
+session IDs/nonces/messages, wrong roles/responders, and invalid or
+replayed confirmations. Pending state is consumed on failure; there is no
+retry with stale state and no plaintext/classical fallback.
+
+### 18.6 Tests and validation
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest backend\tests\test_handshake.py -v
+.\.venv\Scripts\python.exe -m pytest backend\tests -q
+```
+
+- `test_handshake.py`: **20 passed**, 0 failed/skipped/warnings.
+- Full P4 regression: **93 passed**.
+- Pyright 1.1.414 on the new/changed modules and test: **0 errors, 0
+  warnings**.
+- `scripts/check_pqc_environment.py`: READY, exit 0.
+
+### 18.7 Security limitations
+
+- Laboratory prototype, not a formally verified protocol or production
+  system.
+- TrustStore provisioning is out of band; revocation, rotation, and
+  identity lifecycle are not implemented.
+- Forward secrecy depends on the ephemeral ML-KEM key; its private key is
+  cleansed by liboqs on release, but Python-side secret bytes cannot be
+  guaranteed zeroized.
+- Key confirmation proves possession of derived keys; it is not a
+  substitute for formal protocol analysis.
+- No session manager, AES-GCM payload encryption, nonce management,
+  anti-replay window, QKD integration, DoS resistance, or clock handling.
+- QKD remains emulated by P5; no physical QKD is present.
+
+## 19. Next task: P4-07 — Session Management
+
+P4-07 will own session identifiers, state transitions, rekey/expiry, and
+lifecycle above `AuthenticatedSession`. It must not add AES-GCM payload
+encryption (P6) or QKD policy (P5). ML-DSA, HKDF, and the authenticated
+handshake are implemented and ready to be consumed.

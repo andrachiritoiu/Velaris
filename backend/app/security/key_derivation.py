@@ -48,6 +48,7 @@ KEM_ALGORITHM = "ML-KEM-768"
 KDF_ALGORITHM = "HKDF-SHA256"
 ENCRYPTION_ALGORITHM = "AES-256-GCM"
 KEY_PURPOSE_AES_256_GCM = "aes-256-gcm"
+KEY_PURPOSE_HANDSHAKE_CONFIRMATION = "handshake-confirmation"
 
 SHARED_SECRET_BYTES = MLKEM768_SHARED_SECRET_BYTES
 SESSION_KEY_BYTES = 32
@@ -69,6 +70,7 @@ __all__ = [
     "KDF_ALGORITHM",
     "KEM_ALGORITHM",
     "KEY_PURPOSE_AES_256_GCM",
+    "KEY_PURPOSE_HANDSHAKE_CONFIRMATION",
     "KeyDerivationError",
     "PROTOCOL_VERSION",
     "SALT_BYTES",
@@ -82,6 +84,7 @@ __all__ = [
     "build_domain_separation_label",
     "build_hkdf_info",
     "compute_transcript_salt",
+    "derive_confirmation_key",
     "derive_directional_session_keys",
     "derive_session_key",
 ]
@@ -361,6 +364,29 @@ def _validate_purpose(purpose: str) -> str:
     return purpose
 
 
+def _derive_key_bytes(ikm: bytes, salt: bytes, info: bytes) -> bytes:
+    """Run one HKDF-SHA256 derivation and validate the output length."""
+    try:
+        hkdf = HKDF(
+            algorithm=hashes.SHA256(),
+            length=SESSION_KEY_BYTES,
+            salt=salt,
+            info=info,
+        )
+        key_bytes = hkdf.derive(ikm)
+    except Exception as exc:  # noqa: BLE001
+        raise DerivationFailureError(
+            "HKDF-SHA256 key derivation failed"
+        ) from exc
+
+    if len(key_bytes) != SESSION_KEY_BYTES:
+        raise UnexpectedKeyLengthError(
+            "Derived key length mismatch: expected "
+            f"{SESSION_KEY_BYTES}, observed {len(key_bytes)}"
+        )
+    return key_bytes
+
+
 def derive_session_key(
     shared_secret: Union[bytes, SharedSecret],
     salt: bytes,
@@ -385,26 +411,32 @@ def derive_session_key(
     purpose_value = _validate_purpose(purpose)
 
     info = build_hkdf_info(context, direction_value, purpose_value)
+    return SessionKey(_derive_key_bytes(ikm, salt, info))
 
-    try:
-        hkdf = HKDF(
-            algorithm=hashes.SHA256(),
-            length=SESSION_KEY_BYTES,
-            salt=salt,
-            info=info,
-        )
-        key_bytes = hkdf.derive(ikm)
-    except Exception as exc:  # noqa: BLE001
-        raise DerivationFailureError(
-            "HKDF-SHA256 session key derivation failed"
-        ) from exc
 
-    if len(key_bytes) != SESSION_KEY_BYTES:
-        raise UnexpectedKeyLengthError(
-            "Derived session key length mismatch: expected "
-            f"{SESSION_KEY_BYTES}, observed {len(key_bytes)}"
-        )
-    return SessionKey(key_bytes)
+def derive_confirmation_key(
+    shared_secret: Union[bytes, SharedSecret],
+    salt: bytes,
+    context: SessionContext,
+    direction: Union[CommunicationDirection, str],
+) -> SessionKey:
+    """Derive a 32-byte HMAC key for one handshake-confirmation direction.
+
+    Confirmation keys use the ``handshake-confirmation`` purpose label,
+    not ``aes-256-gcm``; they must never be reused as AES keys. The same
+    salt (transcript hash) and context bind confirmation to the session.
+    """
+    ikm = _extract_shared_secret(shared_secret)
+    _validate_salt(salt)
+    _validate_context(context)
+    direction_value = _coerce_direction(direction)
+
+    info = build_hkdf_info(
+        context,
+        direction_value,
+        KEY_PURPOSE_HANDSHAKE_CONFIRMATION,
+    )
+    return SessionKey(_derive_key_bytes(ikm, salt, info))
 
 
 @dataclass(frozen=True)
