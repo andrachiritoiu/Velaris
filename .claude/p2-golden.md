@@ -47,7 +47,7 @@ security_status: UNPROTECTED for the 2 NONE routes, CLASSICAL otherwise. key_sou
 S4 detail: FRA-A-MIL1 reasons [NODE_DOWN SAT-A, KEY_SOURCE_UNAVAILABLE]; BUC-C-MIL2 [NODE_QUARANTINED GW-BUC,
 KEY_SOURCE_UNAVAILABLE]. S4 eligible: FRA-B-GOV2, BTZ-B-GOV2, BTZ-C-EMS1, FRA-B-EMS2, BTZ-B-EMS2, FRA-B-CI1, BTZ-B-CI1.
 S5 with exclude_degraded=False: 13 eligible, 11 with status DEGRADED; maxflow 135.
-Σsat counts satellites UP; Σgw counts gateways UP (DEGRADED excluded when exclude_degraded). maxflow never < Σsat in
+Σsat counts satellites UP that have at least one usable feeder gateway (S5: only SAT-C via GW-BUC = 30); Σgw counts gateways UP (DEGRADED excluded when exclude_degraded). maxflow never < Σsat in
 S0–S4 (gateways never silently cap). Order of S1/S2 incidents does not change the evaluation (commutative).
 Feasibility (test oracle, brute force, ≤1 route per client, sat+gw capacities): S0 all 5 clients fit (110);
 S4 best set {EMS, GOV, CI} = 75 Mbps, EMS only via BTZ-C-EMS1, GOV and CI not both via GW-BTZ.

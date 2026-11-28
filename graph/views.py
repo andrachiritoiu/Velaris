@@ -75,7 +75,7 @@ class RouteEvaluation(_Frozen):
 
 
 class CapacitySummary(_Frozen):
-    satellites_up_mbps: float                 # sum over satellites with status UP
+    satellites_up_mbps: float                 # satellites UP with >=1 usable feeder gateway
     gateways_up_mbps: float                   # sum over gateways UP (DEGRADED counted only if not excluded)
     max_deliverable_mbps: float               # max-flow gateways -> satellites
     satellite_capacity: dict[str, float]      # id -> capacity, usable nodes only
