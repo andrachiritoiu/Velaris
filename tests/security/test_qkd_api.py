@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+from typing import Any
 import base64
 import hashlib
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 
 from security.key_manager import KeyManager
@@ -155,3 +156,74 @@ def test_does_not_shadow_p1_public_key_status() -> None:
     assert client.get("/api/keys/qkd/status").json()["qkd_emulated"] is True
     paths = [getattr(r, "path", "") for r in app.routes]
     assert paths.count("/api/keys/status") == 1
+
+
+def _run_app(resolver: Any) -> tuple[KeyManager, KeyManager, TestClient]:
+    from fastapi import FastAPI
+
+    global_mgr, _ = build()
+    run_mgr, _ = build()
+    run_mgr.report_link_down(run_mgr.status()[0].link_id, claimed_by="run-only")
+    app = FastAPI()
+    app.state.runs = {"run-1": run_mgr}
+    app.include_router(create_qkd_router(lambda: global_mgr, get_run_manager=resolver))
+    return global_mgr, run_mgr, TestClient(app)
+
+
+def test_run_id_selects_the_run_manager() -> None:
+    global_mgr, run_mgr, c = _run_app(lambda request, run_id: request.app.state.runs.get(run_id))
+    assert c.get("/api/keys/qkd/status").json()["audit_head"] == global_mgr.audit.head()
+    for path in ("/api/keys/qkd/status", "/api/keys/qkd/metrics", "/api/keys/qkd/audit"):
+        assert c.get(f"{path}?run_id=run-1").status_code == 200
+    run_status = c.get("/api/keys/qkd/status?run_id=run-1").json()
+    assert run_status["audit_head"] == run_mgr.audit.head() != global_mgr.audit.head()
+    events = [e["event"] for e in c.get("/api/keys/qkd/audit?run_id=run-1").json()]
+    assert "unverified_claim_ignored" in events
+    assert "unverified_claim_ignored" not in [e["event"] for e in c.get("/api/keys/qkd/audit").json()]
+    run_metrics = c.get("/api/keys/qkd/metrics?run_id=run-1").json()
+    assert run_metrics["links"][0]["unverified_claims_ignored"] == 1
+
+
+def test_unknown_run_or_missing_resolver_is_404() -> None:
+    _, _, c = _run_app(lambda request, run_id: request.app.state.runs.get(run_id))
+    r = c.get("/api/keys/qkd/metrics?run_id=nope")
+    assert r.status_code == 404 and "nope" not in r.text
+    assert c.get("/api/keys/qkd/status?run_id=").status_code == 422
+    _, _, c2 = _run_app(None)
+    assert c2.get("/api/keys/qkd/status?run_id=run-1").status_code == 404
+    assert c2.get("/api/keys/qkd/status").status_code == 200
+
+
+def test_async_resolver_and_p1_style_async_dependency() -> None:
+
+
+    global_mgr, _ = build()
+    run_mgr, _ = build()
+
+    async def get_global(request: Request) -> KeyManager:  # like P1's main.py
+        return request.app.state.qkd_manager
+
+    async def get_run(request: Request, run_id: str) -> KeyManager | None:
+        return run_mgr if run_id == "r" else None
+
+    app = FastAPI()
+    app.state.qkd_manager = global_mgr
+    app.include_router(create_qkd_router(get_global, get_run_manager=get_run))
+    c = TestClient(app)
+    assert c.get("/api/keys/qkd/status").json()["audit_head"] == global_mgr.audit.head()
+    assert c.get("/api/keys/qkd/status?run_id=r").json()["audit_head"] == run_mgr.audit.head()
+
+
+def test_openapi_unchanged_without_resolver() -> None:
+    mgr, _ = build()
+    plain, aware = FastAPI(), FastAPI()
+    plain.include_router(create_qkd_router(lambda: mgr))
+    aware.include_router(create_qkd_router(lambda: mgr, get_run_manager=lambda r, i: None))
+
+    def params(app: FastAPI, path: str) -> list[str]:
+        op = app.openapi()["paths"][path]["get"]
+        return [p["name"] for p in op.get("parameters", [])]
+
+    assert "run_id" not in params(plain, "/api/keys/qkd/status")
+    assert params(plain, "/api/keys/qkd/audit") == ["limit"]
+    assert "run_id" in params(aware, "/api/keys/qkd/status")

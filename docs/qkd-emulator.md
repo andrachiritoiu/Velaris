@@ -154,6 +154,9 @@ from security.qkd_api import create_qkd_router
 
 km = build_demo_manager(pqc_provider)           # pqc_provider: P4's KeyProvider or None
 app.include_router(create_qkd_router(lambda: km))   # GET /api/keys/qkd/{status,audit,metrics}
+# Per-run detail (e.g. one KeyManager per P6 lab run): pass a resolver; every route
+# then accepts ?run_id= (unknown run -> 404). Without it the OpenAPI is unchanged.
+# app.include_router(create_qkd_router(get_km, get_run_manager=lambda request, run_id: ...))
 # P1 keeps the public GET /api/keys/status (orchestration/adapters/qkd.py reads km.status()).
 report = run_qkd_loss_scenario(km)              # report.steps[i].step / .outcomes / .link_status
 # map each step to an incident, e.g. "qkd_offline_reserve_drained", "eavesdropper"
