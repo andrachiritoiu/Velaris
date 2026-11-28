@@ -1,9 +1,10 @@
 # P4 — Post-Quantum Cryptography (PQC)
 
-> **Status:** P4-01 (environment setup) and P4-02 (ML-KEM-768 smoke test)
-> are complete on Windows. The reusable PQC provider, authentication, key
-> derivation, and session modules are **not implemented yet**; they are
-> added incrementally from P4-03 onward.
+> **Status:** P4-01 (environment setup), P4-02 (ML-KEM-768 smoke test),
+> P4-03 (reusable ML-KEM-768 provider), and P4-04 (HKDF-SHA256 session
+> key derivation) are complete on Windows. ML-DSA authentication and
+> session management are **not implemented yet**; they are added from
+> P4-05 onward.
 
 ## 1. Purpose of the P4 module
 
@@ -28,7 +29,7 @@ provide physical quantum key distribution.
 
 ## 2. Current repository structure
 
-After P4-01:
+After P4-04:
 
 ```text
 fmi-space-project/
@@ -39,24 +40,26 @@ fmi-space-project/
 │   ├── app/
 │   │   ├── __init__.py
 │   │   └── security/
-│   │       └── __init__.py          # package marker only
+│   │       ├── __init__.py
+│   │       ├── pqc.py                # reusable ML-KEM-768 provider
+│   │       └── key_derivation.py     # HKDF-SHA256 session keys
 │   └── tests/
-│       └── test_ml_kem_smoke.py     # P4-02 automated tests
+│       ├── conftest.py               # backend import path for pytest
+│       ├── test_ml_kem_smoke.py      # P4-02 library-level tests
+│       ├── test_pqc.py               # P4-03 provider tests
+│       └── test_key_derivation.py    # P4-04 HKDF tests
 ├── docs/
-│   └── PQC.md                       # this document
+│   └── PQC.md                        # this document
 └── scripts/
-    ├── check_pqc_environment.py     # environment verification
-    └── ml_kem_smoke_test.py         # P4-02 demonstration script
+    ├── check_pqc_environment.py      # environment verification
+    └── ml_kem_smoke_test.py          # provider-based demonstration
 ```
 
 Planned for later P4 tasks (not created yet):
 
 ```text
-backend/app/security/pqc.py              # P4-03 provider abstraction
-backend/app/security/authentication.py   # later task
-backend/app/security/key_derivation.py   # later task
+backend/app/security/authentication.py   # P4-05/P4-06
 backend/app/security/session.py          # later task
-backend/tests/test_pqc.py                # P4-03 provider tests
 benchmarks/pqc_benchmark.py              # later task
 ```
 
@@ -277,10 +280,9 @@ controls to make an installation succeed.
   NIST-standardized ML-KEM and ML-DSA mechanisms.
 - `cryptography` 50.0.2 does not expose ML-KEM/ML-DSA in this build; PQC
   operations therefore depend on liboqs.
-- No PQC provider, authentication, key-derivation, or session code exists
-  yet. The `backend/app/security` package contains only a marker file;
-  P4-02 adds a standalone smoke-test script and test module, not a
-  reusable provider.
+- No authentication or session-management code exists yet. The provider
+  implements ML-KEM key establishment and P4-04 adds HKDF session-key
+  derivation; ML-DSA authentication and session management are pending.
 - QKD is emulated by P5. No physical quantum key distribution is present.
 - The project is a hackathon proof of concept, not a production-certified
   cryptographic system.
@@ -467,15 +469,486 @@ later tasks.
 
 ### 15.10 Next implementation task
 
-P4-03 — ML-KEM Provider: wrap these verified operations in a reusable
-provider abstraction under `backend/app/security/pqc.py`, with a stable
-interface for P5/P6, explicit error types, and provider-level tests.
+P4-03 — ML-KEM Provider: implemented; see section 16.
 
-## 16. Next task: P4-03 — ML-KEM Provider
+## 16. P4-03 — ML-KEM Provider
 
-P4-03 will implement the reusable provider abstraction on top of the
-verified liboqs operations. It must not turn the raw KEM secret into
-session keys without the agreed HKDF layout, and it must not add
-authentication claims until ML-DSA is implemented. Session management,
-QKD integration, and AES-GCM integration remain out of scope until their
-respective tasks.
+**Status: complete (2026-11-28).** Reusable provider at
+`backend/app/security/pqc.py`; ML-KEM key establishment only.
+
+### 16.1 Purpose
+
+The provider isolates the rest of OrbitalShield from liboqs. Application
+code depends on a small, typed Python interface instead of ctypes
+details, algorithm names, or native context handling. It is the
+foundation for P4-04 (HKDF), P4-05/P4-06 (authentication), P4-07 (session
+management), and the P5/P6 integrations.
+
+### 16.2 Architecture
+
+```text
+Future session manager / P5 / P6
+              |
+              v
+   MLKEMProvider  (backend/app/security/pqc.py)
+     |         |
+     |         +-- MLKEMReceiver  (owns the private key / native context)
+     |         +-- SharedSecret   (opaque, redacted representation)
+     |
+     v
+liboqs-python (oqs) -> native liboqs 0.16.0
+```
+
+The provider is stateless and holds no secrets. Each receiver owns one
+independent native context. Sender-side encapsulation creates a
+short-lived context internally and frees it immediately.
+
+The dependency direction is one-way: application/session layers →
+provider → liboqs. The provider does not import FastAPI, frontend,
+recovery, topology, QKD policy, customer policy, or persistence code.
+
+### 16.3 Supported algorithm
+
+Only **ML-KEM-768** is supported. Any other identifier — including other
+ML-KEM parameter sets — raises `UnsupportedAlgorithmError`; there is no
+silent substitution or classical fallback.
+
+### 16.4 Public interface
+
+| Class / method | Input | Output | Responsibility | Failure conditions |
+| --- | --- | --- | --- | --- |
+| `MLKEMProvider(algorithm="ML-KEM-768")` | Algorithm name | Provider | Initialize and verify availability | `UnsupportedAlgorithmError`, `PQCUnavailableError` |
+| `MLKEMProvider.is_available()` | — | `bool` | Check library + mechanism availability | Never raises |
+| `provider.metadata()` | — | `AlgorithmMetadata` | Safe library/algorithm metadata | `PQCUnavailableError`, `ProviderInitializationError`, `UnexpectedOutputSizeError` |
+| `provider.create_receiver()` | — | `MLKEMReceiver` | Create an independent receiver context | `PQCUnavailableError`, `ProviderInitializationError` |
+| `receiver.generate_keypair()` | — | `bytes` public key | Generate a fresh ML-KEM-768 key pair | `ContextClosedError`, `KeyGenerationError`, `UnexpectedOutputSizeError` |
+| `receiver.public_key` | — | `bytes` public key | Read the public key | `KeyPairNotGeneratedError` |
+| `provider.encapsulate(public_key)` | `bytes` (1184) | `EncapsulationResult` | Sender-side encapsulation | `InvalidPublicKeyError`, `PQCUnavailableError`, `EncapsulationError`, `UnexpectedOutputSizeError` |
+| `receiver.decapsulate(ciphertext)` | `bytes` (1088) | `SharedSecret` | Receiver-side decapsulation | `ContextClosedError`, `KeyPairNotGeneratedError`, `InvalidCiphertextError`, `DecapsulationError`, `UnexpectedOutputSizeError` |
+| `receiver.close()` | — | `None` | Free native resources (idempotent) | — |
+| `SharedSecret.reveal()` | — | `bytes` | Explicit access for authorized internal consumers | — |
+| `SharedSecret.matches(other)` | `SharedSecret` | `bool` | Constant-time secret comparison | `TypeError` for other types |
+
+`EncapsulationResult` is a frozen dataclass with `ciphertext: bytes` and
+`shared_secret: SharedSecret`; its representation redacts the secret.
+`AlgorithmMetadata` contains only algorithm/library names, availability,
+NIST level, and object sizes.
+
+### 16.5 Input and output types
+
+- Public keys, KEM ciphertexts, and raw secrets are `bytes`.
+- A public key is 1184 bytes; a KEM ciphertext is 1088 bytes; a shared
+  secret is 32 bytes.
+- The private key is never a Python-visible return value. Its length is
+  reported from metadata only.
+- `SharedSecret` hides its value behind `reveal()` and provides
+  constant-time `matches()`. Equality (`==`) is intentionally not
+  implemented.
+
+### 16.6 Standardized sizes
+
+| Object | Size | Source |
+| --- | ---: | --- |
+| Encapsulation (public) key | 1184 bytes | FIPS 203, liboqs metadata |
+| Decapsulation (private) key | 2400 bytes | FIPS 203, liboqs metadata |
+| KEM ciphertext | 1088 bytes | FIPS 203, liboqs metadata |
+| Shared secret | 32 bytes | FIPS 203, liboqs metadata |
+| NIST category | 3 | liboqs metadata |
+
+### 16.7 Receiver context ownership
+
+Each `MLKEMReceiver` owns exactly one native key pair. The private key is
+retained inside the liboqs context and is never exported by the provider.
+Independent receivers have independent key material, and closing one does
+not affect another. Public keys remain readable after `close()` because
+they are not secret.
+
+### 16.8 Resource lifecycle
+
+- `MLKEMReceiver` is a context manager; exiting calls `close()`.
+- `close()` frees the native context and is idempotent.
+- Any cryptographic operation after close raises `ContextClosedError`.
+- Sender-side contexts are created and freed inside `encapsulate()`.
+- No global or cached cryptographic contexts exist.
+- liboqs cleanses the native private-key buffer on free. Python cannot
+  guarantee zeroization of immutable `bytes` copies; this is documented,
+  not solved.
+
+### 16.9 Error handling
+
+All provider errors derive from `PQCError`, with narrow subclasses:
+`PQCUnavailableError`, `UnsupportedAlgorithmError`,
+`ProviderInitializationError`, `ContextClosedError`,
+`KeyPairNotGeneratedError`, `InvalidPublicKeyError`,
+`InvalidCiphertextError`, `KeyGenerationError`, `EncapsulationError`,
+`DecapsulationError`, and `UnexpectedOutputSizeError`. Invalid key and
+ciphertext errors also subclass `ValueError`. Messages contain types,
+lengths, and operation names only — never key or secret bytes. Failures
+are never swallowed, and there is no plaintext or classical fallback.
+
+### 16.10 Commands
+
+```powershell
+.\.venv\Scripts\python.exe scripts\check_pqc_environment.py
+.\.venv\Scripts\python.exe scripts\ml_kem_smoke_test.py
+.\.venv\Scripts\python.exe -m pytest backend\tests\test_pqc.py -v
+.\.venv\Scripts\python.exe -m pytest backend\tests\test_ml_kem_smoke.py -v
+.\.venv\Scripts\python.exe -m pytest backend\tests -q
+```
+
+### 16.11 Actual test results (2026-11-28)
+
+- `scripts/ml_kem_smoke_test.py`: SUCCESS, exit code 0; provider-based
+  round trip, 3/3 independent sessions, 20/20 repeated round trips.
+- `backend/tests/test_pqc.py`: **28 passed**, 0 failed, 0 skipped, 0
+  warnings (TC-01 through TC-15; TC-08 and TC-09 are parametrized).
+- `backend/tests/test_ml_kem_smoke.py`: **7 passed**.
+- Full backend suite: **35 passed in 0.13s**, exit code 0.
+- `scripts/check_pqc_environment.py`: READY, exit code 0.
+
+### 16.12 Minimal usage example
+
+```python
+from app.security.pqc import MLKEMProvider
+
+provider = MLKEMProvider()
+print(provider.metadata())  # safe: no keys or secrets
+
+with provider.create_receiver() as receiver:
+    public_key = receiver.generate_keypair()          # public, shareable
+    encapsulated = provider.encapsulate(public_key)   # sender side
+    receiver_secret = receiver.decapsulate(encapsulated.ciphertext)
+
+    assert encapsulated.shared_secret.matches(receiver_secret)
+    # Authorized internal consumers (future P4-04 HKDF) use:
+    # session_key_material = receiver_secret.reveal()
+```
+
+Never print `reveal()` output or `EncapsulationResult.shared_secret`.
+
+### 16.13 Integration boundaries
+
+- **P4-04 (HKDF):** consumes `SharedSecret.reveal()` as IKM; must not log
+  it or use the raw KEM secret directly as an AES key.
+- **P4-05/P4-06 (authentication):** bind identities to public keys and
+  the exchange transcript; the provider deliberately makes no identity
+  claims.
+- **P4-07 (session management):** owns session IDs, state transitions,
+  and lifecycle above the provider; the provider keeps no session state.
+- **P5:** owns QKD emulation, key sourcing, availability, and fallback
+  policy. The provider only performs ML-KEM; P5 decides when to use it.
+- **P6:** receives authorized session keys for AES-256-GCM; the provider
+  does no payload encryption.
+- **P1:** no API/models changed; provider errors are available for API
+  mapping, but no endpoint is added in P4-03.
+
+### 16.14 Distinguishing the three layers
+
+- **liboqs / liboqs-python:** the native cryptographic implementation and
+  its ctypes binding. Tested at library level by
+  `backend/tests/test_ml_kem_smoke.py`.
+- **Provider (`app.security.pqc`):** the reusable application-facing
+  interface, validation, error model, metadata, and lifecycle. Tested by
+  `backend/tests/test_pqc.py` and used by `scripts/ml_kem_smoke_test.py`.
+- **Future session manager:** session identifiers, state transitions,
+  HKDF-derived session keys, authentication binding, and policy. It does
+  not exist yet and must not be added to the provider.
+
+### 16.15 Security limitations
+
+- ML-KEM is unauthenticated; successful decapsulation does not prove the
+  sender's identity or prevent public-key substitution.
+- No key confirmation: matching secrets are checked only inside tests.
+- Implicit rejection: modified ciphertexts of valid length normally yield
+  a different secret rather than an exception.
+- Python-side secret copies are not guaranteed to be zeroized.
+- liboqs is not a FIPS-certified module; this is a hackathon PoC.
+- No HKDF, ML-DSA, session management, QKD integration, or AES-GCM yet.
+
+### 16.16 Next task
+
+P4-04 — Session Key Derivation: implemented; see section 17.
+
+## 17. P4-04 — Session Key Derivation
+
+**Status: complete (2026-11-28).** Module at
+`backend/app/security/key_derivation.py`; HKDF-SHA256 only.
+
+### 17.1 Purpose of HKDF
+
+HKDF turns the 32-byte ML-KEM-768 shared secret into purpose-specific
+symmetric keys. It provides domain separation, binds keys to an agreed
+session context, and expands the secret to the exact key sizes needed by
+AES-256-GCM. It does not add entropy and does not make the handshake
+authenticated.
+
+### 17.2 Key establishment versus key derivation
+
+- **Establishment (ML-KEM):** two endpoints agree on one 32-byte secret.
+- **Derivation (HKDF):** both endpoints turn that secret into multiple
+  independent keys (for example one per direction).
+
+The secret is never used directly as an AES key. HKDF adds no new
+entropy: if the KEM secret is compromised, the derived keys are too.
+
+### 17.3 HKDF-Extract and HKDF-Expand
+
+- **Extract:** `PRK = HMAC-SHA256(salt, IKM)` condenses the input keying
+  material into a fixed pseudorandom key.
+- **Expand:** `OKM = T(1) || T(2) || ...` where each block is
+  `HMAC-SHA256(PRK, T(i-1) || info || i)`; the requested length limits
+  the output.
+
+Only the maintained `cryptography` implementation is used; no HMAC or
+HKDF internals are hand-written.
+
+### 17.4 Selected hash algorithm and parameters
+
+| Parameter | Value |
+| --- | --- |
+| KDF | HKDF (RFC 5869) |
+| Hash | SHA-256 |
+| Output key length | 32 bytes (AES-256) |
+| Shared-secret input | 32 bytes (ML-KEM-768) |
+| Salt length | 32 bytes |
+| Library | `cryptography` 50.0.2 |
+| HKDF object lifetime | New object per derivation |
+
+### 17.5 Input and output contracts
+
+| Item | Type | Contract |
+| --- | --- | --- |
+| Shared secret | `bytes` or `SharedSecret` | Exactly 32 bytes |
+| Salt | `bytes` | Exactly 32 bytes, identical at both endpoints |
+| Context | `SessionContext` | Valid, non-empty identifiers |
+| Direction | `CommunicationDirection` or string | One of the two documented labels |
+| Purpose | string | `aes-256-gcm` only in P4-04 |
+| Output | `SessionKey` | Exactly 32 bytes, redacted representation |
+
+`SessionKey` offers `reveal()` for authorized internal consumers and
+`matches()` for constant-time comparison. It deliberately does not
+implement `==`.
+
+### 17.6 Salt strategy
+
+The salt is **public**, must be identical at both endpoints, and is not
+an AES-GCM nonce. The prototype contract requires exactly 32 bytes,
+normally `SHA-256` of the agreed canonical session transcript
+(`compute_transcript_salt(transcript)`). There is no hidden default and
+no per-endpoint random salt. The future authenticated handshake must bind
+the salt/transcript to the verified session; P4-04 only uses synthetic
+agreed values in tests.
+
+### 17.7 Session context and serialization
+
+`SessionContext` contains:
+
+| Field | Source |
+| --- | --- |
+| `application_id` | fixed `C3-ORBIT` |
+| `protocol_version` | fixed `v1` |
+| `session_id` | caller-provided |
+| `initiator_id` | caller-provided, fixed role |
+| `responder_id` | caller-provided, fixed role |
+| `kem_algorithm` | fixed `ML-KEM-768` |
+| `kdf_algorithm` | fixed `HKDF-SHA256` |
+| `encryption_algorithm` | fixed `AES-256-GCM` |
+
+Algorithm/application fields are `init=False`: callers cannot silently
+change the domain-separation contract. Identifiers must be non-empty
+strings without control characters, and initiator/responder must differ.
+
+Serialization is **canonical JSON**: sorted keys, no whitespace,
+`ensure_ascii=True`, UTF-8/ASCII bytes. Example:
+
+```json
+{"application_id":"C3-ORBIT","encryption_algorithm":"AES-256-GCM","initiator_id":"satellite-a","kdf_algorithm":"HKDF-SHA256","kem_algorithm":"ML-KEM-768","protocol_version":"v1","responder_id":"ground-station-b","session_id":"session-001"}
+```
+
+The HKDF `info` payload is also canonical JSON with fields `context`,
+`direction`, `label`, and `purpose`. JSON escaping avoids the ambiguity
+of concatenated strings.
+
+### 17.8 Directional key separation
+
+Two independent 32-byte keys are derived:
+
+| Key | Initiator uses | Responder uses |
+| --- | --- | --- |
+| `initiator_to_responder` | TX | RX |
+| `responder_to_initiator` | RX | TX |
+
+Use `DirectionalSessionKeys.local_keys(is_initiator=...)` to map the
+globally agreed directions to local TX/RX. This guarantees:
+
+```text
+Initiator TX = Responder RX
+Initiator RX = Responder TX
+Initiator TX != Initiator RX
+```
+
+### 17.9 Domain separation labels
+
+The documented labels are:
+
+```text
+C3-ORBIT/v1/aes-256-gcm/initiator-to-responder
+C3-ORBIT/v1/aes-256-gcm/responder-to-initiator
+```
+
+Each purpose must have its own label. Future purposes (handshake
+confirmation, other session operations) must add a distinct label and
+must never reuse the AES session keys. Only the AES-256-GCM purpose is
+implemented in P4-04.
+
+### 17.10 Public module interface
+
+| Class / function | Input | Output | Responsibility | Failure conditions |
+| --- | --- | --- | --- | --- |
+| `SessionContext(session_id, initiator_id, responder_id)` | Three identifiers | Frozen context | Bind agreed metadata | `InvalidSessionContextError` |
+| `context.serialize()` | — | `bytes` | Canonical context encoding | — |
+| `compute_transcript_salt(transcript)` | `bytes` | 32-byte salt | Public SHA-256 transcript salt | `InvalidSaltError` |
+| `build_hkdf_info(context, direction, purpose)` | Context, direction, purpose | `bytes` | Canonical HKDF info | — |
+| `derive_session_key(secret, salt, context, direction, purpose="aes-256-gcm")` | See 17.5 | `SessionKey` | Derive one 32-byte key | `InvalidSharedSecretError`, `InvalidSaltError`, `InvalidSessionContextError`, `UnsupportedDirectionError`, `UnsupportedPurposeError`, `DerivationFailureError`, `UnexpectedKeyLengthError` |
+| `derive_directional_session_keys(secret, salt, context, purpose="aes-256-gcm")` | See 17.5 | `DirectionalSessionKeys` | Derive both directional keys | Same as above |
+| `DirectionalSessionKeys.local_keys(is_initiator=...)` | `bool` | `(tx_key, rx_key)` | Map global directions to local roles | `TypeError` |
+| `SessionKey.reveal()` | — | `bytes` | Authorized internal key access | — |
+| `SessionKey.matches(other)` | `SessionKey` | `bool` | Constant-time comparison | `TypeError` |
+
+### 17.11 Minimal usage example
+
+```python
+from app.security.key_derivation import (
+    SessionContext,
+    compute_transcript_salt,
+    derive_directional_session_keys,
+)
+from app.security.pqc import MLKEMProvider
+
+provider = MLKEMProvider()
+context = SessionContext("session-001", "satellite-a", "ground-station-b")
+salt = compute_transcript_salt(context.serialize() + b"|agreed-transcript")
+
+with provider.create_receiver() as receiver:
+    public_key = receiver.generate_keypair()
+    encapsulated = provider.encapsulate(public_key)
+    receiver_secret = receiver.decapsulate(encapsulated.ciphertext)
+
+initiator_keys = derive_directional_session_keys(
+    encapsulated.shared_secret, salt, context
+)
+responder_keys = derive_directional_session_keys(
+    receiver_secret, salt, context
+)
+
+initiator_tx, initiator_rx = initiator_keys.local_keys(is_initiator=True)
+responder_tx, responder_rx = responder_keys.local_keys(is_initiator=False)
+assert initiator_tx.matches(responder_rx)
+
+# P6 consumes the key internally; never print or persist it:
+# aes_key = initiator_tx.reveal()
+```
+
+### 17.12 Integration with the ML-KEM provider
+
+`derive_session_key` and `derive_directional_session_keys` accept the
+provider's `SharedSecret` directly (or raw 32-byte IKM). TC-15 performs a
+real ML-KEM-768 exchange and verifies that both endpoints derive matching
+directional keys; TC-16 runs five independent ML-KEM+HKDF sessions and
+checks that each session matches internally and that session keys are not
+reused. No secret or key crosses the simulated endpoint boundary, and the
+provider was not modified.
+
+### 17.13 Future integration requirements for P5 and P6
+
+**P5 — QKD & Key Management**
+
+P5 still owns the QKD emulator, key pool, source selection, availability,
+policies, and fallback. If future QKD key material is used as IKM, a new
+input contract must be agreed explicitly; do not assume it can be passed
+through the ML-KEM-specific contract unchanged. No QKD integration or
+fallback selection is implemented here.
+
+**P6 — Secure Communication**
+
+P6 owns AES-256-GCM encryption, transport, nonce management, AAD, and
+anti-replay. P4 provides separate 32-byte directional keys. Both
+endpoints must share the same `SessionContext` and salt, derive the same
+pair, and map it with `local_keys`. P6 must use a unique nonce per key
+and must never reuse an AES key for another cryptographic purpose.
+P4-04 does not encrypt payloads.
+
+**P1 — Backend & Orchestration**
+
+Public responses may expose algorithm identifiers, session identifiers,
+and status metadata, but never shared secrets or derived session keys.
+No API or model changes were made in P4-04.
+
+### 17.14 Error handling
+
+All errors derive from `KeyDerivationError` (itself a `PQCError`):
+`InvalidSharedSecretError`, `InvalidSaltError`,
+`InvalidSessionContextError`, `UnsupportedDirectionError`,
+`UnsupportedPurposeError`, `DerivationFailureError`, and
+`UnexpectedKeyLengthError`. Type/length errors also subclass
+`ValueError`. Messages contain types, lengths, and labels only — never
+secret bytes. No fallback, zero-filled, random, or plaintext result is
+ever returned.
+
+### 17.15 Test execution commands and actual results (2026-11-28)
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest backend\tests\test_key_derivation.py -v
+.\.venv\Scripts\python.exe -m pytest backend\tests -q
+.\.venv\Scripts\python.exe scripts\ml_kem_smoke_test.py
+```
+
+Actual results:
+
+- `test_key_derivation.py`: **38 passed**, 0 failed, 0 skipped, 0
+  warnings (TC-01 through TC-16 plus the RFC 5869 and transcript-salt
+  checks; TC-10/TC-11 are parametrized).
+- Full backend suite: **73 passed in 0.18s**, exit code 0.
+- ML-KEM smoke test: SUCCESS, exit code 0.
+- RFC 5869 Appendix A.1 known-answer test: the 42-byte OKM matched the
+  published vector exactly.
+- ML-KEM-to-HKDF integration: matching directional keys on both
+  endpoints; five independent sessions produced unique session keys.
+- No unresolved failures.
+
+### 17.16 Security limitations
+
+- HKDF adds no entropy and cannot repair a weak or compromised KEM
+  secret.
+- HKDF does not authenticate endpoints; context binding is not identity
+  verification.
+- The salt/transcript is not authenticated until a later handshake binds
+  it, so an active attacker could attempt context manipulation before
+  authentication exists.
+- No key confirmation: matching keys are verified only in the test
+  harness.
+- Python cannot guarantee zeroization of immutable `bytes` copies, and
+  `SessionKey.reveal()` returns a reference to the raw key.
+- Only the AES-256-GCM purpose and two directions are supported.
+- No AES-GCM encryption, nonce management, AAD, anti-replay, ML-DSA,
+  session management, or QKD integration is implemented.
+- Tests use synthetic identifiers and contexts; no production protocol
+  exists.
+- The project is a hackathon PoC; `cryptography` and the surrounding
+  system are not certified for production use here.
+
+### 17.17 Next implementation task
+
+P4-05 — ML-DSA Digital Signatures: implement ML-DSA-65 signing and
+verification through a reusable provider, using the existing liboqs
+environment. Key derivation must not be extended with authentication
+logic in P4-04.
+
+## 18. Next task: P4-05 — ML-DSA Digital Signatures
+
+P4-05 will add ML-DSA-65 (FIPS 204) key generation, signing, and
+verification as a separate provider. It must not claim that signatures
+alone create a complete authenticated handshake; transcript binding, key
+confirmation, and session management remain later tasks. AES-GCM payload
+encryption and QKD integration remain out of scope until their
+respective owners' tasks.
