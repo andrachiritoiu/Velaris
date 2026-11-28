@@ -1,11 +1,11 @@
 # P4 — Post-Quantum Cryptography (PQC)
 
-> **Status:** P4-01 through P4-04 and P4-06 through P4-10 are complete on
+> **Status:** P4-01 through P4-04 and P4-06 through P4-11 are complete on
 > Windows. P4-05 was folded into P4-06 (`authentication.py`). P4-08
-> implements P5's real `KeyProvider` contract. P5's `pqc_bridge` and P6's
-> real AES-256-GCM/transport have since merged; P4-10 validates authorized
-> QKD-to-PQC fallback through P5's KeyManager/policies and real P6
-> encryption. Network transport remains out of scope for P4.
+> implements P5's real `KeyProvider` contract; P4-10 validates authorized
+> QKD-to-PQC fallback through P5's KeyManager/bridge and P6's real
+> AES-256-GCM; P4-11 adds comprehensive security regression coverage.
+> Network transport remains out of scope for P4.
 
 ## 1. Purpose of the P4 module
 
@@ -30,7 +30,7 @@ provide physical quantum key distribution.
 
 ## 2. Current repository structure
 
-After P4-10:
+After P4-11:
 
 ```text
 fmi-space-project/
@@ -57,8 +57,9 @@ fmi-space-project/
 │       ├── test_handshake.py         # P4-06 handshake tests
 │       ├── test_session.py           # P4-07 session tests
 │       ├── test_pqc_provider.py      # P4-08 P5 integration tests
-│       ├── test_pqc_communication.py # P4-09 communication stub tests
-│       └── test_pqc_fallback.py      # P4-10 QKD-to-PQC fallback tests
+│       ├── test_pqc_communication.py # P4-09 communication tests (P6 AAD/key)
+│       ├── test_pqc_fallback.py      # P4-10 QKD-to-PQC fallback tests
+│       └── test_authentication.py    # P4-11 ML-DSA-65 security tests
 ├── docs/
 │   └── PQC.md                        # this document
 └── scripts/
@@ -1458,8 +1459,80 @@ production latency guarantees.
   production timing is represented.
 - QKD remains emulated by P5; no physical QKD or certified hardware.
 
-## 23. Next task: P4-11
+## 23. P4-11 — Cryptographic Security Testing
 
-P4-11 is not started. Authorized QKD-to-PQC fallback is validated
-end-to-end through P5's real KeyManager/bridge and P6's real AES-GCM in
-the in-process lab; production network integration remains out of scope.
+**Status: complete.** No new production module was required; targeted
+security tests were added to the existing P4 suites.
+
+### 23.1 Added security coverage
+
+| File | Added tests |
+| --- | --- |
+| `test_authentication.py` | **New, 10 tests:** ML-DSA-65 keygen/sign/verify, tampered message/signature, wrong key, malformed inputs, trust store, closed contexts, unavailable library, secret hygiene, identity validation |
+| `test_handshake.py` | **+1:** ciphertext encapsulated for the wrong KEM receiver fails transcript/confirmation binding |
+| `test_session.py` | **+1:** concurrent rotation + invalidation preserves state and key access |
+| `test_pqc_communication.py` | **+2:** real P6 AES-GCM rejects wrong key, bad AAD, modified payload; FAILED sessions reject adapter keys |
+| `test_pqc_fallback.py` | **+1:** QKD-only session cannot downgrade to PQC after QKD exhaustion |
+
+Existing tests were reused; no duplicate coverage was added for handshake
+replay, directional separation, secret-disclosure, or expired/closed
+session handling.
+
+### 23.2 Acceptance coverage
+
+| # | Acceptance | Evidence |
+| --- | --- | --- |
+| 1 | Valid handshake + encrypted communication | `test_handshake`, `test_pqc_communication`, `test_pqc_fallback` (real P6) |
+| 2 | Invalid ML-DSA signature rejected | `test_authentication`, `test_handshake` |
+| 3 | Modified transcript rejected | `test_handshake` (payload/signature/ciphertext/confirmation) |
+| 4 | Unauthorized identity / substituted key rejected | `test_handshake`, `test_authentication` TrustStore |
+| 5 | Wrong KEM receiver / modified ciphertext | new handshake wrong-receiver test; P4-02 wrong-receiver test |
+| 6 | Wrong AES key / payload / AAD rejected | new P6 AAD test; P4-09/10 tamper tests |
+| 7 | Directional key separation | `test_session`, `test_pqc_provider`, `test_pqc_communication` |
+| 8 | Handshake and application replays rejected | `test_handshake` replay; P6 replay in `test_pqc_fallback` |
+| 9 | Expired/closed/unauthorized sessions denied | `test_session`, `test_pqc_communication` (PENDING/FAILED/EXPIRED/CLOSED/unknown) |
+| 10 | Concurrent rotation + invalidation | new `test_session` concurrency test |
+| 11 | Unauthorized QKD→PQC fallback blocked | new `DowngradeBlocked` test + existing `QKD_ONLY` test |
+| 12 | No plaintext fallback or secret disclosure | fail-closed tests; secret-hygiene tests across auth/provider/session/fallback |
+| 13 | Existing P4 regression passes | **149 passed** |
+
+### 23.3 Results
+
+- Targeted security tests: **62 passed**.
+- Full P4 regression: **149 passed**.
+- P5 bridge + P4 integration + demo: **18 passed**.
+- P4↔P6 lab test: **1 passed**.
+- P5 contract + KeyManager: **50 passed**.
+- Pyright 1.1.414 on the changed tests: **0 errors, 0 warnings**.
+- `scripts/check_pqc_environment.py`: READY, exit 0.
+- **Coverage: NOT COLLECTED** — `pytest-cov` is not installed and was not
+  added to the shared environment. No coverage percentage is claimed.
+
+### 23.4 Defects
+
+No confirmed P4 production defects were found. One test assertion was
+corrected: ML-DSA metadata intentionally exposes the private-key *length*
+(`secret_key_bytes`), not private-key bytes.
+
+### 23.5 Real integration versus stubs
+
+P4-10 and the new P6 AAD/key tests use real P5 `pqc_bridge`/KeyManager and
+real P6 `security.encryption.Traffic`. The P4-09 `StubAESGCMChannel`
+remains only in its isolated historical tests. No custom cryptography is
+used; all functional tests perform genuine ML-KEM-768, ML-DSA-65,
+HKDF-SHA256, and AES-256-GCM operations.
+
+### 23.6 Limitations
+
+- Coverage percentage unavailable (no `pytest-cov`).
+- Lab in-process integration; no production network transport,
+  persistence, or remote session-close.
+- QKD remains emulated by P5; no physical QKD or certified hardware.
+- Tests use synthetic identities/data only and are not a formal
+  cryptographic protocol proof.
+
+## 24. Next task: P4-12
+
+P4-12 is not started. P4 security regression coverage is complete for the
+current lab architecture; production network/transport work remains out
+of scope.

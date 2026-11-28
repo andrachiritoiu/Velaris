@@ -23,6 +23,7 @@ from app.security.handshake import (
 from app.security.key_derivation import CommunicationDirection
 from app.security.session import (
     InvalidSessionDirectionError,
+    SessionBusyError,
     SessionClosedError,
     SessionExpiredError,
     SessionFailedError,
@@ -300,6 +301,63 @@ def test_concurrent_operations_preserve_state(cluster) -> None:
     with ThreadPoolExecutor(max_workers=8) as pool:
         list(pool.map(alice.close, [meta.session_id] * 32))
     assert alice.get_session(meta.session_id).state is SessionState.CLOSED
+
+
+def test_concurrent_rotation_and_invalidation_preserve_state(cluster) -> None:
+    """Acceptance 10: concurrent rotate/close leaves consistent state."""
+    alice, _, _, _, _ = cluster
+
+    for _ in range(5):
+        meta = alice.establish("bob")
+        barrier = threading.Barrier(3)
+        new_sessions: list = []
+        errors: list[BaseException] = []
+
+        def rotate_worker() -> None:
+            barrier.wait()
+            try:
+                new_sessions.append(alice.rotate(meta.session_id))
+            except (SessionClosedError, SessionBusyError):
+                pass
+            except BaseException as exc:  # noqa: BLE001 - surfaced below
+                errors.append(exc)
+
+        def invalidate_worker() -> None:
+            barrier.wait()
+            try:
+                alice.close(meta.session_id)
+            except BaseException as exc:  # noqa: BLE001 - surfaced below
+                errors.append(exc)
+
+        def read_worker() -> None:
+            barrier.wait()
+            for _ in range(20):
+                try:
+                    assert len(alice.get_key(meta.session_id, I2R)) == 32
+                except (SessionClosedError, SessionBusyError):
+                    break
+                except BaseException as exc:  # noqa: BLE001 - surfaced below
+                    errors.append(exc)
+                    break
+
+        workers = [
+            threading.Thread(target=rotate_worker),
+            threading.Thread(target=invalidate_worker),
+            threading.Thread(target=read_worker),
+        ]
+        for worker in workers:
+            worker.start()
+        for worker in workers:
+            worker.join()
+
+        assert not errors
+        assert alice.get_session(meta.session_id).state is SessionState.CLOSED
+        if new_sessions:
+            new_meta = new_sessions[0]
+            assert new_meta.state is SessionState.ACTIVE
+            assert new_meta.session_id != meta.session_id
+            assert len(alice.get_key(new_meta.session_id, I2R)) == 32
+            alice.close(new_meta.session_id)
 
 
 def test_metadata_contains_no_secrets(cluster, caplog) -> None:
