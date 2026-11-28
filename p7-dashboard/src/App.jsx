@@ -8,6 +8,8 @@ import { links, nodes } from './data/topology'
 import { demoScene, label, requestLabDemo } from './lib/lab'
 import { useStagedLab } from './lib/stagedLab'
 import { buildScene } from './lib/topologyLayout'
+import { api } from './lib/api'
+import { QkdPanel } from './components/QkdPanel'
 
 const preview = { nodes, links, path: [], affected: null, log: [] }
 
@@ -102,7 +104,9 @@ function App() {
       const response = await requestLabDemo(request.signal, scenario)
       if (request.signal.aborted) return
       const observed = demoScene(response)
-      setResult(response)
+      const risks = await api.risks().then(({ findings }) => findings).catch(() => [])
+      if (request.signal.aborted) return
+      setResult({ ...response, risks })
       setSelectedId(observed.path[0] || observed.nodes[0]?.id)
       replayDelivery(observed.path)
     } catch (problem) {
@@ -218,12 +222,13 @@ function App() {
 
         {selectedNode && <DeviceInspector
           node={selectedNode} affected={scene.affected} log={scene.log}
-          plan={manual ? session?.plan : null}
+          plan={manual ? session?.plan : null} risks={recorded?.risks}
           onSelectSource={sourceId ? () => setSelectedId(sourceId) : null}
         />}
       </main>
 
       {recorded && <LabResults run={recorded} />}
+      <QkdPanel refreshKey={recorded?.run?.stage} />
       <TransmissionTimeline busy={manual ? workflow.busy : busy} result={recorded} />
     </div>
   )

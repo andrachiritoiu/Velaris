@@ -14,12 +14,12 @@ function EvidenceLink({ basePath, reference, children }) {
 }
 
 export function LabResults({ run }) {
-  const { run: runState, incident, findings = [], plan, results = [], report, events = [] } = run
+  const { run: runState, incident, findings = [], plan, results = [], report, events = [], risks = [] } = run
   const evidencePath = `/api/runs/${encodeURIComponent(runState.run_id)}/evidence/`
   const crypto = run.crypto_map
   const keyProviders = run.key_providers || []
   const cost = report?.estimated_cost
-  if (!incident && !findings.length && !results.length && !plan && !report && !keyProviders.length) return null
+  if (!incident && !findings.length && !results.length && !plan && !report && !keyProviders.length && !risks.length) return null
   const previews = [
     ['Plaintext before protection', 'PLAINTEXT_CANARY'], ['Encrypted frame after protection', 'ACCEPTED'],
   ].flatMap(([title, outcome]) => {
@@ -30,6 +30,17 @@ export function LabResults({ run }) {
     <section className="relative mx-auto grid max-w-[1680px] gap-5 px-5 pb-8 sm:px-8 lg:grid-cols-2 lg:px-10" aria-label="Lab results">
       <div className="panel panel--notch min-w-0 p-5 sm:p-6">
         <h2 className="font-display text-lg text-space-text">Findings and incident</h2>
+        {risks.length > 0 && <>
+          <h3 className="mt-4 font-display text-sm text-space-text">Topology risks · P2 graph</h3>
+          <ul className="mt-2 space-y-2 text-xs leading-5 text-space-muted" aria-label="Topology risks">
+            {risks.map((risk) => (
+              <li key={`${risk.client_id}-${risk.finding}`}>
+                <span className={`mr-2 font-mono ${risk.severity === 'high' ? 'text-space-coral' : 'text-space-gold'}`}>{label(risk.finding)}</span>
+                {risk.message}
+              </li>
+            ))}
+          </ul>
+        </>}
         {incident && <p className="mt-2 text-sm text-space-gold">{label(incident.type)} · {incident.target_id}</p>}
         <ul className="mt-4 space-y-2 text-xs leading-5 text-space-muted">
           {findings.map((finding, index) => {

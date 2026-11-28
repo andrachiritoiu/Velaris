@@ -4,7 +4,10 @@ import { routePath } from './topologyLayout.js'
 import exampleTopology from '../../../fixtures/topology_p1_demo.json'
 
 const RUN_KEY = 'orbitalshield.run'
-const emptyRecords = { incident: null, plan: null, report: null, findings: [], results: [], key_providers: [] }
+const emptyRecords = { incident: null, plan: null, report: null, findings: [], results: [], key_providers: [], risks: [] }
+
+// P2 graph risks for the latest import; a 503 (no matching graph sidecar) just means none to show.
+const loadRisks = () => api.risks().then(({ findings }) => findings).catch(() => [])
 
 function readSavedRun() {
   try { return JSON.parse(window.localStorage.getItem(RUN_KEY)) } catch { return null }
@@ -108,10 +111,10 @@ export function useStagedLab(active) {
       setSession(null)
       return
     }
-    const [topology, { results }, { reports }] = await Promise.all([
-      api.topology(run.topology_version), api.results(run.run_id), api.reports(run.run_id),
+    const [topology, { results }, { reports }, risks] = await Promise.all([
+      api.topology(run.topology_version), api.results(run.run_id), api.reports(run.run_id), loadRisks(),
     ])
-    const restored = { ...emptyRecords, run, topology, results, report: reports.at(-1) ?? null,
+    const restored = { ...emptyRecords, run, topology, results, risks, report: reports.at(-1) ?? null,
       findings: saved.findings || [], plan: saved.plan ?? null,
       incident: saved.incident ?? saved.incidents?.at(-1) ?? null }
     setSession({ ...restored, path: await verifiedPath(restored) })
@@ -127,7 +130,7 @@ export function useStagedLab(active) {
     session, error, connection, busy, next, connect,
     newRun: () => perform(async () => {
       const run = await api.importTopology(exampleTopology)
-      const imported = { ...emptyRecords, run, topology: exampleTopology, path: [] }
+      const imported = { ...emptyRecords, run, topology: exampleTopology, risks: await loadRisks(), path: [] }
       setSession(imported)
       saveRun(imported)
     }),
