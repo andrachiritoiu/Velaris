@@ -8,6 +8,8 @@ import { links, nodes } from './data/topology'
 import { demoScene, label, requestLabDemo } from './lib/lab'
 import { useStagedLab } from './lib/stagedLab'
 import { buildScene } from './lib/topologyLayout'
+import { QkdPanel } from './components/QkdPanel'
+import { api } from './lib/api'
 
 const preview = { nodes, links, path: [], affected: null, log: [] }
 
@@ -41,6 +43,8 @@ function App() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [scenario, setScenario] = useState('gateway_quarantined')
+  const [qkd, setQkd] = useState({ metrics: null, status: null, audit: null })
+  const [qkdAvailable, setQkdAvailable] = useState(false)
   const requestRef = useRef(null)
   const animationRef = useRef(null)
 
@@ -114,6 +118,29 @@ function App() {
       }
     }
   }, [replayDelivery, scenario])
+
+  // P5's read-only QKD telemetry (/api/keys/qkd/*). Offline or QKD-disabled =>
+  // honest empty panel, never fabricated numbers.
+  const refreshQkd = useCallback(async () => {
+    const [m, s, a] = await Promise.allSettled([api.qkdMetrics(50), api.qkdStatus(), api.qkdAudit(100)])
+    const metrics = m.status === 'fulfilled' ? m.value : null
+    const qkdStatus = s.status === 'fulfilled' ? s.value : null
+    const auditLog = a.status === 'fulfilled' ? a.value : null
+    if (metrics || qkdStatus) {
+      setQkd({ metrics, status: qkdStatus, audit: auditLog })
+      setQkdAvailable(true)
+    } else {
+      setQkdAvailable(false)
+    }
+  }, [])
+
+  // Refresh whenever the backend has likely run QKD rounds: after a demo result,
+  // or on each staged-lab change while connected.
+  const qkdOnline = manual ? workflow.connection === 'online' : Boolean(result)
+  useEffect(() => {
+    if (qkdOnline) refreshQkd()
+    else setQkdAvailable(false)
+  }, [qkdOnline, manual, result, session, refreshQkd])
 
   useEffect(() => () => {
     const request = requestRef.current
@@ -224,6 +251,7 @@ function App() {
       </main>
 
       {recorded && <LabResults run={recorded} />}
+      <QkdPanel metrics={qkd.metrics} status={qkd.status} audit={qkd.audit} online={qkdOnline} qkdAvailable={qkdAvailable} />
       <TransmissionTimeline busy={manual ? workflow.busy : busy} result={recorded} />
     </div>
   )
