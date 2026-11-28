@@ -24,11 +24,12 @@ const typeLabel = {
   service: 'MISSION SERVICE',
 }
 
-export function DeviceInspector({ node, affected, log, plan, onSelectSource }) {
+export function DeviceInspector({ node, affected, log, plan, risks = [], onSelectSource }) {
   const isolated = node.isolated || affected?.id === node.id
   const status = affected?.id === node.id ? affected.status : node.status ? label(node.status) : 'Preview'
   const accent = isolated ? '#ff7a6b' : node.color
   const allocation = node.kind === 'client' ? plan?.allocations.find((item) => item.client_id === node.address) : null
+  const nodeRisks = node.kind === 'client' ? risks.filter((risk) => risk.client_id === node.address) : []
 
   return (
     <aside className="panel panel--notch relative z-10 flex min-h-[480px] flex-col p-5 sm:p-6" aria-live="polite">
@@ -60,7 +61,14 @@ export function DeviceInspector({ node, affected, log, plan, onSelectSource }) {
         <ReadoutRow label="Device ID" value={node.address} />
         <ReadoutRow label="Status" value={status} tone={isolated ? 'bad' : 'default'} />
         {allocation && <ReadoutRow label="Planned key source" value={label(allocation.key_source)} />}
+        {node.kind === 'client' && risks.length > 0 && (
+          <ReadoutRow label="Route risk" value={nodeRisks.length ? nodeRisks.map((risk) => label(risk.finding)).join(', ') : 'None found'}
+            tone={nodeRisks.some((risk) => risk.severity === 'high') ? 'bad' : nodeRisks.length ? 'warn' : 'ok'} />
+        )}
       </dl>
+      {nodeRisks.map((risk) => (
+        <p key={risk.finding} className="mt-2 text-[11px] leading-5 text-space-muted">{risk.message}</p>
+      ))}
 
       <div className="mt-auto border-t border-space-line/70 pt-4">
         <span className="kicker">Event stream</span>
