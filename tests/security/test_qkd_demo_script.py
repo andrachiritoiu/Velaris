@@ -46,3 +46,31 @@ def test_demo_deterministic_body(capsys: pytest.CaptureFixture[str]) -> None:
     b = capsys.readouterr().out
     strip = lambda s: [ln for ln in s.splitlines() if not ln.startswith("head hash")]  # noqa: E731
     assert strip(a) == strip(b)
+
+
+def test_finds_p4_provider_when_present(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """A PQCKeyProvider at the agreed path is picked up and built with the demo links."""
+    demo = _load()
+    pkg = tmp_path / "app" / "security"
+    pkg.mkdir(parents=True)
+    (tmp_path / "app" / "__init__.py").write_text("")
+    (pkg / "__init__.py").write_text("")
+    (pkg / "pqc_key_provider.py").write_text(
+        "from security.key_provider import KeySource\n"
+        "class PQCKeyProvider:\n"
+        "    source = KeySource.PQC\n"
+        "    def __init__(self, links):\n"
+        "        self.links = links\n"
+        "    def is_available(self, link_id):\n"
+        "        return link_id in self.links\n"
+        "    def get_key(self, link_id, requester_id):\n"
+        "        raise NotImplementedError\n"
+        "    def get_key_by_id(self, link_id, key_id, requester_id, handshake=None):\n"
+        "        raise NotImplementedError\n"
+    )
+    monkeypatch.syspath_prepend(str(tmp_path))
+    for name in [m for m in sys.modules if m == "app" or m.startswith("app.")]:
+        monkeypatch.delitem(sys.modules, name)
+    prov = demo.find_real_pqc_provider()
+    assert prov is not None and type(prov).__name__ == "PQCKeyProvider"
+    assert set(prov.links) == {c.link_id for c in demo.DEMO_LINKS}  # type: ignore[attr-defined]
