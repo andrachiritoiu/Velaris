@@ -1,0 +1,11 @@
+**
+!requirements.p1.txt
+!main.py
+!api/
+!api/**
+!models/
+!models/**
+!orchestration/
+!orchestration/**
+**/__pycache__/
+**/*.pyc

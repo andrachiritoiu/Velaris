@@ -10,6 +10,8 @@ from types import ModuleType
 
 import pytest
 
+from security.pqc_bridge import pqc_available
+
 SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "qkd_demo.py"
 
 
@@ -29,8 +31,11 @@ def test_demo_runs(capsys: pytest.CaptureFixture[str]) -> None:
     for header in ("[A]", "[B]", "[C]", "[D]", "[E]", "[F]"):
         assert header in out
     assert "EMULATED" in out
-    if demo.find_real_pqc_provider() is None:
-        assert "PQC: PLACEHOLDER (not ML-KEM) - P4 provider not integrated yet" in out
+    if pqc_available():
+        assert "PQC: real ML-KEM-768 + ML-DSA-65 (P4 provider, in-memory lab transport)" in out
+        assert "PLACEHOLDER" not in out
+    else:
+        assert "PQC: PLACEHOLDER (not ML-KEM) - P4 PQC/liboqs unavailable" in out
     assert "ABORT: qber_above_threshold" in out
     assert "ABORT: auth_failed" in out
     assert "chain verify(): True" in out
@@ -48,29 +53,13 @@ def test_demo_deterministic_body(capsys: pytest.CaptureFixture[str]) -> None:
     assert strip(a) == strip(b)
 
 
-def test_finds_p4_provider_when_present(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """A PQCKeyProvider at the agreed path is picked up and built with the demo links."""
+def test_find_real_provider_matches_availability() -> None:
     demo = _load()
-    pkg = tmp_path / "app" / "security"
-    pkg.mkdir(parents=True)
-    (tmp_path / "app" / "__init__.py").write_text("")
-    (pkg / "__init__.py").write_text("")
-    (pkg / "pqc_key_provider.py").write_text(
-        "from security.key_provider import KeySource\n"
-        "class PQCKeyProvider:\n"
-        "    source = KeySource.PQC\n"
-        "    def __init__(self, links):\n"
-        "        self.links = links\n"
-        "    def is_available(self, link_id):\n"
-        "        return link_id in self.links\n"
-        "    def get_key(self, link_id, requester_id):\n"
-        "        raise NotImplementedError\n"
-        "    def get_key_by_id(self, link_id, key_id, requester_id, handshake=None):\n"
-        "        raise NotImplementedError\n"
-    )
-    monkeypatch.syspath_prepend(str(tmp_path))
-    for name in [m for m in sys.modules if m == "app" or m.startswith("app.")]:
-        monkeypatch.delitem(sys.modules, name)
     prov = demo.find_real_pqc_provider()
-    assert prov is not None and type(prov).__name__ == "PQCKeyProvider"
-    assert set(prov.links) == {c.link_id for c in demo.DEMO_LINKS}  # type: ignore[attr-defined]
+    try:
+        assert (prov is not None) == pqc_available()
+        if prov is not None:
+            assert all(prov.is_available(c.link_id) for c in demo.DEMO_LINKS)
+    finally:
+        if prov is not None:
+            prov.close()
