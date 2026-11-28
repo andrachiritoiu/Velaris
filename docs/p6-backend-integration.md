@@ -73,6 +73,7 @@ Run the end-to-end API checks with `python -m pytest -q tests/backend/test_live_
 - Seven P8 contract tests passed using actual `/api/results` and `/api/reports` responses from the native run. [P8 reporting contract](api_reporting_contract.md)
 - Native Uvicorn and Vite completed all three scenarios through the dashboard proxy. Each scenario saved five passing observer checks and returned a matching PQC delivery proof.
 - The dashboard's 10-route civilian fixture completed every staged API step. After gateway quarantine, CP-SAT returned three allocations and the receiver confirmed three deliveries.
+- Headless Chrome verified the full demo previews and evidence links, advanced every staged dashboard action, and reopened the saved report after reload.
 - The imported P2 fixture contained 13 routes. After gateway quarantine, the backend verified four retained allocations and the report cited 11 evidence records. The emergency client lacked residual capacity on its eligible backup paths.
 - The recorded Galileo civilian CLI observed plaintext and then accepted a protected delivery in both `pqc` and `qkd_emulated` modes.
 - The production dashboard build and Compose configuration check passed. The Windows Docker daemon was unavailable for the image build on this machine.
