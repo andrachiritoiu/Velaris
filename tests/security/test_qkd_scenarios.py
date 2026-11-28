@@ -19,7 +19,7 @@ from security.qkd_scenarios import (
     set_link_online,
 )
 
-LINK = "QKD-OGS1-GW1"
+LINK = "QKD-GW-FRA"
 Q, P = KeySource.QKD, KeySource.PQC
 
 
@@ -72,7 +72,7 @@ def test_expected_outcomes_with_pqc() -> None:
         "baseline", "qkd_offline_reserve_drained", "unverified_down_claim",
         "eavesdropper", "qkd_restored"]
     base, down, claim, eve, back = (src(s.outcomes) for s in rep.steps)
-    keys = ["military", "government", "emergency", "critical", "commercial"]
+    keys = ["CL-MIL", "CL-GOV", "CL-EMS", "CL-CI", "CL-COM"]
     assert base == dict(zip(keys, [Q, Q, Q, P, P]))
     assert down == dict(zip(keys, [None, P, P, P, P]))
     assert claim == dict(zip(keys, [Q, Q, Q, P, P]))
@@ -82,7 +82,7 @@ def test_expected_outcomes_with_pqc() -> None:
         assert all(o.peer_fetched for o in s.outcomes if o.served)
     # Fallback flags: only Gov/Emergency when QKD is down; none on the unverified claim.
     fb = {o.client_id for o in rep.steps[1].outcomes if o.is_fallback}
-    assert fb == {"government", "emergency"}
+    assert fb == {"CL-GOV", "CL-EMS"}
     assert not any(o.is_fallback for o in rep.steps[2].outcomes)
     assert not any(o.is_fallback for o in rep.steps[0].outcomes)
     mil = rep.steps[1].outcomes[0]
@@ -90,7 +90,7 @@ def test_expected_outcomes_with_pqc() -> None:
     # Restore: PQC fallback sessions flagged for rekey and back on QKD with a new session.
     assert rep.steps[4].notes["sessions_needing_rekey"] == 2
     flagged = {o.client_id for o in rep.steps[4].outcomes if o.requires_new_session}
-    assert flagged == {"government", "emergency"}
+    assert flagged == {"CL-GOV", "CL-EMS"}
     assert rep.steps[3].notes["round_aborted"] is True
     assert rep.steps[3].notes["new_keys"] == 0
     assert rep.steps[3].link_status.last_abort_reason == "qber_above_threshold"
@@ -99,10 +99,10 @@ def test_expected_outcomes_with_pqc() -> None:
 
 def test_expected_outcomes_without_pqc() -> None:
     rep, _ = run(False)
-    keys = ["military", "government", "emergency", "critical", "commercial"]
+    keys = ["CL-MIL", "CL-GOV", "CL-EMS", "CL-CI", "CL-COM"]
     # PQC_ALLOWED clients fall back to QKD when no PQC exists; QKD loss blocks everyone.
     assert src(rep.steps[0].outcomes) == dict(zip(keys, [Q] * 5))
-    assert {o.client_id for o in rep.steps[0].outcomes if o.is_fallback} == {"critical", "commercial"}
+    assert {o.client_id for o in rep.steps[0].outcomes if o.is_fallback} == {"CL-CI", "CL-COM"}
     assert src(rep.steps[1].outcomes) == dict(zip(keys, [None] * 5))
     assert not any(o.served for o in rep.steps[3].outcomes)
     assert src(rep.steps[4].outcomes) == dict(zip(keys, [Q] * 5))
