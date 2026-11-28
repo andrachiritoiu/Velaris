@@ -59,6 +59,12 @@ Choose **Import and scan traffic**. The lab generates a synthetic test message f
 
 For a plaintext finding, review the suggested cipher and the available policy-approved key source. Use **Protect** to apply the lab’s route and key selection, then **Retest** to verify the new traffic. Use **Scan evidence** and **Evidence** to compare the receiver records. You can reopen the builder, adjust a policy or provider, and import the changes as a new run.
 
+### Generate the SOC and incident response brief
+
+After a scan, select **Generate SOC brief**. The same control is available after incident handling and recovery. The brief includes findings, evidence links, service status, measured restoration times against RTO where available, and response actions with owners and completion checks. The dashboard can download a text copy for review. The API is `POST /api/runs/{run_id}/response-brief`. Each brief identifies the run revision it used.
+
+The playbook brief works immediately. To enable optional AI prioritization on the native backend, run Ollama locally on `127.0.0.1:11434` with `OLLAMA_NO_CLOUD=1` in the Ollama server environment. Set `ORBITALSHIELD_SOC_MODEL` to an installed local model tag in the Uvicorn environment and restart the backend. The dashboard requests the model automatically when you generate a brief. API consumers can request it with `?use_model=true`. The local model receives only fixed finding categories, evidence availability flags, service priorities and statuses, and playbook actions. It can rank existing facts and actions within their phase. Receiver evidence and recovery decisions stay under application and operator control. A timeout or invalid response returns the playbook brief with the model marked unavailable. [Ollama structured outputs](https://docs.ollama.com/capabilities/structured-outputs) · [Ollama local-only mode](https://github.com/ollama/ollama/blob/main/docs/faq.mdx) · [SOC playbook](../reports/soc_playbook.md) · [NIST incident response guidance](https://csrc.nist.gov/pubs/sp/800/61/r3/final)
+
 ### Run the recorded civilian crypto checks
 
 The team CLI supports two in-process modes. The staged check measures plaintext and then verifies fresh protected delivery over the same route with each key source. These modes stop at Retest. The full recovery cycle uses `p6` mode. [P1 runtime modes](../api/WORKFLOW.md#runtime-modes)

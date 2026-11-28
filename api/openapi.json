@@ -86,6 +86,207 @@
         "title": "AuditEventOut",
         "type": "object"
       },
+      "BriefAction": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "completion_check": {
+            "title": "Completion Check",
+            "type": "string"
+          },
+          "id": {
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "owner": {
+            "enum": [
+              "SOC",
+              "NetOps",
+              "Keys",
+              "Assurance",
+              "Incident Manager"
+            ],
+            "title": "Owner",
+            "type": "string"
+          },
+          "phase": {
+            "enum": [
+              "Triage",
+              "Containment",
+              "Mitigation",
+              "Recovery",
+              "Validation and handoff"
+            ],
+            "title": "Phase",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "phase",
+          "owner",
+          "action",
+          "completion_check"
+        ],
+        "title": "BriefAction",
+        "type": "object"
+      },
+      "BriefFact": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "evidence_ref": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Ref"
+          },
+          "kind": {
+            "enum": [
+              "incident",
+              "exposure",
+              "verified_delivery",
+              "evidence_gap",
+              "recovery_gap",
+              "validation_failure"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "observed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed At"
+          }
+        },
+        "required": [
+          "kind",
+          "description"
+        ],
+        "title": "BriefFact",
+        "type": "object"
+      },
+      "BriefService": {
+        "additionalProperties": false,
+        "properties": {
+          "client_id": {
+            "minLength": 1,
+            "title": "Client Id",
+            "type": "string"
+          },
+          "evidence_ref": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Ref"
+          },
+          "key_source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KeySource"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "observed_restore_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed Restore Seconds"
+          },
+          "priority": {
+            "title": "Priority",
+            "type": "integer"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "route_id": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Route Id"
+          },
+          "rto_seconds": {
+            "title": "Rto Seconds",
+            "type": "number"
+          },
+          "sla_met": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sla Met"
+          },
+          "status": {
+            "enum": [
+              "restored",
+              "delivery_verified",
+              "awaiting_validation",
+              "blocked",
+              "not_assessed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "client_id",
+          "priority",
+          "status",
+          "rto_seconds",
+          "reasons"
+        ],
+        "title": "BriefService",
+        "type": "object"
+      },
       "Client": {
         "additionalProperties": false,
         "properties": {
@@ -1303,6 +1504,89 @@
         ],
         "title": "ResourceStatus",
         "type": "string"
+      },
+      "ResponseBrief": {
+        "additionalProperties": false,
+        "properties": {
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/BriefAction"
+            },
+            "title": "Actions",
+            "type": "array"
+          },
+          "analysis": {
+            "enum": [
+              "playbook",
+              "local_model_assisted",
+              "model_unavailable"
+            ],
+            "title": "Analysis",
+            "type": "string"
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/BriefFact"
+            },
+            "title": "Facts",
+            "type": "array"
+          },
+          "gaps": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Gaps",
+            "type": "array"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "run_id": {
+            "minLength": 1,
+            "title": "Run Id",
+            "type": "string"
+          },
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/BriefService"
+            },
+            "title": "Services",
+            "type": "array"
+          },
+          "source_revision": {
+            "title": "Source Revision",
+            "type": "integer"
+          },
+          "stage": {
+            "$ref": "#/components/schemas/RunStage"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "topology_version": {
+            "minLength": 1,
+            "title": "Topology Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "topology_version",
+          "generated_at",
+          "source_revision",
+          "stage",
+          "analysis",
+          "summary",
+          "facts",
+          "services",
+          "actions",
+          "gaps"
+        ],
+        "title": "ResponseBrief",
+        "type": "object"
       },
       "Restoration": {
         "additionalProperties": false,
@@ -3071,6 +3355,99 @@
         "summary": "Get Lab Evidence",
         "tags": [
           "results"
+        ]
+      }
+    },
+    "/api/runs/{run_id}/response-brief": {
+      "post": {
+        "operationId": "generateResponseBrief",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "use_model",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Use Model",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseBrief"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource missing"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Version, state, or resource conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration failed or returned invalid data"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration unavailable"
+          }
+        },
+        "summary": "Generate Response Brief",
+        "tags": [
+          "reports"
         ]
       }
     },

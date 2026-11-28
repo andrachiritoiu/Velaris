@@ -19,8 +19,10 @@ from api.contracts import (
 from models.operations import (
     Finding, Incident, IncidentType, RecoveryPlan, RecoveryReceipt, Report, RunReference, RunState, TestResult,
 )
+from models.response_brief import ResponseBrief
 from models.topology import ContractModel, Identifier, KeyProvider, KeySource, Topology
 from orchestration.integrations import Integrations
+from orchestration.response_brief import build_response_brief
 from orchestration.storage import StateStore
 from orchestration.workflow import Workflow, WorkflowError
 
@@ -85,6 +87,11 @@ async def get_lab_evidence(request: Request, run_id: Identifier, evidence_ref: I
     if evidence is None:
         raise WorkflowError("missing_resource", "Lab evidence not found for this run")
     return evidence
+
+
+@router.post("/runs/{run_id}/response-brief", response_model=ResponseBrief, operation_id="generateResponseBrief", tags=["reports"])
+async def generate_response_brief(request: Request, run_id: Identifier, use_model: bool = False) -> ResponseBrief:
+    return await build_response_brief(request.app.state.workflow, run_id, use_model=use_model)
 
 
 @router.post("/lab/demo", response_model=LabDemoResponse, status_code=201, operation_id="runLabDemo", tags=["lab"])

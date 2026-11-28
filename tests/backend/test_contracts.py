@@ -59,6 +59,7 @@ def test_openapi_matches_running_app():
         "/api/topology/risks": "get",
         "/api/runs/{run_id}": "get",
         "/api/runs/{run_id}/evidence/{evidence_ref}": "get",
+        "/api/runs/{run_id}/response-brief": "post",
         "/api/lab/demo": "post",
         "/api/security/scan": "post",
         "/api/security/protect": "post",

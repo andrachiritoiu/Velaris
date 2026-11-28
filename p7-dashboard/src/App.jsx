@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { DeviceInspector } from './components/DeviceInspector'
 import { LabResults } from './components/LabResults'
+import { ResponseBrief } from './components/ResponseBrief'
 import { SessionNote, TopBar } from './components/TopBar'
 import { SpaceMap } from './components/SpaceMap'
 import { TransmissionTimeline } from './components/TransmissionTimeline'
@@ -240,6 +241,9 @@ function App() {
       </main>
 
       {recorded && !custom && <LabResults run={recorded} />}
+      {recorded?.run.stage && recorded.run.stage !== 'imported' && !builderOpen && (
+        <ResponseBrief key={`${recorded.run.run_id}:${recorded.run.stage}:${recorded.run.status}`} runId={recorded.run.run_id} />
+      )}
       {!custom && <QkdPanel refreshKey={recorded?.run?.stage} />}
       <TransmissionTimeline busy={manual ? workflow.busy : busy} result={recorded} />
     </div>

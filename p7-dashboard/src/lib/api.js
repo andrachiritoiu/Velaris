@@ -64,6 +64,7 @@ export const api = {
   reports: (runId) => request('GET', `/api/reports?run_id=${encodeURIComponent(runId)}`),
   report: (run) => request('POST', '/api/reports/generate', ref(run)),
   evidence: (runId, reference) => request('GET', `/api/runs/${encodeURIComponent(runId)}/evidence/${encodeURIComponent(reference)}`),
+  responseBrief: (runId, signal) => request('POST', `/api/runs/${encodeURIComponent(runId)}/response-brief?use_model=true`, undefined, signal),
 }
 
 // Workflow order enforced by the backend (orchestration/workflow.py STAGES).
