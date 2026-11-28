@@ -374,7 +374,7 @@ export function SpaceMap({ selectedId, failure, packet, onSelect }) {
           ctx.fillStyle = `rgb(${col[0]},${col[1]},${col[2]})`
           ctx.save()
           ctx.translate(x, y)
-          ctx.rotate(now * 0.006)
+          ctx.rotate(reduceMotion ? 0.785 : now * 0.006)
           ctx.fillRect(-4, -4, 8, 8)
           ctx.restore()
         }

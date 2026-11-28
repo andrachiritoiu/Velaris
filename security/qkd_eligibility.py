@@ -108,3 +108,16 @@ def key_budgets(km: KeyManager) -> dict[str, KeyBudget]:
             last_qber=s.last_qber,
         )
     return out
+
+
+def unavailable_qkd_links(km: KeyManager) -> frozenset[str]:
+    """QKD link ids on which the manager cannot deliver a QKD key right now.
+
+    Feeds P2's ``evaluate_routes(..., unavailable_qkd_links=...)`` so QKD is
+    removed only from routes through the affected gateways. A link counts as
+    unavailable when its pool has no usable key, regardless of why (link
+    offline with the reserve drained, eavesdropper aborts, exhaustion). A link
+    that is offline but still has reserve keys stays available. Read-only:
+    never reserves or consumes keys.
+    """
+    return frozenset(st.link_id for st in km.status() if not km.qkd_available(st.link_id))

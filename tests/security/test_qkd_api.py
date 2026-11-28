@@ -53,7 +53,7 @@ def build() -> tuple[KeyManager, TestClient]:
 
 def test_status_shape() -> None:
     mgr, c = build()
-    r = c.get("/api/keys/status")
+    r = c.get("/api/keys/qkd/status")
     assert r.status_code == 200
     d = r.json()
     assert d["qkd_emulated"] is True
@@ -67,20 +67,20 @@ def test_status_shape() -> None:
 
 def test_audit_limit_bounds() -> None:
     mgr, c = build()
-    assert c.get("/api/keys/audit?limit=0").status_code == 422
-    assert c.get("/api/keys/audit?limit=1001").status_code == 422
-    r = c.get("/api/keys/audit?limit=2")
+    assert c.get("/api/keys/qkd/audit?limit=0").status_code == 422
+    assert c.get("/api/keys/qkd/audit?limit=1001").status_code == 422
+    r = c.get("/api/keys/qkd/audit?limit=2")
     assert r.status_code == 200
     rows = r.json()
     assert [x["seq"] for x in rows] == [len(mgr.audit.events()) - 2, len(mgr.audit.events()) - 1]
-    assert len(c.get("/api/keys/audit").json()) == len(mgr.audit.events())
+    assert len(c.get("/api/keys/qkd/audit").json()) == len(mgr.audit.events())
 
 
 def test_session_id_redacted() -> None:
     mgr, c = build()
     sid = mgr.open_session("L1", "A", SecurityPolicy.QKD_PREFERRED)
     mgr.request_key(sid, "A")
-    r = c.get("/api/keys/audit?limit=1000")
+    r = c.get("/api/keys/qkd/audit?limit=1000")
     assert sid not in r.text
     red = hashlib.sha256(sid.encode()).hexdigest()[:8] + "…"
     opened = [e for e in r.json() if e["event"] == "session_opened"]
@@ -99,7 +99,7 @@ def test_no_key_leak_and_no_mutation() -> None:
     assert len(keys) == 6
     before = mgr.pool_stats("L1")
     head = mgr.audit.head()
-    texts = [c.get("/api/keys/status").text, c.get("/api/keys/audit?limit=1000").text]
+    texts = [c.get("/api/keys/qkd/status").text, c.get("/api/keys/qkd/audit?limit=1000").text]
     for key in keys:
         needles = [
             key.hex(),
@@ -121,7 +121,7 @@ def test_metrics_endpoint() -> None:
     from security.qkd_metrics import compute_metrics
 
     mgr, c = build()
-    r = c.get("/api/keys/metrics")
+    r = c.get("/api/keys/qkd/metrics")
     assert r.status_code == 200
     d = r.json()
     exp = compute_metrics(mgr)
@@ -129,10 +129,29 @@ def test_metrics_endpoint() -> None:
     assert d["audit_events"] == exp.audit_events
     assert d["links"][0]["keys_generated"] == exp.links[0].keys_generated
     assert d["links"][0]["rounds_total"] == exp.links[0].rounds_total
-    assert len(c.get("/api/keys/metrics?history=2").json()["links"][0]["qber_history"]) <= 2
+    assert len(c.get("/api/keys/qkd/metrics?history=2").json()["links"][0]["qber_history"]) <= 2
 
 
 def test_metrics_history_bounds() -> None:
     _, c = build()
-    assert c.get("/api/keys/metrics?history=0").status_code == 422
-    assert c.get("/api/keys/metrics?history=501").status_code == 422
+    assert c.get("/api/keys/qkd/metrics?history=0").status_code == 422
+    assert c.get("/api/keys/qkd/metrics?history=501").status_code == 422
+
+
+def test_does_not_shadow_p1_public_key_status() -> None:
+    """P1 owns GET /api/keys/status; mounting the P5 router must not collide."""
+    from fastapi import FastAPI
+
+    mgr, _ = build()
+    app = FastAPI()
+
+    @app.get("/api/keys/status")
+    def p1_status() -> dict[str, str]:
+        return {"owner": "P1"}
+
+    app.include_router(create_qkd_router(lambda: mgr))
+    client = TestClient(app)
+    assert client.get("/api/keys/status").json() == {"owner": "P1"}
+    assert client.get("/api/keys/qkd/status").json()["qkd_emulated"] is True
+    paths = [getattr(r, "path", "") for r in app.routes]
+    assert paths.count("/api/keys/status") == 1
