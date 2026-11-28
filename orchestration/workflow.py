@@ -212,6 +212,10 @@ class Workflow:
                 **context.run.model_dump(), id=str(uuid4()), type=kind,
                 target_id=target_id, timestamp=datetime.now(timezone.utc),
             )
+            if self.integrations.incident is not None:
+                await _invoke("Lab incident", self.integrations.incident, context, incident)
+            elif kind is IncidentType.QKD_UNAVAILABLE:
+                raise WorkflowError("dependency_unavailable", "QKD incident integration is unavailable")
             state.incident = incident
         return incident
 

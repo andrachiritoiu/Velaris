@@ -1,0 +1,9 @@
+health 200 {"status":"ok"}
+import data/topology_demo.p1.json 201 {"run_id":"edc1f778-5253-4e3b-b9a7-9419ec3b66a9","topology_version":"demo-v1","stage":"imported","status":"pending","active_step":null}
+scan 503 {"error":{"code":"dependency_unavailable","message":"Security scanner integration is unavailable"}}
+risks 503 {"error":{"code":"dependency_unavailable","message":"Graph risk analysis integration is unavailable"}}
+keys status 503 {"error":{"code":"dependency_unavailable","message":"Key provider status integration is unavailable"}}
+generate report before validation 409 {"error":{"code":"conflict","message":"reported requires stage validated"}}
+results 200 {"results":[]}
+results unknown run 404 {"error":{"code":"missing_resource","message":"Run not found"}}
+reports 200 {"reports":[]}

@@ -1,162 +1,106 @@
 {
-  "topology_version": "p2-demo-v1",
+  "topology_version": "p2-civilian-be2cbfd835badea24522723b14dfae02744de2938d78f3c8226ea145c356209a",
   "satellites": [
     {
       "id": "SAT-A",
-      "name": "SAT-A \u00b7 GEO 19.2\u00b0E",
+      "name": "SAT-A",
       "status": "available",
-      "capacity_mbps": 60.0,
-      "failure_domains": []
+      "failure_domains": [],
+      "capacity_mbps": 60.0
     },
     {
       "id": "SAT-B",
-      "name": "SAT-B \u00b7 GEO 28.2\u00b0E",
+      "name": "SAT-B",
       "status": "available",
-      "capacity_mbps": 45.0,
-      "failure_domains": []
+      "failure_domains": [],
+      "capacity_mbps": 45.0
     },
     {
       "id": "SAT-C",
-      "name": "SAT-C \u00b7 GEO 23.5\u00b0E",
+      "name": "SAT-C",
       "status": "available",
-      "capacity_mbps": 30.0,
-      "failure_domains": []
+      "failure_domains": [],
+      "capacity_mbps": 30.0
     }
   ],
   "gateways": [
     {
+      "id": "GW-BTZ",
+      "name": "Betzdorf gateway",
+      "status": "available",
+      "failure_domains": [
+        "FD-POWER-LU",
+        "FD-TIMING-SITE-LUX"
+      ],
+      "capacity_mbps": 60.0
+    },
+    {
       "id": "GW-BUC",
       "name": "Bucharest gateway",
       "status": "available",
-      "capacity_mbps": 40.0,
       "failure_domains": [
         "FD-POWER-RO",
         "FD-TIMING-SITE-BUC"
-      ]
+      ],
+      "capacity_mbps": 40.0
     },
     {
       "id": "GW-FRA",
       "name": "Frankfurt gateway",
       "status": "available",
-      "capacity_mbps": 80.0,
       "failure_domains": [
         "FD-POWER-DE",
         "FD-TIMING-SITE-LUX"
-      ]
-    },
-    {
-      "id": "GW-BTZ",
-      "name": "Betzdorf gateway",
-      "status": "available",
-      "capacity_mbps": 60.0,
-      "failure_domains": [
-        "FD-POWER-LU",
-        "FD-TIMING-SITE-LUX"
-      ]
+      ],
+      "capacity_mbps": 80.0
     }
   ],
   "terminals": [
     {
-      "id": "T-MIL-1",
-      "name": "Terminal T-MIL-1",
-      "status": "available",
-      "failure_domains": []
-    },
-    {
-      "id": "T-MIL-2",
-      "name": "Terminal T-MIL-2",
-      "status": "available",
-      "failure_domains": []
-    },
-    {
-      "id": "T-GOV-1",
-      "name": "Terminal T-GOV-1",
-      "status": "available",
-      "failure_domains": []
-    },
-    {
-      "id": "T-GOV-2",
-      "name": "Terminal T-GOV-2",
-      "status": "available",
-      "failure_domains": []
-    },
-    {
-      "id": "T-EMS-1",
-      "name": "Terminal T-EMS-1",
-      "status": "available",
-      "failure_domains": []
-    },
-    {
-      "id": "T-EMS-2",
-      "name": "Terminal T-EMS-2",
-      "status": "available",
-      "failure_domains": []
-    },
-    {
       "id": "T-CI-1",
-      "name": "Terminal T-CI-1",
+      "name": "T-CI-1",
       "status": "available",
       "failure_domains": []
     },
     {
       "id": "T-COM-1",
-      "name": "Terminal T-COM-1",
+      "name": "T-COM-1",
+      "status": "available",
+      "failure_domains": []
+    },
+    {
+      "id": "T-EMS-1",
+      "name": "T-EMS-1",
+      "status": "available",
+      "failure_domains": []
+    },
+    {
+      "id": "T-EMS-2",
+      "name": "T-EMS-2",
+      "status": "available",
+      "failure_domains": []
+    },
+    {
+      "id": "T-GOV-1",
+      "name": "T-GOV-1",
+      "status": "available",
+      "failure_domains": []
+    },
+    {
+      "id": "T-GOV-2",
+      "name": "T-GOV-2",
       "status": "available",
       "failure_domains": []
     }
   ],
   "clients": [
     {
-      "id": "CL-MIL",
-      "priority": 5,
-      "bandwidth_mbps": 20.0,
-      "rto_seconds": 300.0,
-      "security_policy": {
-        "id": "POL-CL-MIL",
-        "encryption_required": true,
-        "authentication_required": true,
-        "allowed_key_sources": [
-          "qkd_emulated"
-        ]
-      }
-    },
-    {
-      "id": "CL-GOV",
-      "priority": 4,
-      "bandwidth_mbps": 25.0,
-      "rto_seconds": 300.0,
-      "security_policy": {
-        "id": "POL-CL-GOV",
-        "encryption_required": true,
-        "authentication_required": true,
-        "allowed_key_sources": [
-          "qkd_emulated",
-          "pqc"
-        ]
-      }
-    },
-    {
-      "id": "CL-EMS",
-      "priority": 5,
-      "bandwidth_mbps": 30.0,
-      "rto_seconds": 300.0,
-      "security_policy": {
-        "id": "POL-CL-EMS",
-        "encryption_required": true,
-        "authentication_required": true,
-        "allowed_key_sources": [
-          "qkd_emulated",
-          "pqc"
-        ]
-      }
-    },
-    {
       "id": "CL-CI",
       "priority": 3,
       "bandwidth_mbps": 20.0,
       "rto_seconds": 300.0,
       "security_policy": {
-        "id": "POL-CL-CI",
+        "id": "POL-PQC-QKD",
         "encryption_required": true,
         "authentication_required": true,
         "allowed_key_sources": [
@@ -171,12 +115,42 @@
       "bandwidth_mbps": 15.0,
       "rto_seconds": 300.0,
       "security_policy": {
-        "id": "POL-CL-COM",
+        "id": "POL-PQC-QKD",
         "encryption_required": true,
         "authentication_required": true,
         "allowed_key_sources": [
           "pqc",
           "qkd_emulated"
+        ]
+      }
+    },
+    {
+      "id": "CL-EMS",
+      "priority": 5,
+      "bandwidth_mbps": 30.0,
+      "rto_seconds": 300.0,
+      "security_policy": {
+        "id": "POL-QKD-PQC",
+        "encryption_required": true,
+        "authentication_required": true,
+        "allowed_key_sources": [
+          "qkd_emulated",
+          "pqc"
+        ]
+      }
+    },
+    {
+      "id": "CL-GOV",
+      "priority": 4,
+      "bandwidth_mbps": 25.0,
+      "rto_seconds": 300.0,
+      "security_policy": {
+        "id": "POL-QKD-PQC",
+        "encryption_required": true,
+        "authentication_required": true,
+        "allowed_key_sources": [
+          "qkd_emulated",
+          "pqc"
         ]
       }
     }
@@ -192,6 +166,7 @@
       "status": "available",
       "security_status": "UNVERIFIED",
       "encryption": "unknown",
+      "key_source": null,
       "failure_domains": [
         "FD-POWER-LU",
         "FD-TIMING-SITE-LUX"
@@ -207,6 +182,7 @@
       "status": "available",
       "security_status": "UNVERIFIED",
       "encryption": "unknown",
+      "key_source": null,
       "failure_domains": [
         "FD-POWER-LU",
         "FD-TIMING-SITE-LUX"
@@ -222,6 +198,7 @@
       "status": "available",
       "security_status": "UNVERIFIED",
       "encryption": "unknown",
+      "key_source": null,
       "failure_domains": [
         "FD-POWER-LU",
         "FD-TIMING-SITE-LUX"
@@ -237,21 +214,7 @@
       "status": "available",
       "security_status": "UNVERIFIED",
       "encryption": "unknown",
-      "failure_domains": [
-        "FD-POWER-LU",
-        "FD-TIMING-SITE-LUX"
-      ]
-    },
-    {
-      "id": "R:GW-BTZ:SAT-C:T-MIL-2",
-      "satellite_id": "SAT-C",
-      "gateway_id": "GW-BTZ",
-      "terminal_id": "T-MIL-2",
-      "client_id": "CL-MIL",
-      "capacity_mbps": 30.0,
-      "status": "available",
-      "security_status": "UNVERIFIED",
-      "encryption": "unknown",
+      "key_source": null,
       "failure_domains": [
         "FD-POWER-LU",
         "FD-TIMING-SITE-LUX"
@@ -267,21 +230,7 @@
       "status": "available",
       "security_status": "UNVERIFIED",
       "encryption": "plaintext",
-      "failure_domains": [
-        "FD-POWER-RO",
-        "FD-TIMING-SITE-BUC"
-      ]
-    },
-    {
-      "id": "R:GW-BUC:SAT-C:T-MIL-2",
-      "satellite_id": "SAT-C",
-      "gateway_id": "GW-BUC",
-      "terminal_id": "T-MIL-2",
-      "client_id": "CL-MIL",
-      "capacity_mbps": 30.0,
-      "status": "available",
-      "security_status": "UNVERIFIED",
-      "encryption": "plaintext",
+      "key_source": null,
       "failure_domains": [
         "FD-POWER-RO",
         "FD-TIMING-SITE-BUC"
@@ -297,6 +246,7 @@
       "status": "available",
       "security_status": "UNVERIFIED",
       "encryption": "unknown",
+      "key_source": null,
       "failure_domains": [
         "FD-POWER-DE",
         "FD-TIMING-SITE-LUX"
@@ -312,21 +262,7 @@
       "status": "available",
       "security_status": "UNVERIFIED",
       "encryption": "unknown",
-      "failure_domains": [
-        "FD-POWER-DE",
-        "FD-TIMING-SITE-LUX"
-      ]
-    },
-    {
-      "id": "R:GW-FRA:SAT-A:T-MIL-1",
-      "satellite_id": "SAT-A",
-      "gateway_id": "GW-FRA",
-      "terminal_id": "T-MIL-1",
-      "client_id": "CL-MIL",
-      "capacity_mbps": 60.0,
-      "status": "available",
-      "security_status": "UNVERIFIED",
-      "encryption": "unknown",
+      "key_source": null,
       "failure_domains": [
         "FD-POWER-DE",
         "FD-TIMING-SITE-LUX"
@@ -342,6 +278,7 @@
       "status": "available",
       "security_status": "UNVERIFIED",
       "encryption": "unknown",
+      "key_source": null,
       "failure_domains": [
         "FD-POWER-DE",
         "FD-TIMING-SITE-LUX"
@@ -357,6 +294,7 @@
       "status": "available",
       "security_status": "UNVERIFIED",
       "encryption": "unknown",
+      "key_source": null,
       "failure_domains": [
         "FD-POWER-DE",
         "FD-TIMING-SITE-LUX"
@@ -372,6 +310,7 @@
       "status": "available",
       "security_status": "UNVERIFIED",
       "encryption": "unknown",
+      "key_source": null,
       "failure_domains": [
         "FD-POWER-DE",
         "FD-TIMING-SITE-LUX"
@@ -380,15 +319,15 @@
   ],
   "failure_domains": [
     {
-      "id": "FD-POWER-RO",
-      "status": "available"
-    },
-    {
       "id": "FD-POWER-DE",
       "status": "available"
     },
     {
       "id": "FD-POWER-LU",
+      "status": "available"
+    },
+    {
+      "id": "FD-POWER-RO",
       "status": "available"
     },
     {
@@ -402,6 +341,11 @@
   ],
   "key_providers": [
     {
+      "id": "QKD-GW-BTZ",
+      "source": "qkd_emulated",
+      "status": "unknown"
+    },
+    {
       "id": "QKD-GW-BUC",
       "source": "qkd_emulated",
       "status": "unknown"
@@ -412,45 +356,14 @@
       "status": "unknown"
     },
     {
-      "id": "QKD-GW-BTZ",
-      "source": "qkd_emulated",
-      "status": "unknown"
-    },
-    {
-      "id": "PQC-ML-KEM",
+      "id": "PQC-ML-KEM-768",
       "source": "pqc",
       "status": "unknown"
     }
   ],
   "security_policies": [
     {
-      "id": "POL-CL-MIL",
-      "encryption_required": true,
-      "authentication_required": true,
-      "allowed_key_sources": [
-        "qkd_emulated"
-      ]
-    },
-    {
-      "id": "POL-CL-GOV",
-      "encryption_required": true,
-      "authentication_required": true,
-      "allowed_key_sources": [
-        "qkd_emulated",
-        "pqc"
-      ]
-    },
-    {
-      "id": "POL-CL-EMS",
-      "encryption_required": true,
-      "authentication_required": true,
-      "allowed_key_sources": [
-        "qkd_emulated",
-        "pqc"
-      ]
-    },
-    {
-      "id": "POL-CL-CI",
+      "id": "POL-PQC-QKD",
       "encryption_required": true,
       "authentication_required": true,
       "allowed_key_sources": [
@@ -459,12 +372,12 @@
       ]
     },
     {
-      "id": "POL-CL-COM",
+      "id": "POL-QKD-PQC",
       "encryption_required": true,
       "authentication_required": true,
       "allowed_key_sources": [
-        "pqc",
-        "qkd_emulated"
+        "qkd_emulated",
+        "pqc"
       ]
     }
   ]

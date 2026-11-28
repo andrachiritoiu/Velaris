@@ -1,0 +1,26 @@
+{
+  "results": [
+    {
+      "run_id": "mock-run",
+      "topology_version": "demo-v1",
+      "test_name": "PLAINTEXT_RETEST",
+      "expected": true,
+      "observed": null,
+      "verdict": "unknown",
+      "started_at": "2026-11-28T00:00:00Z",
+      "completed_at": null,
+      "evidence_ref": null
+    },
+    {
+      "run_id": "mock-run",
+      "topology_version": "demo-v1",
+      "test_name": "QKD_OFFLINE_POLICY",
+      "expected": "QKD_KEY_UNAVAILABLE",
+      "observed": null,
+      "verdict": "unknown",
+      "started_at": "2026-11-28T00:00:00Z",
+      "completed_at": null,
+      "evidence_ref": null
+    }
+  ]
+}

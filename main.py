@@ -1,7 +1,7 @@
 """P1 FastAPI entry point for the fictional OrbitalShield lab."""
 
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import ExitStack, asynccontextmanager
 import os
 from pathlib import Path
 
@@ -15,8 +15,7 @@ from api.contracts import (
     ReportsResponse, ResultsResponse, TopologyRisksResponse,
 )
 from models.operations import Incident, RecoveryPlan, RecoveryReceipt, Report, RunReference, RunState
-from models.topology import Identifier, Topology
-from orchestration.defaults import default_integrations
+from models.topology import Identifier, KeySource, Topology
 from orchestration.integrations import Integrations
 from orchestration.storage import StateStore
 from orchestration.workflow import Workflow, WorkflowError
@@ -134,14 +133,33 @@ async def get_reports(request: Request, run_id: Identifier | None = None) -> Rep
     return ReportsResponse(reports=request.app.state.workflow.reports(run_id))
 
 
-def create_app(database_path: Path | None = None, *, integrations: Integrations | None = None) -> FastAPI:
+def create_app(
+    database_path: Path | None = None,
+    *,
+    integrations: Integrations | None = None,
+    lab_mode: str = "disabled",
+    enable_qkd: bool = True,
+) -> FastAPI:
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         path = database_path
         if path is None:
             path = Path(os.environ.get("ORBITALSHIELD_DB", ".orbitalshield/backend.sqlite3"))
-        application.state.workflow = Workflow(StateStore(path), integrations or Integrations())
-        yield
+        services = integrations
+        if services is None and lab_mode != "disabled":
+            from orchestration.adapters.demo import build_demo_integrations
+
+            services = build_demo_integrations(KeySource(lab_mode))
+        with ExitStack() as resources:
+            services = services or Integrations()
+            if enable_qkd:
+                from orchestration.adapters.key_manager import build_qkd_services
+
+                qkd = build_qkd_services(resources)
+                application.state.qkd_manager = qkd.manager
+                services = qkd.attach(services)
+            application.state.workflow = Workflow(StateStore(path), services)
+            yield
 
     application = FastAPI(title="OrbitalShield C3-ORBIT", version="0.1.0", lifespan=lifespan)
 
@@ -162,7 +180,17 @@ def create_app(database_path: Path | None = None, *, integrations: Integrations 
         return JSONResponse(body.model_dump(mode="json"), status_code=422)
 
     application.include_router(router)
+    if enable_qkd:
+        from security.qkd_api import create_qkd_router
+
+        async def get_qkd_manager(request: Request):
+            return request.app.state.qkd_manager
+
+        qkd_router = create_qkd_router(get_qkd_manager)
+        if qkd_router.prefix != "/api/keys/qkd":
+            raise RuntimeError("Use the P5 router from current master with the /api/keys/qkd prefix")
+        application.include_router(qkd_router)
     return application
 
 
-app = create_app(integrations=default_integrations())
+app = create_app(lab_mode=os.environ.get("ORBITALSHIELD_LAB_MODE", "disabled"))

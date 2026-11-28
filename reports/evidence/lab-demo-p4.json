@@ -1,0 +1,1327 @@
+{
+  "schema_version": 1,
+  "scenario_id": "p6-protect-and-recover",
+  "run_id": "2dbfe740c7164b21836293341f687a3e",
+  "timing_source": "in_process_monotonic_clock",
+  "topology": {
+    "version": "p6-demo-v1",
+    "components": [
+      {
+        "id": "sat-primary",
+        "kind": "satellite",
+        "capacity_mbps": 60,
+        "failure_domains": []
+      },
+      {
+        "id": "sat-backup",
+        "kind": "satellite",
+        "capacity_mbps": 60,
+        "failure_domains": []
+      },
+      {
+        "id": "gw-primary",
+        "kind": "gateway",
+        "capacity_mbps": 60,
+        "failure_domains": [
+          "ground-a"
+        ]
+      },
+      {
+        "id": "gw-backup",
+        "kind": "gateway",
+        "capacity_mbps": 60,
+        "failure_domains": [
+          "ground-b"
+        ]
+      },
+      {
+        "id": "terminal-emergency",
+        "kind": "terminal",
+        "capacity_mbps": 30,
+        "failure_domains": []
+      },
+      {
+        "id": "terminal-command",
+        "kind": "terminal",
+        "capacity_mbps": 20,
+        "failure_domains": []
+      }
+    ],
+    "clients": [
+      {
+        "id": "emergency",
+        "bandwidth_mbps": 30,
+        "priority": 5,
+        "rto_seconds": 2,
+        "policy": {
+          "key_sources": [
+            "QKD_EMULATED",
+            "PQC"
+          ],
+          "allow_cached_qkd": true
+        }
+      },
+      {
+        "id": "command",
+        "bandwidth_mbps": 20,
+        "priority": 5,
+        "rto_seconds": 2,
+        "policy": {
+          "key_sources": [
+            "QKD_EMULATED"
+          ],
+          "allow_cached_qkd": true
+        }
+      }
+    ],
+    "routes": [
+      {
+        "id": "emergency-primary",
+        "client_id": "emergency",
+        "satellite_id": "sat-primary",
+        "gateway_id": "gw-primary",
+        "terminal_id": "terminal-emergency"
+      },
+      {
+        "id": "emergency-backup",
+        "client_id": "emergency",
+        "satellite_id": "sat-backup",
+        "gateway_id": "gw-backup",
+        "terminal_id": "terminal-emergency"
+      },
+      {
+        "id": "command-primary",
+        "client_id": "command",
+        "satellite_id": "sat-primary",
+        "gateway_id": "gw-primary",
+        "terminal_id": "terminal-command"
+      },
+      {
+        "id": "command-backup",
+        "client_id": "command",
+        "satellite_id": "sat-backup",
+        "gateway_id": "gw-backup",
+        "terminal_id": "terminal-command"
+      }
+    ]
+  },
+  "stages": [
+    {
+      "id": "before",
+      "crypto_map": {
+        "context": {
+          "run_id": "2dbfe740c7164b21836293341f687a3e",
+          "topology_version": "p6-demo-v1",
+          "incident_epoch": 0
+        },
+        "qkd_link_up": true,
+        "qkd_keys_available": 3,
+        "routes": [
+          {
+            "route_id": "emergency-primary",
+            "client_id": "emergency",
+            "path": [
+              "sat-primary",
+              "gw-primary",
+              "terminal-emergency"
+            ],
+            "peers": [
+              "satellite:sat-primary",
+              "client:emergency"
+            ],
+            "failure_domains": [
+              "ground-a"
+            ],
+            "state": "PLAINTEXT",
+            "policy_sources_in_order": [
+              "QKD_EMULATED",
+              "PQC"
+            ],
+            "eligible_sources": [
+              "QKD_EMULATED",
+              "PQC"
+            ],
+            "active_source": null,
+            "session_id": null,
+            "data_cipher": null,
+            "key_establishment": null,
+            "peer_authentication": null,
+            "key_derivation": null,
+            "reason": null
+          },
+          {
+            "route_id": "emergency-backup",
+            "client_id": "emergency",
+            "path": [
+              "sat-backup",
+              "gw-backup",
+              "terminal-emergency"
+            ],
+            "peers": [
+              "satellite:sat-backup",
+              "client:emergency"
+            ],
+            "failure_domains": [
+              "ground-b"
+            ],
+            "state": "INACTIVE",
+            "policy_sources_in_order": [
+              "QKD_EMULATED",
+              "PQC"
+            ],
+            "eligible_sources": [
+              "QKD_EMULATED",
+              "PQC"
+            ],
+            "active_source": null,
+            "session_id": null,
+            "data_cipher": null,
+            "key_establishment": null,
+            "peer_authentication": null,
+            "key_derivation": null,
+            "reason": null
+          },
+          {
+            "route_id": "command-primary",
+            "client_id": "command",
+            "path": [
+              "sat-primary",
+              "gw-primary",
+              "terminal-command"
+            ],
+            "peers": [
+              "satellite:sat-primary",
+              "client:command"
+            ],
+            "failure_domains": [
+              "ground-a"
+            ],
+            "state": "INACTIVE",
+            "policy_sources_in_order": [
+              "QKD_EMULATED"
+            ],
+            "eligible_sources": [
+              "QKD_EMULATED"
+            ],
+            "active_source": null,
+            "session_id": null,
+            "data_cipher": null,
+            "key_establishment": null,
+            "peer_authentication": null,
+            "key_derivation": null,
+            "reason": null
+          },
+          {
+            "route_id": "command-backup",
+            "client_id": "command",
+            "path": [
+              "sat-backup",
+              "gw-backup",
+              "terminal-command"
+            ],
+            "peers": [
+              "satellite:sat-backup",
+              "client:command"
+            ],
+            "failure_domains": [
+              "ground-b"
+            ],
+            "state": "INACTIVE",
+            "policy_sources_in_order": [
+              "QKD_EMULATED"
+            ],
+            "eligible_sources": [
+              "QKD_EMULATED"
+            ],
+            "active_source": null,
+            "session_id": null,
+            "data_cipher": null,
+            "key_establishment": null,
+            "peer_authentication": null,
+            "key_derivation": null,
+            "reason": null
+          }
+        ]
+      },
+      "scan": {
+        "route_id": "emergency-primary",
+        "outcome": "PLAINTEXT_DETECTED",
+        "observation_indices": [
+          1,
+          2,
+          3
+        ]
+      },
+      "probes": [
+        {
+          "label": "plaintext_canary",
+          "route_id": "emergency-primary",
+          "probe_id": "plaintext-canary",
+          "delivery_id": "8412c9f1d4b0418485a02d8b7609fdd4",
+          "receiver_event_index": 4,
+          "outcome": "PLAINTEXT_CANARY",
+          "payload_matches": true,
+          "wire_preview": {
+            "encoding": "utf-8",
+            "value": "C3-ORBIT synthetic plaintext test message"
+          }
+        }
+      ]
+    },
+    {
+      "id": "protected",
+      "crypto_map": {
+        "context": {
+          "run_id": "2dbfe740c7164b21836293341f687a3e",
+          "topology_version": "p6-demo-v1",
+          "incident_epoch": 0
+        },
+        "qkd_link_up": true,
+        "qkd_keys_available": 1,
+        "routes": [
+          {
+            "route_id": "emergency-primary",
+            "client_id": "emergency",
+            "path": [
+              "sat-primary",
+              "gw-primary",
+              "terminal-emergency"
+            ],
+            "peers": [
+              "satellite:sat-primary",
+              "client:emergency"
+            ],
+            "failure_domains": [
+              "ground-a"
+            ],
+            "state": "UNVERIFIED",
+            "policy_sources_in_order": [
+              "QKD_EMULATED",
+              "PQC"
+            ],
+            "eligible_sources": [
+              "QKD_EMULATED",
+              "PQC"
+            ],
+            "active_source": "QKD_EMULATED",
+            "session_id": "953a57f931504615bba34dae3c6a2270",
+            "data_cipher": "AES-256-GCM",
+            "key_establishment": "QKD emulator provisioned key",
+            "peer_authentication": "Lab KMS peer provisioning and mutual HMAC-SHA-256 confirmation",
+            "key_derivation": "HKDF-SHA-256",
+            "reason": null
+          },
+          {
+            "route_id": "emergency-backup",
+            "client_id": "emergency",
+            "path": [
+              "sat-backup",
+              "gw-backup",
+              "terminal-emergency"
+            ],
+            "peers": [
+              "satellite:sat-backup",
+              "client:emergency"
+            ],
+            "failure_domains": [
+              "ground-b"
+            ],
+            "state": "INACTIVE",
+            "policy_sources_in_order": [
+              "QKD_EMULATED",
+              "PQC"
+            ],
+            "eligible_sources": [
+              "QKD_EMULATED",
+              "PQC"
+            ],
+            "active_source": null,
+            "session_id": null,
+            "data_cipher": null,
+            "key_establishment": null,
+            "peer_authentication": null,
+            "key_derivation": null,
+            "reason": null
+          },
+          {
+            "route_id": "command-primary",
+            "client_id": "command",
+            "path": [
+              "sat-primary",
+              "gw-primary",
+              "terminal-command"
+            ],
+            "peers": [
+              "satellite:sat-primary",
+              "client:command"
+            ],
+            "failure_domains": [
+              "ground-a"
+            ],
+            "state": "UNVERIFIED",
+            "policy_sources_in_order": [
+              "QKD_EMULATED"
+            ],
+            "eligible_sources": [
+              "QKD_EMULATED"
+            ],
+            "active_source": "QKD_EMULATED",
+            "session_id": "d61e3aeec0eb4bfea1764d06e9270e7e",
+            "data_cipher": "AES-256-GCM",
+            "key_establishment": "QKD emulator provisioned key",
+            "peer_authentication": "Lab KMS peer provisioning and mutual HMAC-SHA-256 confirmation",
+            "key_derivation": "HKDF-SHA-256",
+            "reason": null
+          },
+          {
+            "route_id": "command-backup",
+            "client_id": "command",
+            "path": [
+              "sat-backup",
+              "gw-backup",
+              "terminal-command"
+            ],
+            "peers": [
+              "satellite:sat-backup",
+              "client:command"
+            ],
+            "failure_domains": [
+              "ground-b"
+            ],
+            "state": "INACTIVE",
+            "policy_sources_in_order": [
+              "QKD_EMULATED"
+            ],
+            "eligible_sources": [
+              "QKD_EMULATED"
+            ],
+            "active_source": null,
+            "session_id": null,
+            "data_cipher": null,
+            "key_establishment": null,
+            "peer_authentication": null,
+            "key_derivation": null,
+            "reason": null
+          }
+        ]
+      },
+      "scan": {
+        "route_id": "emergency-primary",
+        "outcome": "NO_CANARY_OBSERVED",
+        "observation_indices": [
+          5,
+          6,
+          7
+        ]
+      },
+      "execution": {
+        "execution_id": "58021aec5be84a49a03cd41bb2842638",
+        "context": {
+          "run_id": "2dbfe740c7164b21836293341f687a3e",
+          "topology_version": "p6-demo-v1",
+          "incident_epoch": 0
+        },
+        "allocations": [
+          {
+            "route_id": "emergency-primary",
+            "state": "UNVERIFIED",
+            "key_source": "QKD_EMULATED",
+            "session_id": "953a57f931504615bba34dae3c6a2270",
+            "reason": null
+          },
+          {
+            "route_id": "command-primary",
+            "state": "UNVERIFIED",
+            "key_source": "QKD_EMULATED",
+            "session_id": "d61e3aeec0eb4bfea1764d06e9270e7e",
+            "reason": null
+          }
+        ]
+      },
+      "probes": [
+        {
+          "label": "protected_canary",
+          "route_id": "emergency-primary",
+          "probe_id": "protected-canary",
+          "delivery_id": "78f86ab68b7c405d8d7cfb3363eefb21",
+          "receiver_event_index": 8,
+          "outcome": "ACCEPTED",
+          "payload_matches": true,
+          "wire_preview": {
+            "encoding": "hex",
+            "value": "78c3d4c0181b6ffb531829042fc7c289db89234785869bab"
+          }
+        },
+        {
+          "label": "altered_frame",
+          "route_id": "emergency-primary",
+          "probe_id": "altered-frame",
+          "delivery_id": "11b77d72e1d84f9cb919b61acfe716a9",
+          "receiver_event_index": 12,
+          "outcome": "INVALID_FRAME",
+          "payload_matches": null
+        },
+        {
+          "label": "duplicate_frame",
+          "route_id": "emergency-primary",
+          "probe_id": "protected-canary",
+          "delivery_id": "74ffa325b1cc41fcbb5ef59d6aad4d16",
+          "receiver_event_index": 16,
+          "outcome": "REPLAY_REJECTED",
+          "payload_matches": null
+        },
+        {
+          "label": "command_before_incident",
+          "route_id": "command-primary",
+          "probe_id": "command-before-incident",
+          "delivery_id": "c1f005e1c3414863a23eb9398c3128aa",
+          "receiver_event_index": 20,
+          "outcome": "ACCEPTED",
+          "payload_matches": true
+        }
+      ]
+    },
+    {
+      "id": "incident",
+      "crypto_map": {
+        "context": {
+          "run_id": "2dbfe740c7164b21836293341f687a3e",
+          "topology_version": "p6-demo-v1",
+          "incident_epoch": 3
+        },
+        "qkd_link_up": false,
+        "qkd_keys_available": 0,
+        "routes": [
+          {
+            "route_id": "emergency-primary",
+            "client_id": "emergency",
+            "path": [
+              "sat-primary",
+              "gw-primary",
+              "terminal-emergency"
+            ],
+            "peers": [
+              "satellite:sat-primary",
+              "client:emergency"
+            ],
+            "failure_domains": [
+              "ground-a"
+            ],
+            "state": "BLOCKED",
+            "policy_sources_in_order": [
+              "QKD_EMULATED",
+              "PQC"
+            ],
+            "eligible_sources": [],
+            "active_source": null,
+            "session_id": null,
+            "data_cipher": null,
+            "key_establishment": null,
+            "peer_authentication": null,
+            "key_derivation": null,
+            "reason": "ROUTE_UNAVAILABLE"
+          },
+          {
+            "route_id": "emergency-backup",
+            "client_id": "emergency",
+            "path": [
+              "sat-backup",
+              "gw-backup",
+              "terminal-emergency"
+            ],
+            "peers": [
+              "satellite:sat-backup",
+              "client:emergency"
+            ],
+            "failure_domains": [
+              "ground-b"
+            ],
+            "state": "INACTIVE",
+            "policy_sources_in_order": [
+              "QKD_EMULATED",
+              "PQC"
+            ],
+            "eligible_sources": [
+              "PQC"
+            ],
+            "active_source": null,
+            "session_id": null,
+            "data_cipher": null,
+            "key_establishment": null,
+            "peer_authentication": null,
+            "key_derivation": null,
+            "reason": null
+          },
+          {
+            "route_id": "command-primary",
+            "client_id": "command",
+            "path": [
+              "sat-primary",
+              "gw-primary",
+              "terminal-command"
+            ],
+            "peers": [
+              "satellite:sat-primary",
+              "client:command"
+            ],
+            "failure_domains": [
+              "ground-a"
+            ],
+            "state": "BLOCKED",
+            "policy_sources_in_order": [
+              "QKD_EMULATED"
+            ],
+            "eligible_sources": [],
+            "active_source": null,
+            "session_id": null,
+            "data_cipher": null,
+            "key_establishment": null,
+            "peer_authentication": null,
+            "key_derivation": null,
+            "reason": "ROUTE_UNAVAILABLE"
+          },
+          {
+            "route_id": "command-backup",
+            "client_id": "command",
+            "path": [
+              "sat-backup",
+              "gw-backup",
+              "terminal-command"
+            ],
+            "peers": [
+              "satellite:sat-backup",
+              "client:command"
+            ],
+            "failure_domains": [
+              "ground-b"
+            ],
+            "state": "BLOCKED",
+            "policy_sources_in_order": [
+              "QKD_EMULATED"
+            ],
+            "eligible_sources": [],
+            "active_source": null,
+            "session_id": null,
+            "data_cipher": null,
+            "key_establishment": null,
+            "peer_authentication": null,
+            "key_derivation": null,
+            "reason": "QKD_KEY_UNAVAILABLE"
+          }
+        ]
+      },
+      "probes": [
+        {
+          "label": "primary_unavailable",
+          "route_id": "emergency-primary",
+          "probe_id": "in-flight-at-outage",
+          "delivery_id": "5032f6d68d1d438cbd7f53220b6ce864",
+          "receiver_event_index": 24,
+          "outcome": "ROUTE_UNAVAILABLE",
+          "payload_matches": null
+        }
+      ]
+    },
+    {
+      "id": "recovered",
+      "crypto_map": {
+        "context": {
+          "run_id": "2dbfe740c7164b21836293341f687a3e",
+          "topology_version": "p6-demo-v1",
+          "incident_epoch": 3
+        },
+        "qkd_link_up": false,
+        "qkd_keys_available": 0,
+        "routes": [
+          {
+            "route_id": "emergency-primary",
+            "client_id": "emergency",
+            "path": [
+              "sat-primary",
+              "gw-primary",
+              "terminal-emergency"
+            ],
+            "peers": [
+              "satellite:sat-primary",
+              "client:emergency"
+            ],
+            "failure_domains": [
+              "ground-a"
+            ],
+            "state": "BLOCKED",
+            "policy_sources_in_order": [
+              "QKD_EMULATED",
+              "PQC"
+            ],
+            "eligible_sources": [],
+            "active_source": null,
+            "session_id": null,
+            "data_cipher": null,
+            "key_establishment": null,
+            "peer_authentication": null,
+            "key_derivation": null,
+            "reason": "ROUTE_UNAVAILABLE"
+          },
+          {
+            "route_id": "emergency-backup",
+            "client_id": "emergency",
+            "path": [
+              "sat-backup",
+              "gw-backup",
+              "terminal-emergency"
+            ],
+            "peers": [
+              "satellite:sat-backup",
+              "client:emergency"
+            ],
+            "failure_domains": [
+              "ground-b"
+            ],
+            "state": "UNVERIFIED",
+            "policy_sources_in_order": [
+              "QKD_EMULATED",
+              "PQC"
+            ],
+            "eligible_sources": [
+              "PQC"
+            ],
+            "active_source": "PQC",
+            "session_id": "fcb5d9193dec4cc9821e3a67927489c2",
+            "data_cipher": "AES-256-GCM",
+            "key_establishment": "ML-KEM-768",
+            "peer_authentication": "Pinned ML-DSA-65 identities and mutual HMAC-SHA-256 confirmation",
+            "key_derivation": "HKDF-SHA-256",
+            "reason": null
+          },
+          {
+            "route_id": "command-primary",
+            "client_id": "command",
+            "path": [
+              "sat-primary",
+              "gw-primary",
+              "terminal-command"
+            ],
+            "peers": [
+              "satellite:sat-primary",
+              "client:command"
+            ],
+            "failure_domains": [
+              "ground-a"
+            ],
+            "state": "BLOCKED",
+            "policy_sources_in_order": [
+              "QKD_EMULATED"
+            ],
+            "eligible_sources": [],
+            "active_source": null,
+            "session_id": null,
+            "data_cipher": null,
+            "key_establishment": null,
+            "peer_authentication": null,
+            "key_derivation": null,
+            "reason": "ROUTE_UNAVAILABLE"
+          },
+          {
+            "route_id": "command-backup",
+            "client_id": "command",
+            "path": [
+              "sat-backup",
+              "gw-backup",
+              "terminal-command"
+            ],
+            "peers": [
+              "satellite:sat-backup",
+              "client:command"
+            ],
+            "failure_domains": [
+              "ground-b"
+            ],
+            "state": "BLOCKED",
+            "policy_sources_in_order": [
+              "QKD_EMULATED"
+            ],
+            "eligible_sources": [],
+            "active_source": null,
+            "session_id": null,
+            "data_cipher": null,
+            "key_establishment": null,
+            "peer_authentication": null,
+            "key_derivation": null,
+            "reason": "QKD_KEY_UNAVAILABLE"
+          }
+        ]
+      },
+      "execution": {
+        "execution_id": "d5704ef745674619a0fbed03dd5dda62",
+        "context": {
+          "run_id": "2dbfe740c7164b21836293341f687a3e",
+          "topology_version": "p6-demo-v1",
+          "incident_epoch": 3
+        },
+        "allocations": [
+          {
+            "route_id": "emergency-backup",
+            "state": "UNVERIFIED",
+            "key_source": "PQC",
+            "session_id": "fcb5d9193dec4cc9821e3a67927489c2",
+            "reason": null
+          },
+          {
+            "route_id": "command-backup",
+            "state": "BLOCKED",
+            "key_source": null,
+            "session_id": null,
+            "reason": "QKD_KEY_UNAVAILABLE"
+          }
+        ]
+      },
+      "probes": [
+        {
+          "label": "pqc_recovery",
+          "route_id": "emergency-backup",
+          "probe_id": "pqc-recovery",
+          "delivery_id": "dafa584670914bd18eb71beabc0f5c5a",
+          "receiver_event_index": 28,
+          "outcome": "ACCEPTED",
+          "payload_matches": true
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "type": "frame_observed",
+      "index": 1,
+      "context": {
+        "run_id": "2dbfe740c7164b21836293341f687a3e",
+        "topology_version": "p6-demo-v1",
+        "incident_epoch": 0
+      },
+      "route_id": "emergency-primary",
+      "probe_id": "plaintext-canary",
+      "delivery_id": "8412c9f1d4b0418485a02d8b7609fdd4",
+      "session_id": null,
+      "sequence": 0,
+      "component_id": "sat-primary",
+      "frame_digest": "f21de6d897cef73bbcfd72e76d719c1d90b4455c4d8acddc6fc0d28780d5c32c",
+      "frame_size": 120,
+      "plaintext_canary_seen": true,
+      "elapsed_ms": 0.187
+    },
+    {
+      "type": "frame_observed",
+      "index": 2,
+      "context": {
+        "run_id": "2dbfe740c7164b21836293341f687a3e",
+        "topology_version": "p6-demo-v1",
+        "incident_epoch": 0
+      },
+      "route_id": "emergency-primary",
+      "probe_id": "plaintext-canary",
+      "delivery_id": "8412c9f1d4b0418485a02d8b7609fdd4",
+      "session_id": null,
+      "sequence": 0,
+      "component_id": "gw-primary",
+      "frame_digest": "f21de6d897cef73bbcfd72e76d719c1d90b4455c4d8acddc6fc0d28780d5c32c",
+      "frame_size": 120,
+      "plaintext_canary_seen": true,
+      "elapsed_ms": 0.241
+    },
+    {
+      "type": "frame_observed",
+      "index": 3,
+      "context": {
+        "run_id": "2dbfe740c7164b21836293341f687a3e",
+        "topology_version": "p6-demo-v1",
+        "incident_epoch": 0
+      },
+      "route_id": "emergency-primary",
+      "probe_id": "plaintext-canary",
+      "delivery_id": "8412c9f1d4b0418485a02d8b7609fdd4",
+      "session_id": null,
+      "sequence": 0,
+      "component_id": "terminal-emergency",
+      "frame_digest": "f21de6d897cef73bbcfd72e76d719c1d90b4455c4d8acddc6fc0d28780d5c32c",
+      "frame_size": 120,
+      "plaintext_canary_seen": true,
+      "elapsed_ms": 0.246
+    },
+    {
+      "type": "receiver_verdict",
+      "index": 4,
+      "context": {
+        "run_id": "2dbfe740c7164b21836293341f687a3e",
+        "topology_version": "p6-demo-v1",
+        "incident_epoch": 0
+      },
+      "route_id": "emergency-primary",
+      "probe_id": "plaintext-canary",
+      "delivery_id": "8412c9f1d4b0418485a02d8b7609fdd4",
+      "session_id": null,
+      "sequence": 0,
+      "receiver_id": "client:emergency",
+      "outcome": "PLAINTEXT_CANARY",
+      "payload_digest": "137f1a641e78f7633de9027cc278471f1ecdb7161a1ed69611e256b12defc0de",
+      "elapsed_ms": 0.251
+    },
+    {
+      "type": "frame_observed",
+      "index": 5,
+      "context": {
+        "run_id": "2dbfe740c7164b21836293341f687a3e",
+        "topology_version": "p6-demo-v1",
+        "incident_epoch": 0
+      },
+      "route_id": "emergency-primary",
+      "probe_id": "protected-canary",
+      "delivery_id": "78f86ab68b7c405d8d7cfb3363eefb21",
+      "session_id": "953a57f931504615bba34dae3c6a2270",
+      "sequence": 1,
+      "component_id": "sat-primary",
+      "frame_digest": "40e3c547ac3151a0a9c93f073c3582b87f3ac2c1450523b38a99017d36c2e268",
+      "frame_size": 166,
+      "plaintext_canary_seen": false,
+      "elapsed_ms": 2.487
+    },
+    {
+      "type": "frame_observed",
+      "index": 6,
+      "context": {
+        "run_id": "2dbfe740c7164b21836293341f687a3e",
+        "topology_version": "p6-demo-v1",
+        "incident_epoch": 0
+      },
+      "route_id": "emergency-primary",
+      "probe_id": "protected-canary",
+      "delivery_id": "78f86ab68b7c405d8d7cfb3363eefb21",
+      "session_id": "953a57f931504615bba34dae3c6a2270",
+      "sequence": 1,
+      "component_id": "gw-primary",
+      "frame_digest": "40e3c547ac3151a0a9c93f073c3582b87f3ac2c1450523b38a99017d36c2e268",
+      "frame_size": 166,
+      "plaintext_canary_seen": false,
+      "elapsed_ms": 2.493
+    },
+    {
+      "type": "frame_observed",
+      "index": 7,
+      "context": {
+        "run_id": "2dbfe740c7164b21836293341f687a3e",
+        "topology_version": "p6-demo-v1",
+        "incident_epoch": 0
+      },
+      "route_id": "emergency-primary",
+      "probe_id": "protected-canary",
+      "delivery_id": "78f86ab68b7c405d8d7cfb3363eefb21",
+      "session_id": "953a57f931504615bba34dae3c6a2270",
+      "sequence": 1,
+      "component_id": "terminal-emergency",
+      "frame_digest": "40e3c547ac3151a0a9c93f073c3582b87f3ac2c1450523b38a99017d36c2e268",
+      "frame_size": 166,
+      "plaintext_canary_seen": false,
+      "elapsed_ms": 2.495
+    },
+    {
+      "type": "receiver_verdict",
+      "index": 8,
+      "context": {
+        "run_id": "2dbfe740c7164b21836293341f687a3e",
+        "topology_version": "p6-demo-v1",
+        "incident_epoch": 0
+      },
+      "route_id": "emergency-primary",
+      "probe_id": "protected-canary",
+      "delivery_id": "78f86ab68b7c405d8d7cfb3363eefb21",
+      "session_id": "953a57f931504615bba34dae3c6a2270",
+      "sequence": 1,
+      "receiver_id": "client:emergency",
+      "outcome": "ACCEPTED",
+      "payload_digest": "137f1a641e78f7633de9027cc278471f1ecdb7161a1ed69611e256b12defc0de",
+      "elapsed_ms": 2.514
+    },
+    {
+      "type": "frame_observed",
+      "index": 9,
+      "context": {
+        "run_id": "2dbfe740c7164b21836293341f687a3e",
+        "topology_version": "p6-demo-v1",
+        "incident_epoch": 0
+      },
+      "route_id": "emergency-primary",
+      "probe_id": "altered-frame",
+      "delivery_id": "11b77d72e1d84f9cb919b61acfe716a9",
+      "session_id": "953a57f931504615bba34dae3c6a2270",
+      "sequence": 2,
+      "component_id": "sat-primary",
+      "frame_digest": "c47a4f167d423b271e1e18690bcf0f81044a9ec27f45c5555baa634b9271a3c9",
+      "frame_size": 163,
+      "plaintext_canary_seen": false,
+      "elapsed_ms": 2.674
+    },
+    {
+      "type": "frame_observed",
+      "index": 10,
+      "context": {
+        "run_id": "2dbfe740c7164b21836293341f687a3e",
+        "topology_version": "p6-demo-v1",
+        "incident_epoch": 0
+      },
+      "route_id": "emergency-primary",
+      "probe_id": "altered-frame",
+      "delivery_id": "11b77d72e1d84f9cb919b61acfe716a9",
+      "session_id": "953a57f931504615bba34dae3c6a2270",
+      "sequence": 2,
+      "component_id": "gw-primary",
+      "frame_digest": "c47a4f167d423b271e1e18690bcf0f81044a9ec27f45c5555baa634b9271a3c9",
+      "frame_size": 163,
+      "plaintext_canary_seen": false,
+      "elapsed_ms": 2.679
+    },
+    {
+      "type": "frame_observed",
+      "index": 11,
+      "context": {
+        "run_id": "2dbfe740c7164b21836293341f687a3e",
+        "topology_version": "p6-demo-v1",
+        "incident_epoch": 0
+      },
+      "route_id": "emergency-primary",
+      "probe_id": "altered-frame",
+      "delivery_id": "11b77d72e1d84f9cb919b61acfe716a9",
+      "session_id": "953a57f931504615bba34dae3c6a2270",
+      "sequence": 2,
+      "component_id": "terminal-emergency",
+      "frame_digest": "c47a4f167d423b271e1e18690bcf0f81044a9ec27f45c5555baa634b9271a3c9",
+      "frame_size": 163,
+      "plaintext_canary_seen": false,
+      "elapsed_ms": 2.682
+    },
+    {
+      "type": "receiver_verdict",
+      "index": 12,
+      "context": {
+        "run_id": "2dbfe740c7164b21836293341f687a3e",
+        "topology_version": "p6-demo-v1",
+        "incident_epoch": 0
+      },
+      "route_id": "emergency-primary",
+      "probe_id": "altered-frame",
+      "delivery_id": "11b77d72e1d84f9cb919b61acfe716a9",
+      "session_id": "953a57f931504615bba34dae3c6a2270",
+      "sequence": 2,
+      "receiver_id": "client:emergency",
+      "outcome": "INVALID_FRAME",
+      "payload_digest": null,
+      "elapsed_ms": 2.708
+    },
+    {
+      "type": "frame_observed",
+      "index": 13,
+      "context": {
+        "run_id": "2dbfe740c7164b21836293341f687a3e",
+        "topology_version": "p6-demo-v1",
+        "incident_epoch": 0
+      },
+      "route_id": "emergency-primary",
+      "probe_id": "protected-canary",
+      "delivery_id": "74ffa325b1cc41fcbb5ef59d6aad4d16",
+      "session_id": "953a57f931504615bba34dae3c6a2270",
+      "sequence": 1,
+      "component_id": "sat-primary",
+      "frame_digest": "40e3c547ac3151a0a9c93f073c3582b87f3ac2c1450523b38a99017d36c2e268",
+      "frame_size": 166,
+      "plaintext_canary_seen": false,
+      "elapsed_ms": 2.745
+    },
+    {
+      "type": "frame_observed",
+      "index": 14,
+      "context": {
+        "run_id": "2dbfe740c7164b21836293341f687a3e",
+        "topology_version": "p6-demo-v1",
+        "incident_epoch": 0
+      },
+      "route_id": "emergency-primary",
+      "probe_id": "protected-canary",
+      "delivery_id": "74ffa325b1cc41fcbb5ef59d6aad4d16",
+      "session_id": "953a57f931504615bba34dae3c6a2270",
+      "sequence": 1,
+      "component_id": "gw-primary",
+      "frame_digest": "40e3c547ac3151a0a9c93f073c3582b87f3ac2c1450523b38a99017d36c2e268",
+      "frame_size": 166,
+      "plaintext_canary_seen": false,
+      "elapsed_ms": 2.748
+    },
+    {
+      "type": "frame_observed",
+      "index": 15,
+      "context": {
+        "run_id": "2dbfe740c7164b21836293341f687a3e",
+        "topology_version": "p6-demo-v1",
+        "incident_epoch": 0
+      },
+      "route_id": "emergency-primary",
+      "probe_id": "protected-canary",
+      "delivery_id": "74ffa325b1cc41fcbb5ef59d6aad4d16",
+      "session_id": "953a57f931504615bba34dae3c6a2270",
+      "sequence": 1,
+      "component_id": "terminal-emergency",
+      "frame_digest": "40e3c547ac3151a0a9c93f073c3582b87f3ac2c1450523b38a99017d36c2e268",
+      "frame_size": 166,
+      "plaintext_canary_seen": false,
+      "elapsed_ms": 2.75
+    },
+    {
+      "type": "receiver_verdict",
+      "index": 16,
+      "context": {
+        "run_id": "2dbfe740c7164b21836293341f687a3e",
+        "topology_version": "p6-demo-v1",
+        "incident_epoch": 0
+      },
+      "route_id": "emergency-primary",
+      "probe_id": "protected-canary",
+      "delivery_id": "74ffa325b1cc41fcbb5ef59d6aad4d16",
+      "session_id": "953a57f931504615bba34dae3c6a2270",
+      "sequence": 1,
+      "receiver_id": "client:emergency",
+      "outcome": "REPLAY_REJECTED",
+      "payload_digest": null,
+      "elapsed_ms": 2.762
+    },
+    {
+      "type": "frame_observed",
+      "index": 17,
+      "context": {
+        "run_id": "2dbfe740c7164b21836293341f687a3e",
+        "topology_version": "p6-demo-v1",
+        "incident_epoch": 0
+      },
+      "route_id": "command-primary",
+      "probe_id": "command-before-incident",
+      "delivery_id": "c1f005e1c3414863a23eb9398c3128aa",
+      "session_id": "d61e3aeec0eb4bfea1764d06e9270e7e",
+      "sequence": 1,
+      "component_id": "sat-primary",
+      "frame_digest": "499e9f5fb82a73a5e73b3938b8562ff8f4b2db41c59ace69dd2c39f02558324a",
+      "frame_size": 171,
+      "plaintext_canary_seen": false,
+      "elapsed_ms": 2.866
+    },
+    {
+      "type": "frame_observed",
+      "index": 18,
+      "context": {
+        "run_id": "2dbfe740c7164b21836293341f687a3e",
+        "topology_version": "p6-demo-v1",
+        "incident_epoch": 0
+      },
+      "route_id": "command-primary",
+      "probe_id": "command-before-incident",
+      "delivery_id": "c1f005e1c3414863a23eb9398c3128aa",
+      "session_id": "d61e3aeec0eb4bfea1764d06e9270e7e",
+      "sequence": 1,
+      "component_id": "gw-primary",
+      "frame_digest": "499e9f5fb82a73a5e73b3938b8562ff8f4b2db41c59ace69dd2c39f02558324a",
+      "frame_size": 171,
+      "plaintext_canary_seen": false,
+      "elapsed_ms": 2.87
+    },
+    {
+      "type": "frame_observed",
+      "index": 19,
+      "context": {
+        "run_id": "2dbfe740c7164b21836293341f687a3e",
+        "topology_version": "p6-demo-v1",
+        "incident_epoch": 0
+      },
+      "route_id": "command-primary",
+      "probe_id": "command-before-incident",
+      "delivery_id": "c1f005e1c3414863a23eb9398c3128aa",
+      "session_id": "d61e3aeec0eb4bfea1764d06e9270e7e",
+      "sequence": 1,
+      "component_id": "terminal-command",
+      "frame_digest": "499e9f5fb82a73a5e73b3938b8562ff8f4b2db41c59ace69dd2c39f02558324a",
+      "frame_size": 171,
+      "plaintext_canary_seen": false,
+      "elapsed_ms": 2.872
+    },
+    {
+      "type": "receiver_verdict",
+      "index": 20,
+      "context": {
+        "run_id": "2dbfe740c7164b21836293341f687a3e",
+        "topology_version": "p6-demo-v1",
+        "incident_epoch": 0
+      },
+      "route_id": "command-primary",
+      "probe_id": "command-before-incident",
+      "delivery_id": "c1f005e1c3414863a23eb9398c3128aa",
+      "session_id": "d61e3aeec0eb4bfea1764d06e9270e7e",
+      "sequence": 1,
+      "receiver_id": "client:command",
+      "outcome": "ACCEPTED",
+      "payload_digest": "137f1a641e78f7633de9027cc278471f1ecdb7161a1ed69611e256b12defc0de",
+      "elapsed_ms": 2.878
+    },
+    {
+      "type": "incident",
+      "index": 21,
+      "context": {
+        "run_id": "2dbfe740c7164b21836293341f687a3e",
+        "topology_version": "p6-demo-v1",
+        "incident_epoch": 1
+      },
+      "incident": {
+        "kind": "GATEWAY_QUARANTINE",
+        "target_id": "gw-primary"
+      },
+      "affected_route_ids": [
+        "emergency-primary",
+        "command-primary"
+      ],
+      "elapsed_ms": 3.124
+    },
+    {
+      "type": "incident",
+      "index": 22,
+      "context": {
+        "run_id": "2dbfe740c7164b21836293341f687a3e",
+        "topology_version": "p6-demo-v1",
+        "incident_epoch": 2
+      },
+      "incident": {
+        "kind": "QKD_LINK_DOWN",
+        "target_id": null
+      },
+      "affected_route_ids": [
+        "emergency-primary",
+        "emergency-backup",
+        "command-primary",
+        "command-backup"
+      ],
+      "elapsed_ms": 3.143
+    },
+    {
+      "type": "incident",
+      "index": 23,
+      "context": {
+        "run_id": "2dbfe740c7164b21836293341f687a3e",
+        "topology_version": "p6-demo-v1",
+        "incident_epoch": 3
+      },
+      "incident": {
+        "kind": "QKD_KEYS_EXHAUSTED",
+        "target_id": null
+      },
+      "affected_route_ids": [
+        "emergency-primary",
+        "emergency-backup",
+        "command-primary",
+        "command-backup"
+      ],
+      "elapsed_ms": 3.154
+    },
+    {
+      "type": "receiver_verdict",
+      "index": 24,
+      "context": {
+        "run_id": "2dbfe740c7164b21836293341f687a3e",
+        "topology_version": "p6-demo-v1",
+        "incident_epoch": 3
+      },
+      "route_id": "emergency-primary",
+      "probe_id": "in-flight-at-outage",
+      "delivery_id": "5032f6d68d1d438cbd7f53220b6ce864",
+      "session_id": "953a57f931504615bba34dae3c6a2270",
+      "sequence": 3,
+      "receiver_id": "client:emergency",
+      "outcome": "ROUTE_UNAVAILABLE",
+      "payload_digest": null,
+      "elapsed_ms": 3.264
+    },
+    {
+      "type": "frame_observed",
+      "index": 25,
+      "context": {
+        "run_id": "2dbfe740c7164b21836293341f687a3e",
+        "topology_version": "p6-demo-v1",
+        "incident_epoch": 3
+      },
+      "route_id": "emergency-backup",
+      "probe_id": "pqc-recovery",
+      "delivery_id": "dafa584670914bd18eb71beabc0f5c5a",
+      "session_id": "fcb5d9193dec4cc9821e3a67927489c2",
+      "sequence": 1,
+      "component_id": "sat-backup",
+      "frame_digest": "bb19548908cf4d17a3288772a17c1a923d2b021b0eaf39fdf663ddbdd394f767",
+      "frame_size": 162,
+      "plaintext_canary_seen": false,
+      "elapsed_ms": 6.403
+    },
+    {
+      "type": "frame_observed",
+      "index": 26,
+      "context": {
+        "run_id": "2dbfe740c7164b21836293341f687a3e",
+        "topology_version": "p6-demo-v1",
+        "incident_epoch": 3
+      },
+      "route_id": "emergency-backup",
+      "probe_id": "pqc-recovery",
+      "delivery_id": "dafa584670914bd18eb71beabc0f5c5a",
+      "session_id": "fcb5d9193dec4cc9821e3a67927489c2",
+      "sequence": 1,
+      "component_id": "gw-backup",
+      "frame_digest": "bb19548908cf4d17a3288772a17c1a923d2b021b0eaf39fdf663ddbdd394f767",
+      "frame_size": 162,
+      "plaintext_canary_seen": false,
+      "elapsed_ms": 6.41
+    },
+    {
+      "type": "frame_observed",
+      "index": 27,
+      "context": {
+        "run_id": "2dbfe740c7164b21836293341f687a3e",
+        "topology_version": "p6-demo-v1",
+        "incident_epoch": 3
+      },
+      "route_id": "emergency-backup",
+      "probe_id": "pqc-recovery",
+      "delivery_id": "dafa584670914bd18eb71beabc0f5c5a",
+      "session_id": "fcb5d9193dec4cc9821e3a67927489c2",
+      "sequence": 1,
+      "component_id": "terminal-emergency",
+      "frame_digest": "bb19548908cf4d17a3288772a17c1a923d2b021b0eaf39fdf663ddbdd394f767",
+      "frame_size": 162,
+      "plaintext_canary_seen": false,
+      "elapsed_ms": 6.413
+    },
+    {
+      "type": "receiver_verdict",
+      "index": 28,
+      "context": {
+        "run_id": "2dbfe740c7164b21836293341f687a3e",
+        "topology_version": "p6-demo-v1",
+        "incident_epoch": 3
+      },
+      "route_id": "emergency-backup",
+      "probe_id": "pqc-recovery",
+      "delivery_id": "dafa584670914bd18eb71beabc0f5c5a",
+      "session_id": "fcb5d9193dec4cc9821e3a67927489c2",
+      "sequence": 1,
+      "receiver_id": "client:emergency",
+      "outcome": "ACCEPTED",
+      "payload_digest": "2fba93240a75e6a1c8c4e6976e3ee77c8ea8ad4b342e4fa165bb5f4151c531b8",
+      "elapsed_ms": 6.424
+    }
+  ],
+  "recovered_deliveries": [
+    {
+      "client_id": "emergency",
+      "route_id": "emergency-backup",
+      "delivery_id": "dafa584670914bd18eb71beabc0f5c5a",
+      "elapsed_since_outage_ms": 3.3
+    }
+  ]
+}

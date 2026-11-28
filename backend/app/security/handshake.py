@@ -164,6 +164,11 @@ class SignedOffer:
         """Responder identity carried by the signed offer payload."""
         return _require_string(_parse_payload(self.payload), "responder_id")
 
+    @property
+    def link_id(self) -> Optional[str]:
+        """Link identifier carried by the signed offer payload, if any."""
+        return _optional_link_id(_parse_payload(self.payload))
+
     def __repr__(self) -> str:
         return (
             "SignedOffer("
@@ -199,6 +204,11 @@ class SignedResponse:
     payload: bytes
     signature: bytes
     confirmation: SessionConfirmation
+
+    @property
+    def link_id(self) -> Optional[str]:
+        """Link identifier carried by the signed response payload, if any."""
+        return _optional_link_id(_parse_payload(self.payload))
 
     def __repr__(self) -> str:
         return (
@@ -357,6 +367,7 @@ class _PendingOfferState:
     receiver: MLKEMReceiver
     payload: bytes
     signature: bytes
+    link_id: Optional[str] = None
 
 
 @dataclass
@@ -366,6 +377,7 @@ class _PendingResponderState:
     keys: DirectionalSessionKeys
     initiator_confirmation_key: SessionKey
     transcript_hash: bytes
+    link_id: Optional[str] = None
 
 
 def _canonical_json(payload: Mapping[str, Any]) -> bytes:
@@ -423,6 +435,18 @@ def _require_string(payload: Mapping[str, Any], field_name: str) -> str:
         )
     try:
         return validate_identity(value, field_name)
+    except AuthenticationError as exc:
+        raise InvalidHandshakeMessageError(str(exc)) from exc
+
+
+def _optional_link_id(payload: Mapping[str, Any]) -> Optional[str]:
+    value = payload.get("link_id")
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise InvalidHandshakeMessageError("link_id must be a string")
+    try:
+        return validate_identity(value, "link_id")
     except AuthenticationError as exc:
         raise InvalidHandshakeMessageError(str(exc)) from exc
 
@@ -581,12 +605,24 @@ class HandshakeEndpoint:
         self._pending_offer: Optional[_PendingOfferState] = None
         self._pending_responder: Optional[_PendingResponderState] = None
 
-    def create_offer(self, session_id: str, peer_id: str) -> SignedOffer:
-        """Create and sign the initiator's offer."""
+    def create_offer(
+        self,
+        session_id: str,
+        peer_id: str,
+        link_id: Optional[str] = None,
+    ) -> SignedOffer:
+        """Create and sign the initiator's offer.
+
+        When ``link_id`` is provided it is bound into the signed payload,
+        transcript, and therefore the derived keys. Handshake messages for
+        different links cannot be substituted for one another.
+        """
         self._require_open()
         try:
             validate_identity(session_id, "session_id")
             validate_identity(peer_id, "peer_id")
+            if link_id is not None:
+                validate_identity(link_id, "link_id")
         except AuthenticationError as exc:
             raise InvalidHandshakeMessageError(str(exc)) from exc
         if peer_id == self.identity:
@@ -605,21 +641,22 @@ class HandshakeEndpoint:
         try:
             public_key = receiver.generate_keypair()
             nonce = self._fresh_nonce()
-            payload = _canonical_json(
-                {
-                    "message_type": "offer",
-                    "protocol": PROTOCOL_NAME,
-                    "version": PROTOCOL_VERSION,
-                    "session_id": session_id,
-                    "initiator_id": self.identity,
-                    "responder_id": peer_id,
-                    "sender_role": INITIATOR_ROLE,
-                    "receiver_role": RESPONDER_ROLE,
-                    "initiator_nonce": nonce.hex(),
-                    "kem_public_key": public_key.hex(),
-                    "algorithm_suite": dict(ALGORITHM_SUITE),
-                }
-            )
+            fields: Dict[str, Any] = {
+                "message_type": "offer",
+                "protocol": PROTOCOL_NAME,
+                "version": PROTOCOL_VERSION,
+                "session_id": session_id,
+                "initiator_id": self.identity,
+                "responder_id": peer_id,
+                "sender_role": INITIATOR_ROLE,
+                "receiver_role": RESPONDER_ROLE,
+                "initiator_nonce": nonce.hex(),
+                "kem_public_key": public_key.hex(),
+                "algorithm_suite": dict(ALGORITHM_SUITE),
+            }
+            if link_id is not None:
+                fields["link_id"] = link_id
+            payload = _canonical_json(fields)
             signature = self._signing_key.sign(payload)
         except Exception:
             receiver.close()
@@ -633,6 +670,7 @@ class HandshakeEndpoint:
             receiver=receiver,
             payload=payload,
             signature=signature,
+            link_id=link_id,
         )
         return SignedOffer(payload=payload, signature=signature)
 
@@ -649,6 +687,7 @@ class HandshakeEndpoint:
         initiator_id = _require_string(payload, "initiator_id")
         responder_id = _require_string(payload, "responder_id")
         session_id = _require_string(payload, "session_id")
+        link_id = _optional_link_id(payload)
         if payload.get("sender_role") != INITIATOR_ROLE:
             raise InvalidHandshakeMessageError("Offer sender role is invalid")
         if payload.get("receiver_role") != RESPONDER_ROLE:
@@ -691,22 +730,23 @@ class HandshakeEndpoint:
         encapsulated = self._kem.encapsulate(kem_public_key)
         responder_nonce = self._fresh_nonce()
 
-        response_payload = _canonical_json(
-            {
-                "message_type": "response",
-                "protocol": PROTOCOL_NAME,
-                "version": PROTOCOL_VERSION,
-                "session_id": session_id,
-                "initiator_id": initiator_id,
-                "responder_id": responder_id,
-                "sender_role": RESPONDER_ROLE,
-                "receiver_role": INITIATOR_ROLE,
-                "offer_hash": hashlib.sha256(offer.payload).hexdigest(),
-                "responder_nonce": responder_nonce.hex(),
-                "kem_ciphertext": encapsulated.ciphertext.hex(),
-                "algorithm_suite": dict(ALGORITHM_SUITE),
-            }
-        )
+        response_fields: Dict[str, Any] = {
+            "message_type": "response",
+            "protocol": PROTOCOL_NAME,
+            "version": PROTOCOL_VERSION,
+            "session_id": session_id,
+            "initiator_id": initiator_id,
+            "responder_id": responder_id,
+            "sender_role": RESPONDER_ROLE,
+            "receiver_role": INITIATOR_ROLE,
+            "offer_hash": hashlib.sha256(offer.payload).hexdigest(),
+            "responder_nonce": responder_nonce.hex(),
+            "kem_ciphertext": encapsulated.ciphertext.hex(),
+            "algorithm_suite": dict(ALGORITHM_SUITE),
+        }
+        if link_id is not None:
+            response_fields["link_id"] = link_id
+        response_payload = _canonical_json(response_fields)
         response_signature = self._signing_key.sign(response_payload)
 
         transcript_hash = _transcript_hash(
@@ -747,6 +787,7 @@ class HandshakeEndpoint:
             keys=keys,
             initiator_confirmation_key=initiator_confirmation_key,
             transcript_hash=transcript_hash,
+            link_id=link_id,
         )
         return SignedResponse(
             payload=response_payload,
@@ -792,6 +833,10 @@ class HandshakeEndpoint:
             if payload.get("receiver_role") != INITIATOR_ROLE:
                 raise InvalidHandshakeMessageError(
                     "Response receiver role is invalid"
+                )
+            if _optional_link_id(payload) != state.link_id:
+                raise TranscriptMismatchError(
+                    "Response link binding does not match the offer"
                 )
 
             expected_offer_hash = hashlib.sha256(state.payload).digest()

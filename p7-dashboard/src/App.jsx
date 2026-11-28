@@ -121,7 +121,8 @@ function App() {
     try {
       const stored = loadStoredRun()
       let state = null
-      if (stored) {
+      // A run on an older demo topology can't be stepped by the lab; start fresh instead.
+      if (stored && stored.topology_version === demoTopology.topology_version) {
         try {
           state = await api.run(stored.run_id)
           setIncidents(stored.incidents || [])
