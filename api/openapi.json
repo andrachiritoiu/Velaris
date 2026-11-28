@@ -1,6 +1,39 @@
 {
   "components": {
     "schemas": {
+      "AlgorithmEvidence": {
+        "additionalProperties": false,
+        "description": "One algorithm as actually observed at runtime.",
+        "properties": {
+          "algorithm": {
+            "minLength": 1,
+            "title": "Algorithm",
+            "type": "string"
+          },
+          "evidence": {
+            "minLength": 1,
+            "title": "Evidence",
+            "type": "string"
+          },
+          "provider": {
+            "minLength": 1,
+            "title": "Provider",
+            "type": "string"
+          },
+          "used": {
+            "title": "Used",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "algorithm",
+          "provider",
+          "used",
+          "evidence"
+        ],
+        "title": "AlgorithmEvidence",
+        "type": "object"
+      },
       "Allocation": {
         "additionalProperties": false,
         "properties": {
@@ -86,6 +119,19 @@
         "title": "AuditEventOut",
         "type": "object"
       },
+      "CheckStatus": {
+        "enum": [
+          "PASS",
+          "FAIL",
+          "NOT_IMPLEMENTED",
+          "NOT_TESTED",
+          "BLOCKED",
+          "NOT_APPLICABLE",
+          "PENDING"
+        ],
+        "title": "CheckStatus",
+        "type": "string"
+      },
       "Client": {
         "additionalProperties": false,
         "properties": {
@@ -146,6 +192,36 @@
           "currency"
         ],
         "title": "CostEstimate",
+        "type": "object"
+      },
+      "CryptographicConfiguration": {
+        "additionalProperties": false,
+        "properties": {
+          "authentication": {
+            "$ref": "#/components/schemas/AlgorithmEvidence"
+          },
+          "key_derivation": {
+            "$ref": "#/components/schemas/AlgorithmEvidence"
+          },
+          "key_establishment": {
+            "$ref": "#/components/schemas/AlgorithmEvidence"
+          },
+          "payload_encryption": {
+            "$ref": "#/components/schemas/AlgorithmEvidence"
+          },
+          "qkd_emulated": {
+            "title": "Qkd Emulated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key_establishment",
+          "authentication",
+          "payload_encryption",
+          "key_derivation",
+          "qkd_emulated"
+        ],
+        "title": "CryptographicConfiguration",
         "type": "object"
       },
       "Domain": {
@@ -903,6 +979,162 @@
         "title": "LinkStatus",
         "type": "object"
       },
+      "OverallStatus": {
+        "enum": [
+          "PASS",
+          "FAIL",
+          "PARTIAL",
+          "BLOCKED",
+          "NOT_TESTED"
+        ],
+        "title": "OverallStatus",
+        "type": "string"
+      },
+      "PerformanceMetrics": {
+        "additionalProperties": false,
+        "properties": {
+          "handshake_ms": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handshake Ms"
+          },
+          "key_decapsulation_ms": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key Decapsulation Ms"
+          },
+          "key_derivation_ms": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key Derivation Ms"
+          },
+          "key_encapsulation_ms": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key Encapsulation Ms"
+          },
+          "key_generation_ms": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key Generation Ms"
+          },
+          "payload_decryption_ms": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payload Decryption Ms"
+          },
+          "payload_encryption_ms": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payload Encryption Ms"
+          },
+          "qkd_to_pqc_recovery_ms": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qkd To Pqc Recovery Ms"
+          },
+          "signature_generation_ms": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signature Generation Ms"
+          },
+          "signature_verification_ms": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signature Verification Ms"
+          },
+          "total_validation_ms": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Validation Ms"
+          },
+          "unit": {
+            "const": "ms",
+            "default": "ms",
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "title": "PerformanceMetrics",
+        "type": "object"
+      },
       "PoolStats": {
         "description": "Counters only; never key bytes.",
         "properties": {
@@ -1277,6 +1509,122 @@
         "title": "Report",
         "type": "object"
       },
+      "ReportMetadata": {
+        "additionalProperties": false,
+        "properties": {
+          "application_version": {
+            "title": "Application Version",
+            "type": "string"
+          },
+          "destination_endpoint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination Endpoint"
+          },
+          "execution_environment": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Execution Environment",
+            "type": "object"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "git_commit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Git Commit"
+          },
+          "link_identifier": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link Identifier"
+          },
+          "report_id": {
+            "minLength": 1,
+            "title": "Report Id",
+            "type": "string"
+          },
+          "scenario_identifier": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scenario Identifier"
+          },
+          "schema_version": {
+            "const": 1,
+            "default": 1,
+            "title": "Schema Version",
+            "type": "integer"
+          },
+          "simulation_id": {
+            "minLength": 1,
+            "title": "Simulation Id",
+            "type": "string"
+          },
+          "simulation_mode": {
+            "title": "Simulation Mode",
+            "type": "string"
+          },
+          "source_endpoint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Endpoint"
+          }
+        },
+        "required": [
+          "report_id",
+          "simulation_id",
+          "generated_at",
+          "application_version",
+          "execution_environment",
+          "simulation_mode"
+        ],
+        "title": "ReportMetadata",
+        "type": "object"
+      },
       "ReportsResponse": {
         "additionalProperties": false,
         "properties": {
@@ -1613,6 +1961,123 @@
         "title": "SecurityPolicy",
         "type": "object"
       },
+      "SecurityReport": {
+        "additionalProperties": false,
+        "properties": {
+          "cryptographic_configuration": {
+            "$ref": "#/components/schemas/CryptographicConfiguration"
+          },
+          "digest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Digest"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/ReportMetadata"
+          },
+          "overall_status": {
+            "$ref": "#/components/schemas/OverallStatus"
+          },
+          "performance": {
+            "$ref": "#/components/schemas/PerformanceMetrics"
+          },
+          "schema_version": {
+            "const": 1,
+            "default": 1,
+            "title": "Schema Version",
+            "type": "integer"
+          },
+          "simulation_context": {
+            "additionalProperties": true,
+            "title": "Simulation Context",
+            "type": "object"
+          },
+          "validation_checks": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationCheck"
+            },
+            "title": "Validation Checks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "metadata",
+          "cryptographic_configuration",
+          "validation_checks",
+          "performance",
+          "overall_status",
+          "limitations",
+          "simulation_context"
+        ],
+        "title": "SecurityReport",
+        "type": "object"
+      },
+      "SecurityReportList": {
+        "additionalProperties": false,
+        "properties": {
+          "reports": {
+            "items": {
+              "$ref": "#/components/schemas/SecurityReportSummary"
+            },
+            "title": "Reports",
+            "type": "array"
+          }
+        },
+        "required": [
+          "reports"
+        ],
+        "title": "SecurityReportList",
+        "type": "object"
+      },
+      "SecurityReportSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "overall_status": {
+            "$ref": "#/components/schemas/OverallStatus"
+          },
+          "report_id": {
+            "minLength": 1,
+            "title": "Report Id",
+            "type": "string"
+          },
+          "schema_version": {
+            "title": "Schema Version",
+            "type": "integer"
+          },
+          "simulation_id": {
+            "minLength": 1,
+            "title": "Simulation Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "report_id",
+          "simulation_id",
+          "generated_at",
+          "overall_status",
+          "schema_version"
+        ],
+        "title": "SecurityReportSummary",
+        "type": "object"
+      },
       "Terminal": {
         "additionalProperties": false,
         "properties": {
@@ -1911,6 +2376,101 @@
           "findings"
         ],
         "title": "TopologyRisksResponse",
+        "type": "object"
+      },
+      "ValidationCheck": {
+        "additionalProperties": false,
+        "properties": {
+          "check_id": {
+            "minLength": 1,
+            "title": "Check Id",
+            "type": "string"
+          },
+          "context": {
+            "minLength": 1,
+            "title": "Context",
+            "type": "string"
+          },
+          "description": {
+            "minLength": 1,
+            "title": "Description",
+            "type": "string"
+          },
+          "details": {
+            "additionalProperties": true,
+            "title": "Details",
+            "type": "object"
+          },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Ms"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "evidence_source": {
+            "minLength": 1,
+            "title": "Evidence Source",
+            "type": "string"
+          },
+          "executed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executed At"
+          },
+          "expected": {
+            "minLength": 1,
+            "title": "Expected",
+            "type": "string"
+          },
+          "observed": {
+            "minLength": 1,
+            "title": "Observed",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CheckStatus"
+          },
+          "title": {
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "check_id",
+          "title",
+          "status",
+          "description",
+          "expected",
+          "observed",
+          "evidence_source",
+          "context"
+        ],
+        "title": "ValidationCheck",
         "type": "object"
       },
       "ValidationError": {
@@ -3155,6 +3715,171 @@
         ]
       }
     },
+    "/api/security/reports": {
+      "get": {
+        "operationId": "listSecurityReports",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "simulation_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Simulation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecurityReportList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Security Reports",
+        "tags": [
+          "security-evidence"
+        ]
+      }
+    },
+    "/api/security/reports/{report_id}": {
+      "get": {
+        "operationId": "getSecurityReport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "Report Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecurityReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Security Report",
+        "tags": [
+          "security-evidence"
+        ]
+      }
+    },
+    "/api/security/reports/{report_id}/export/json": {
+      "get": {
+        "operationId": "exportSecurityReportJson",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "Report Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export Security Report Json",
+        "tags": [
+          "security-evidence"
+        ]
+      }
+    },
+    "/api/security/reports/{report_id}/export/pdf": {
+      "get": {
+        "operationId": "exportSecurityReportPdf",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "Report Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export Security Report Pdf",
+        "tags": [
+          "security-evidence"
+        ]
+      }
+    },
     "/api/security/retest": {
       "post": {
         "operationId": "retestSecurity",
@@ -3314,6 +4039,49 @@
         "summary": "Scan Security",
         "tags": [
           "security"
+        ]
+      }
+    },
+    "/api/simulations/{simulation_id}/security-report": {
+      "get": {
+        "operationId": "getSimulationSecurityReport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "simulation_id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "Simulation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecurityReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Simulation Security Report",
+        "tags": [
+          "security-evidence"
         ]
       }
     },

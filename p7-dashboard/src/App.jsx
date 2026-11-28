@@ -10,6 +10,7 @@ import { useStagedLab } from './lib/stagedLab'
 import { buildScene } from './lib/topologyLayout'
 import { api } from './lib/api'
 import { QkdPanel } from './components/QkdPanel'
+import { SecurityReport } from './components/SecurityReport'
 
 const preview = { nodes, links, path: [], affected: null, log: [] }
 
@@ -228,6 +229,7 @@ function App() {
       </main>
 
       {recorded && <LabResults run={recorded} />}
+      {recorded?.run?.run_id && <SecurityReport runId={recorded.run.run_id} refreshKey={recorded.run.stage} />}
       <QkdPanel refreshKey={recorded?.run?.stage} />
       <TransmissionTimeline busy={manual ? workflow.busy : busy} result={recorded} />
     </div>
