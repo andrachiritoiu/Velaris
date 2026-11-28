@@ -1,0 +1,205 @@
+{
+  "S0": {
+    "description": "Baseline, all key sources available",
+    "eligible_routes": 13,
+    "rejected_routes": 0,
+    "risks": [
+      {
+        "client_id": "CL-CI",
+        "finding": "SPOF",
+        "apparent": 2,
+        "effective": 1,
+        "message": "CL-CI: 2 routes share a single point of failure (FD-TIMING-SITE-LUX, NODE:SAT-B, NODE:T-CI-1)"
+      },
+      {
+        "client_id": "CL-COM",
+        "finding": "SINGLE_ROUTE",
+        "apparent": 1,
+        "effective": 1,
+        "message": "CL-COM: only one usable route"
+      },
+      {
+        "client_id": "CL-GOV",
+        "finding": "FALSE_REDUNDANCY",
+        "apparent": 3,
+        "effective": 1,
+        "message": "CL-GOV: 3 routes depend on shared domain FD-TIMING-SITE-LUX"
+      }
+    ]
+  },
+  "S1": {
+    "description": "Satellite loss SAT-A",
+    "eligible_routes": 10,
+    "rejected_routes": 3,
+    "risks": [
+      {
+        "client_id": "CL-CI",
+        "finding": "SPOF",
+        "apparent": 2,
+        "effective": 1,
+        "message": "CL-CI: 2 routes share a single point of failure (FD-TIMING-SITE-LUX, NODE:SAT-B, NODE:T-CI-1)"
+      },
+      {
+        "client_id": "CL-COM",
+        "finding": "NO_ROUTE",
+        "apparent": 0,
+        "effective": 0,
+        "message": "CL-COM: no usable route"
+      },
+      {
+        "client_id": "CL-GOV",
+        "finding": "SPOF",
+        "apparent": 2,
+        "effective": 1,
+        "message": "CL-GOV: 2 routes share a single point of failure (FD-TIMING-SITE-LUX, NODE:SAT-B, NODE:T-GOV-2)"
+      },
+      {
+        "client_id": "CL-MIL",
+        "finding": "SPOF",
+        "apparent": 2,
+        "effective": 1,
+        "message": "CL-MIL: 2 routes share a single point of failure (NODE:SAT-C, NODE:T-MIL-2)"
+      }
+    ]
+  },
+  "S2": {
+    "description": "Gateway compromised GW-BUC",
+    "eligible_routes": 11,
+    "rejected_routes": 2,
+    "risks": [
+      {
+        "client_id": "CL-CI",
+        "finding": "SPOF",
+        "apparent": 2,
+        "effective": 1,
+        "message": "CL-CI: 2 routes share a single point of failure (FD-TIMING-SITE-LUX, NODE:SAT-B, NODE:T-CI-1)"
+      },
+      {
+        "client_id": "CL-COM",
+        "finding": "SINGLE_ROUTE",
+        "apparent": 1,
+        "effective": 1,
+        "message": "CL-COM: only one usable route"
+      },
+      {
+        "client_id": "CL-EMS",
+        "finding": "FALSE_REDUNDANCY",
+        "apparent": 3,
+        "effective": 1,
+        "message": "CL-EMS: 3 routes depend on shared domain FD-TIMING-SITE-LUX"
+      },
+      {
+        "client_id": "CL-GOV",
+        "finding": "FALSE_REDUNDANCY",
+        "apparent": 3,
+        "effective": 1,
+        "message": "CL-GOV: 3 routes depend on shared domain FD-TIMING-SITE-LUX"
+      },
+      {
+        "client_id": "CL-MIL",
+        "finding": "FALSE_REDUNDANCY",
+        "apparent": 2,
+        "effective": 1,
+        "message": "CL-MIL: 2 routes depend on shared domain FD-TIMING-SITE-LUX"
+      }
+    ]
+  },
+  "S3": {
+    "description": "No incident, only PQC available",
+    "eligible_routes": 10,
+    "rejected_routes": 3,
+    "risks": [
+      {
+        "client_id": "CL-CI",
+        "finding": "SPOF",
+        "apparent": 2,
+        "effective": 1,
+        "message": "CL-CI: 2 routes share a single point of failure (FD-TIMING-SITE-LUX, NODE:SAT-B, NODE:T-CI-1)"
+      },
+      {
+        "client_id": "CL-COM",
+        "finding": "SINGLE_ROUTE",
+        "apparent": 1,
+        "effective": 1,
+        "message": "CL-COM: only one usable route"
+      },
+      {
+        "client_id": "CL-GOV",
+        "finding": "FALSE_REDUNDANCY",
+        "apparent": 3,
+        "effective": 1,
+        "message": "CL-GOV: 3 routes depend on shared domain FD-TIMING-SITE-LUX"
+      }
+    ]
+  },
+  "S4": {
+    "description": "Satellite loss SAT-A and gateway compromised GW-BUC, only PQC available",
+    "eligible_routes": 7,
+    "rejected_routes": 6,
+    "risks": [
+      {
+        "client_id": "CL-CI",
+        "finding": "SPOF",
+        "apparent": 2,
+        "effective": 1,
+        "message": "CL-CI: 2 routes share a single point of failure (FD-TIMING-SITE-LUX, NODE:SAT-B, NODE:T-CI-1)"
+      },
+      {
+        "client_id": "CL-COM",
+        "finding": "NO_ROUTE",
+        "apparent": 0,
+        "effective": 0,
+        "message": "CL-COM: no usable route"
+      },
+      {
+        "client_id": "CL-EMS",
+        "finding": "FALSE_REDUNDANCY",
+        "apparent": 3,
+        "effective": 1,
+        "message": "CL-EMS: 3 routes depend on shared domain FD-TIMING-SITE-LUX"
+      },
+      {
+        "client_id": "CL-GOV",
+        "finding": "SPOF",
+        "apparent": 2,
+        "effective": 1,
+        "message": "CL-GOV: 2 routes share a single point of failure (FD-TIMING-SITE-LUX, NODE:SAT-B, NODE:T-GOV-2)"
+      },
+      {
+        "client_id": "CL-MIL",
+        "finding": "SINGLE_ROUTE",
+        "apparent": 1,
+        "effective": 1,
+        "message": "CL-MIL: only one usable route"
+      }
+    ]
+  },
+  "S5": {
+    "description": "Timing degraded TS-LUX (SIMULATED)",
+    "eligible_routes": 2,
+    "rejected_routes": 11,
+    "risks": [
+      {
+        "client_id": "CL-CI",
+        "finding": "SPOF",
+        "apparent": 2,
+        "effective": 1,
+        "message": "CL-CI: 2 routes share a single point of failure (FD-TIMING-SITE-LUX, NODE:SAT-B, NODE:T-CI-1)"
+      },
+      {
+        "client_id": "CL-COM",
+        "finding": "SINGLE_ROUTE",
+        "apparent": 1,
+        "effective": 1,
+        "message": "CL-COM: only one usable route"
+      },
+      {
+        "client_id": "CL-GOV",
+        "finding": "FALSE_REDUNDANCY",
+        "apparent": 3,
+        "effective": 1,
+        "message": "CL-GOV: 3 routes depend on shared domain FD-TIMING-SITE-LUX"
+      }
+    ]
+  }
+}
