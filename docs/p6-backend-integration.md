@@ -65,6 +65,16 @@ After a scan, select **Generate SOC brief**. The same control is available after
 
 The playbook brief works immediately. To enable optional AI prioritization on the native backend, run Ollama locally on `127.0.0.1:11434` with `OLLAMA_NO_CLOUD=1` in the Ollama server environment. Set `ORBITALSHIELD_SOC_MODEL` to an installed local model tag in the Uvicorn environment and restart the backend. The dashboard requests the model automatically when you generate a brief. API consumers can request it with `?use_model=true`. The local model receives only fixed finding categories, evidence availability flags, service priorities and statuses, and playbook actions. It can rank existing facts and actions within their phase. Receiver evidence and recovery decisions stay under application and operator control. A timeout or invalid response returns the playbook brief with the model marked unavailable. [Ollama structured outputs](https://docs.ollama.com/capabilities/structured-outputs) · [Ollama local-only mode](https://github.com/ollama/ollama/blob/main/docs/faq.mdx) · [SOC playbook](../reports/soc_playbook.md) · [NIST incident response guidance](https://csrc.nist.gov/pubs/sp/800/61/r3/final)
 
+### Frontend handoff
+
+| Screen | Components and data flow |
+| --- | --- |
+| Topology builder | `TopologyBuilder.jsx` collects the editable draft. `customTopology.js` converts the draft to the existing `Topology` contract. `stagedLab.js` imports it and runs the scan. |
+| Scan and retest | `LabResults.jsx` renders the baseline finding, candidate key source, independent retest, and stored evidence. Keep inconclusive and standby states visible. `GET /api/topology/risks` accepts the selected `topology_version`. |
+| SOC brief | `ResponseBrief.jsx` renders the brief and exports its text. `POST /api/runs/{run_id}/response-brief` supplies the facts, service status, evidence references, actions, and analysis mode. Keep the recorded run revision visible. |
+
+The detailed QKD panel on the shared UI shows the reference fixture. For the selected run's provider state, consume `/api/keys/status?run_id=…` or the full demo response's `key_providers`. The frontend globe can display the imported topology through the existing `SpaceMap` props. Its site placement is illustrative for custom assets without coordinates.
+
 ### Run the recorded civilian crypto checks
 
 The team CLI supports two in-process modes. The staged check measures plaintext and then verifies fresh protected delivery over the same route with each key source. These modes stop at Retest. The full recovery cycle uses `p6` mode. [P1 runtime modes](../api/WORKFLOW.md#runtime-modes)
@@ -83,11 +93,12 @@ Run the end-to-end API checks with `python -m pytest -q tests/backend/test_live_
 
 ## Local verification
 
-- The full pytest suite reported `721 passed, 1 warning in 50.68s` on Windows with native liboqs 0.16.0, OR-Tools 9.15.6755, and NetworkX 3.6.1. The warning concerns Starlette's HTTPX test client.
+- The full suite reported `755 passed, 1 xfailed, 1 warning` on Windows with native liboqs 0.16.0, OR-Tools 9.15.6755, and NetworkX 3.6.1. The expected failure covers report generation when every backup route is unusable. The warning concerns Starlette's HTTPX test client.
 - Seven P8 contract tests passed using actual `/api/results` and `/api/reports` responses from the native run. [P8 reporting contract](api_reporting_contract.md)
 - Native Uvicorn and Vite completed all three scenarios through the dashboard proxy. Each scenario saved five passing observer checks and returned a matching PQC delivery proof.
 - The dashboard's 10-route civilian fixture completed every staged API step. After gateway quarantine, CP-SAT returned three allocations and the receiver confirmed three deliveries.
 - Headless Chrome verified the full demo previews and evidence links, advanced every staged dashboard action, and reopened the saved report after reload.
+- Headless Chrome also built a custom topology, scanned both plaintext and encrypted traffic, verified the protection retest, and downloaded a SOC brief with working evidence links. The local model contract was tested with mocked responses.
 - The imported P2 fixture contained 13 routes. After gateway quarantine, the backend verified four retained allocations and the report cited 11 evidence records. The emergency client lacked residual capacity on its eligible backup paths.
 - The recorded Galileo civilian CLI observed plaintext and then accepted a protected delivery in both `pqc` and `qkd_emulated` modes.
 - The production dashboard build and Compose configuration check passed. The Windows Docker daemon was unavailable for the image build on this machine.
