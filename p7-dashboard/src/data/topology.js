@@ -131,18 +131,3 @@ export const links = [
   ['west', 'critical'],
   ['west', 'emergency'],
 ]
-
-export const payloadPath = ['orbit-01', 'east', 'emergency']
-
-export const phaseDefinitions = [
-  { id: 'plain', number: '01', label: 'Message ready', shortLabel: 'Message' },
-  { id: 'auth', number: '02', label: 'Identity checked', shortLabel: 'Identity' },
-  { id: 'encrypt', number: '03', label: 'Payload sealed', shortLabel: 'Encrypted' },
-  { id: 'relay', number: '04', label: 'Route accepted', shortLabel: 'Forwarded' },
-  { id: 'ack', number: '05', label: 'Delivery confirmed', shortLabel: 'Delivered' },
-]
-
-export const initialLog = [
-  { time: '14:32:08', tag: 'System', text: 'Topology loaded · 9 devices listening', tone: 'muted' },
-  { time: '14:32:08', tag: 'Link', text: 'Route health verified', tone: 'cyan' },
-]

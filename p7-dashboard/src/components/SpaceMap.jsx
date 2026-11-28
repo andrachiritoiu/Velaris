@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react'
-import { links, nodes, payloadPath } from '../data/topology'
 import { collectFaces, faceNormal, getModel, rotate, shadeToCss } from '../lib/models'
 
 const CAM = 3.75
@@ -56,16 +55,16 @@ const orbitRings = [
   return { pts, color: ring.color }
 })
 
-export function SpaceMap({ selectedId, failure, packet, onSelect }) {
+export function SpaceMap({ selectedId, affectedId, nodes, links, path, packet, onSelect }) {
   const canvasRef = useRef(null)
-  const dataRef = useRef({ selectedId, failure, packet })
+  const dataRef = useRef({ selectedId, affectedId, nodes, links, path, packet })
   const callbackRef = useRef(onSelect)
   const viewRef = useRef({ yaw: -0.5, pitch: -0.16, zoom: 1, pointer: null, hover: null, autoYaw: 0, idle: 0 })
 
   useEffect(() => {
-    dataRef.current = { selectedId, failure, packet }
+    dataRef.current = { selectedId, affectedId, nodes, links, path, packet }
     callbackRef.current = onSelect
-  }, [selectedId, failure, packet, onSelect])
+  }, [selectedId, affectedId, nodes, links, path, packet, onSelect])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -101,7 +100,7 @@ export function SpaceMap({ selectedId, failure, packet, onSelect }) {
       const c = center()
       let closest = null
       let best = 26
-      nodes.forEach((node) => {
+      dataRef.current.nodes.forEach((node) => {
         const p = projectWorld(node, c)
         const d = Math.hypot(p.x - sx, p.y - sy)
         if (d < best) {
@@ -112,8 +111,8 @@ export function SpaceMap({ selectedId, failure, packet, onSelect }) {
       return closest
     }
 
-    const isPathSegment = (a, b) =>
-      payloadPath.includes(a) && payloadPath.includes(b) && Math.abs(payloadPath.indexOf(a) - payloadPath.indexOf(b)) === 1
+    const isPathSegment = (path, a, b) =>
+      path.includes(a) && path.includes(b) && Math.abs(path.indexOf(a) - path.indexOf(b)) === 1
 
     const drawBackdrop = (time) => {
       const v = viewRef.current
@@ -182,12 +181,13 @@ export function SpaceMap({ selectedId, failure, packet, onSelect }) {
     }
 
     const drawLinks = (c, state) => {
-      const proj = new Map(nodes.map((n) => [n.id, projectWorld(n, c)]))
-      links.forEach(([a, b]) => {
+      const proj = new Map(state.nodes.map((n) => [n.id, projectWorld(n, c)]))
+      state.links.forEach(([a, b]) => {
         const start = proj.get(a)
         const end = proj.get(b)
-        const compromised = state.failure && (a === 'west' || b === 'west')
-        const route = isPathSegment(a, b)
+        if (!start || !end) return
+        const compromised = a === state.affectedId || b === state.affectedId
+        const route = isPathSegment(state.path, a, b)
         ctx.beginPath()
         ctx.moveTo(start.x, start.y)
         ctx.lineTo(end.x, end.y)
@@ -224,8 +224,8 @@ export function SpaceMap({ selectedId, failure, packet, onSelect }) {
       // Build a single depth-sorted draw list across every model.
       const drawList = []
       const overlays = []
-      nodes.forEach((node) => {
-        const isolated = state.failure && node.id === 'west'
+      state.nodes.forEach((node) => {
+        const isolated = node.id === state.affectedId
         const accent = isolated ? '#ff7a6b' : node.color
         const model = getModel(node.type, accent)
         const spin = reduceMotion ? 0 : (model.spin || 0) * now
@@ -351,16 +351,14 @@ export function SpaceMap({ selectedId, failure, packet, onSelect }) {
         ctx.fillText(ov.node.role, p.x + 20, p.y + 7)
       })
 
-      // Packet in flight.
+      // Playback of the recorded path.
       if (state.packet) {
-        const c2 = center()
-        const start = projectWorld(nodes.find((n) => n.id === payloadPath[state.packet.edge]), c2)
-        const end = projectWorld(nodes.find((n) => n.id === payloadPath[state.packet.edge + 1]), c2)
+        const start = proj.get(state.path[state.packet.edge])
+        const end = proj.get(state.path[state.packet.edge + 1])
         if (start && end) {
           const x = start.x + (end.x - start.x) * state.packet.progress
           const y = start.y + (end.y - start.y) * state.packet.progress
-          const warm = state.packet.phase === 'encrypt'
-          const col = warm ? [255, 177, 92] : [79, 227, 199]
+          const col = [79, 227, 199]
           ctx.save()
           ctx.globalCompositeOperation = 'lighter'
           const g = ctx.createRadialGradient(x, y, 0, x, y, 22)

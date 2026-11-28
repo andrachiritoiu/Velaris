@@ -444,6 +444,86 @@
         "title": "KeysStatusResponse",
         "type": "object"
       },
+      "LabDemoResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "crypto_map": {
+            "additionalProperties": true,
+            "title": "Crypto Map",
+            "type": "object"
+          },
+          "events": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/Finding"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "incident": {
+            "$ref": "#/components/schemas/Incident"
+          },
+          "key_providers": {
+            "items": {
+              "$ref": "#/components/schemas/KeyProvider"
+            },
+            "title": "Key Providers",
+            "type": "array"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/RecoveryPlan"
+          },
+          "receipt": {
+            "$ref": "#/components/schemas/RecoveryReceipt"
+          },
+          "report": {
+            "$ref": "#/components/schemas/Report"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/TestResult"
+            },
+            "title": "Results",
+            "type": "array"
+          },
+          "run": {
+            "$ref": "#/components/schemas/RunState"
+          },
+          "scan_evidence": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Scan Evidence",
+            "type": "object"
+          },
+          "topology": {
+            "$ref": "#/components/schemas/Topology"
+          }
+        },
+        "required": [
+          "run",
+          "topology",
+          "findings",
+          "incident",
+          "plan",
+          "receipt",
+          "results",
+          "report",
+          "events",
+          "scan_evidence",
+          "crypto_map",
+          "key_providers"
+        ],
+        "title": "LabDemoResponse",
+        "type": "object"
+      },
       "ProtectResponse": {
         "additionalProperties": false,
         "properties": {
@@ -1472,6 +1552,88 @@
         ]
       }
     },
+    "/api/lab/demo": {
+      "post": {
+        "operationId": "runLabDemo",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "incident_type",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/IncidentType",
+              "default": "gateway_quarantined"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabDemoResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource missing"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Version, state, or resource conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration failed or returned invalid data"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration unavailable"
+          }
+        },
+        "summary": "Run Lab Demo",
+        "tags": [
+          "lab"
+        ]
+      }
+    },
     "/api/recovery/execute": {
       "post": {
         "operationId": "executeRecovery",
@@ -2056,6 +2218,101 @@
         "summary": "Get Run",
         "tags": [
           "workflow"
+        ]
+      }
+    },
+    "/api/runs/{run_id}/evidence/{evidence_ref}": {
+      "get": {
+        "operationId": "getLabEvidence",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "evidence_ref",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "Evidence Ref",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Getlabevidence",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource missing"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Version, state, or resource conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration failed or returned invalid data"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration unavailable"
+          }
+        },
+        "summary": "Get Lab Evidence",
+        "tags": [
+          "results"
         ]
       }
     },

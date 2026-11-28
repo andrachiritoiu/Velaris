@@ -1,5 +1,6 @@
 **
 !requirements.p1.txt
+!requirements.txt
 !main.py
 !api/
 !api/**
@@ -7,5 +8,20 @@
 !models/**
 !orchestration/
 !orchestration/**
+!lab/
+!lab/**
+!validation/
+!validation/**
+!security/
+!security/**
+!backend/
+!backend/app/
+!backend/app/**
+!graph/
+!graph/**
+!space/
+!space/**
+!data/
+!data/**
 **/__pycache__/
 **/*.pyc

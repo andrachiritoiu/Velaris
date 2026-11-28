@@ -1,14 +1,16 @@
 """Route activation, synthetic faults, and an instrumented in-process transport."""
 
-from collections import Counter
+from collections import defaultdict
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
+from fractions import Fraction
 from hashlib import sha256
-from itertools import count
+from itertools import chain, count
 from math import isfinite
 from secrets import token_bytes
 from threading import RLock
 from time import monotonic
+from typing import Protocol
 from uuid import uuid4
 
 from cryptography.exceptions import InvalidSignature, InvalidTag, UnsupportedAlgorithm
@@ -29,6 +31,25 @@ from .models import (
 
 PLAINTEXT_CANARY = b"C3-ORBIT synthetic plaintext test message"
 _MAX_PAYLOAD_BYTES = 65536
+
+
+class QkdExchangeUnavailable(Exception):
+    """The external QKD provider has no usable paired key for the route."""
+
+
+class QkdTrafficProvider(Protocol):
+    def is_available(self, route: Route) -> bool: ...
+
+    def establish(self, route: Route, context: bytes) -> tuple[Traffic, float | None]: ...
+
+
+def _valid_mbps(value: float) -> bool:
+    if type(value) not in (int, float) or value < 0:
+        return False
+    try:
+        return isfinite(value)
+    except OverflowError:
+        return False
 
 
 @dataclass(frozen=True, slots=True, repr=False)
@@ -58,6 +79,7 @@ class LabEngine:
         run_id: str | None = None,
         clock: Callable[[], float] = monotonic,
         pqc_exchange: PqcTrafficProvider | None = None,
+        qkd_exchange: QkdTrafficProvider | None = None,
     ) -> None:
         self._topology_version = topology.version
         self._components = {component.id: component for component in topology.components}
@@ -66,7 +88,10 @@ class LabEngine:
         self._plaintext_routes = set(plaintext_routes)
         self._validate_topology(topology)
         self._domains = {
-            route.id: tuple(dict.fromkeys(domain for node in route.path for domain in self._components[node].failure_domains))
+            route.id: tuple(dict.fromkeys(chain(
+                (domain for node in route.path for domain in self._components[node].failure_domains),
+                route.failure_domains,
+            )))
             for route in topology.routes
         }
         self._peers = {peer for route in topology.routes for peer in route.peers}
@@ -75,7 +100,10 @@ class LabEngine:
         self._lock = RLock()
         self._epoch = 0
         self._qkd_link_up = True
+        if qkd_exchange is not None and qkd_keys != 0:
+            raise ValueError("Standalone QKD keys require the standalone provider")
         self._qkd_pool = self._new_qkd_keys(qkd_keys, qkd_key_ttl)
+        self._qkd_exchange = qkd_exchange
         self._pqc = pqc_exchange
         self._unavailable_components: set[str] = set()
         self._unavailable_domains: set[str] = set()
@@ -94,17 +122,20 @@ class LabEngine:
             if len(original) != len(indexed) or "" in indexed:
                 raise ValueError("Topology IDs must be nonempty and unique within their entity type")
         for component in topology.components:
-            if (not isinstance(component.kind, ComponentKind) or type(component.capacity_mbps) is not int
-                    or component.capacity_mbps < 0 or "" in component.failure_domains):
+            if (not isinstance(component.kind, ComponentKind) or not _valid_mbps(component.capacity_mbps)
+                    or "" in component.failure_domains):
                 raise ValueError(f"Invalid component {component.id}")
         for client in topology.clients:
-            if (type(client.bandwidth_mbps) is not int or client.bandwidth_mbps <= 0
+            if (not _valid_mbps(client.bandwidth_mbps) or client.bandwidth_mbps == 0
                     or type(client.priority) is not int or client.priority < 0
                     or not isfinite(client.rto_seconds) or client.rto_seconds <= 0):
                 raise ValueError(f"Invalid service constraints for client {client.id}")
         for route in topology.routes:
             if route.client_id not in self._clients:
                 raise ValueError(f"Unknown client for route {route.id}")
+            if ((route.capacity_mbps is not None and not _valid_mbps(route.capacity_mbps))
+                    or "" in route.failure_domains):
+                raise ValueError(f"Invalid route constraints for {route.id}")
             roles = (ComponentKind.SATELLITE, ComponentKind.GATEWAY, ComponentKind.TERMINAL)
             for component_id, kind in zip(route.path, roles, strict=True):
                 component = self._components.get(component_id)
@@ -127,12 +158,28 @@ class LabEngine:
 
     def provision_qkd(self, quantity: int, *, ttl: float = 300) -> IncidentEvent:
         with self._lock:
+            if self._qkd_exchange is not None:
+                raise ValueError("Provision keys through the external QKD provider")
             if not self._qkd_link_up:
                 raise ValueError("The emulated QKD link must be up to provision new keys")
             if quantity == 0:
                 raise ValueError("Provision at least one key")
             self._qkd_pool.extend(self._new_qkd_keys(quantity, ttl))
             return self._record_incident(Incident(IncidentKind.QKD_KEYS_PROVISIONED), self._qkd_routes())
+
+    def retire_qkd_routes(self, route_ids: Iterable[str], provider_id: str) -> IncidentEvent:
+        """Record one external provider outage after the provider is disabled."""
+        with self._lock:
+            if self._qkd_exchange is None or not provider_id:
+                raise ValueError("A provider outage requires an external QKD provider ID")
+            affected = tuple(dict.fromkeys(route_ids))
+            if any(route_id not in self._routes for route_id in affected):
+                raise ValueError("Provider outage refers to an unknown route")
+            for route_id in affected:
+                session = self._sessions.get(route_id)
+                if session is not None and session.source is KeySource.QKD_EMULATED:
+                    del self._sessions[route_id]
+            return self._record_incident(Incident(IncidentKind.QKD_LINK_DOWN, provider_id), affected)
 
     def _qkd_routes(self) -> tuple[str, ...]:
         return tuple(route.id for route in self._routes.values()
@@ -178,6 +225,8 @@ class LabEngine:
                 self._revoked_peers.add(target)
                 affected = tuple(route.id for route in self._routes.values() if target in route.peers)
             elif kind in (IncidentKind.QKD_LINK_DOWN, IncidentKind.QKD_LINK_UP, IncidentKind.QKD_KEYS_EXHAUSTED):
+                if self._qkd_exchange is not None:
+                    raise ValueError("External QKD incidents must target an individual provider")
                 if target is not None:
                     raise ValueError("A QKD incident acts on the lab's key pool")
                 if kind is IncidentKind.QKD_KEYS_EXHAUSTED:
@@ -209,24 +258,36 @@ class LabEngine:
                     or (session.source is KeySource.QKD_EMULATED and not self._cached_qkd_allowed(route))):
                 del self._sessions[route_id]
 
-    def _eligible_sources(self, route: Route, *, reuse_session: bool = True) -> tuple[KeySource, ...]:
+    def _qkd_available(self, route: Route, *, reuse_session: bool) -> bool:
+        if not self._cached_qkd_allowed(route):
+            return False
         active = self._sessions.get(route.id) if reuse_session else None
-        qkd_usable = self._cached_qkd_allowed(route) and (
-            bool(self._qkd_pool) or (active is not None and active.source is KeySource.QKD_EMULATED)
-        )
+        if active is not None and active.source is KeySource.QKD_EMULATED:
+            return True
+        if self._qkd_exchange is None:
+            return bool(self._qkd_pool)
+        try:
+            return self._qkd_exchange.is_available(route)
+        except QkdExchangeUnavailable:
+            return False
+
+    def _eligible_sources(self, route: Route, *, reuse_session: bool = True) -> tuple[KeySource, ...]:
         return tuple(source for source in self._clients[route.client_id].policy.key_sources
-                     if source is KeySource.PQC or qkd_usable)
+                     if source is KeySource.PQC or self._qkd_available(route, reuse_session=reuse_session))
 
     def _fits(self, route: Route) -> bool:
-        used: Counter[str] = Counter()
+        # Compare the decimal Mbps in the topology, including shared fractional demand.
+        demand = Fraction(str(self._clients[route.client_id].bandwidth_mbps))
+        if route.capacity_mbps is not None and demand > Fraction(str(route.capacity_mbps)):
+            return False
+        used: defaultdict[str, Fraction] = defaultdict(Fraction)
         for route_id in self._sessions:
             other = self._routes[route_id]
             if other.client_id != route.client_id:
-                demand = self._clients[other.client_id].bandwidth_mbps
+                other_demand = Fraction(str(self._clients[other.client_id].bandwidth_mbps))
                 for component_id in other.path:
-                    used[component_id] += demand
-        demand = self._clients[route.client_id].bandwidth_mbps
-        return all(used[node] + demand <= self._components[node].capacity_mbps for node in route.path)
+                    used[component_id] += other_demand
+        return all(used[node] + demand <= Fraction(str(self._components[node].capacity_mbps)) for node in route.path)
 
     def create_plan(self, requests: Iterable[AllocationRequest], *, execution_id: str | None = None) -> RecoveryPlan:
         """Snapshot operator or optimizer allocations without consuming capacity or keys."""
@@ -277,7 +338,8 @@ class LabEngine:
         reason = self._route_block(route)
         if reason is not None:
             return self._blocked(route.id, reason)
-        if request.key_source is not None and request.key_source not in self._clients[route.client_id].policy.key_sources:
+        allowed = self._clients[route.client_id].policy.key_sources
+        if not allowed or (request.key_source is not None and request.key_source not in allowed):
             return self._blocked(route.id, BlockReason.POLICY_FORBIDS_SOURCE)
         eligible = self._eligible_sources(route, reuse_session=not request.rotate)
         source = request.key_source or next(iter(eligible), None)
@@ -293,7 +355,7 @@ class LabEngine:
                 return self._blocked(route.id, BlockReason.PEER_AUTHENTICATION_FAILED)
             except UnsupportedAlgorithm:
                 return self._blocked(route.id, BlockReason.CRYPTO_UNAVAILABLE)
-            except _QkdExpired:
+            except QkdExchangeUnavailable:
                 return self._blocked(route.id, BlockReason.QKD_KEY_UNAVAILABLE)
             self._commit_session(route, session)
         return AllocationResult(route.id, RouteState.UNVERIFIED, session.source, session.id)
@@ -302,10 +364,15 @@ class LabEngine:
         session_id = uuid4().hex
         context = context_bytes(self._run_id, self._topology_version, self._epoch, route.id, *route.peers, session_id, source)
         if source is KeySource.QKD_EMULATED:
+            if self._qkd_exchange is not None:
+                traffic, expires_at = self._qkd_exchange.establish(route, context)
+                if expires_at is not None and (not isfinite(expires_at) or expires_at <= self._clock()):
+                    raise QkdExchangeUnavailable("External QKD key expired before activation")
+                return _Session(session_id, source, traffic, expires_at)
             key = self._qkd_pool[0]
             traffic = Traffic.from_secrets(key.material, key.material, context)
             if key.expires_at <= self._clock():
-                raise _QkdExpired
+                raise QkdExchangeUnavailable("Standalone QKD key expired before activation")
             del self._qkd_pool[0]
             return _Session(session_id, source, traffic, key.expires_at)
         if self._pqc is None:
@@ -330,8 +397,12 @@ class LabEngine:
     def crypto_map(self) -> CryptoMap:
         with self._lock:
             self._refresh()
-            return CryptoMap(self._context(), self._qkd_link_up, len(self._qkd_pool),
-                             tuple(self._route_crypto(route) for route in self._routes.values()))
+            return CryptoMap(
+                self._context(),
+                self._qkd_link_up if self._qkd_exchange is None else None,
+                len(self._qkd_pool) if self._qkd_exchange is None else None,
+                tuple(self._route_crypto(route) for route in self._routes.values()),
+            )
 
     def _route_crypto(self, route: Route) -> RouteCrypto:
         reason = self._route_block(route)
@@ -350,7 +421,8 @@ class LabEngine:
             state = RouteState.PLAINTEXT
         else:
             if reason is None and not eligible:
-                reason = BlockReason.QKD_KEY_UNAVAILABLE
+                reason = (BlockReason.QKD_KEY_UNAVAILABLE if self._clients[route.client_id].policy.key_sources
+                          else BlockReason.POLICY_FORBIDS_SOURCE)
             if reason is None and not self._fits(route):
                 reason = BlockReason.CAPACITY_EXCEEDED
             state = RouteState.BLOCKED if reason is not None else RouteState.INACTIVE
@@ -451,7 +523,3 @@ class LabEngine:
             return PlaintextFinding(route_id, ScanOutcome.PLAINTEXT_DETECTED, detections)
         outcome = ScanOutcome.NO_CANARY_OBSERVED if observations else ScanOutcome.NO_TRAFFIC
         return PlaintextFinding(route_id, outcome, tuple(event.index for event in observations))
-
-
-class _QkdExpired(Exception):
-    """An emulated key expired while the endpoints derived their traffic keys."""

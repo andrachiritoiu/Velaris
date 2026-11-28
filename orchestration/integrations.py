@@ -38,3 +38,4 @@ class Integrations:
     execute: Callable[[LabContext], Awaitable[RecoveryReceipt]] | None = None
     validate: Callable[[LabContext], Awaitable[list[TestResult]]] | None = None
     report: Callable[[LabContext], Awaitable[Report]] | None = None
+    incident: Callable[[LabContext, Incident], Awaitable[None]] | None = None

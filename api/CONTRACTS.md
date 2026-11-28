@@ -19,6 +19,8 @@ Use [openapi.json](openapi.json) for client generation and request/response fiel
 | `POST /api/topology/import` | `{"topology": Topology}` | `201 RunState` |
 | `GET /api/topology/risks` | — | `TopologyRisksResponse` |
 | `GET /api/runs/{run_id}` | `run_id` path parameter | `RunState` |
+| `GET /api/runs/{run_id}/evidence/{evidence_ref}` | Run ID and evidence reference | Sanitized lab evidence |
+| `POST /api/lab/demo` | Optional `incident_type` query | `201 LabDemoResponse` |
 | `POST /api/security/scan` | `RunReference` | `FindingsResponse` |
 | `POST /api/security/protect` | `RunReference` | `ProtectResponse` |
 | `POST /api/security/retest` | `RunReference` | `ResultsResponse` |
@@ -64,10 +66,10 @@ curl -fsS http://127.0.0.1:8000/api/topology
 
 ```bash
 python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.p1.txt
+.venv/bin/python -m pip install -r requirements.txt -r requirements.p1.txt
 make openapi
 make test
 .venv/bin/python -m uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
-Alternatively, run `docker compose up --build`. For a scoped native build and persistence check, run `bash scripts/p1-check-compose.sh`. Compose binds the API to `127.0.0.1:8000` and puts SQLite on its named volume. A direct Uvicorn run stores data in `.orbitalshield/backend.sqlite3`. Use `ORBITALSHIELD_DB` to override the database path. The test suite checks that the committed OpenAPI artifact matches the generated schema.
+For the integrated lab, configure native liboqs before starting Uvicorn. Alternatively, run `docker compose up --build`. For a scoped native build and persistence check, run `bash scripts/p1-check-compose.sh`. Compose binds the API to `127.0.0.1:8000` and puts SQLite on its named volume. A direct Uvicorn run stores data in `.orbitalshield/backend.sqlite3`. Use `ORBITALSHIELD_DB` to override the database path. The test suite checks that the committed OpenAPI artifact matches the generated schema. [Native library setup](../docs/PQC.md#6-native-prerequisites)

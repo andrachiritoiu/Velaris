@@ -1,34 +1,22 @@
-# OrbitalShield · React space console
+# OrbitalShield React console
 
-OrbitalShield is a focused React + Vite + Tailwind prototype for the P7 CASSINI workstream. It turns a secure message path into a small, explorable space system: devices become modelled 3D hardware, links become trust boundaries, and a moving packet shows the message lifecycle — all inside a mission-console UI.
-
-## Install and run
+Start the [OrbitalShield backend](../api/CONTRACTS.md#development-and-deployment) on `127.0.0.1:8000`. From `p7-dashboard`, install the pinned dependencies and start Vite.
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
-For a production build:
-
-```bash
-npm run build
-npm run preview
-```
+Open `http://127.0.0.1:5173`, choose gateway quarantine, satellite loss, or QKD unavailable, and select **Run lab demo**. Vite forwards `/api` requests to the backend. The console initially shows a fictional topology preview. When the run completes, it displays the topology, incident, receiver checks, recovery plan and report returned by `POST /api/lab/demo`.
 
 ## Interaction model
 
-- Drag the scene to orbit it in 3D; scroll to zoom. When left idle it drifts slowly on its own.
-- Click a device to inspect it — the right rail shows a live, rotating model of that exact object plus its address, trust state and recent events.
-- **Send message** animates `ORBIT-01 → EAST-G2 → CIV-EMS` through message, identity, encryption, forwarding and delivery confirmation.
-- **Simulate outage** isolates `WEST-G3` and makes the affected trust links visible.
-- **Rotate key** records a key event and briefly exposes the rotating trust state.
-- `Esc` resets the camera; `S` sends the test message.
+- Drag to orbit the scene and scroll to zoom. Select a device to see its recorded status and the latest events.
+- **Focus incident** selects a device affected by the reported incident. **Replay delivery** plays back a recorded recovery path with an accepted receiver verdict and an observed restoration time.
+- `S` runs the demo and `Esc` selects the source device. Replay respects the operating system's reduced motion setting.
 
 ## Implementation notes
 
-The scene is a dependency-free Canvas 2D renderer — no WebGL, no 3D library. `src/lib/models.js` is a small flat-shaded polygon engine: each device is built from real primitives (a satellite bus with solar wings and a dish, a ground station with a tilted parabolic dish and mast, a mission service as a crystalline vault), depth-sorted and lit by a single raked key light. The same engine drives both the main map (`SpaceMap.jsx`) and the inspector hologram (`DeviceHologram.jsx`).
+The Canvas 2D renderer drives both the map and the device hologram. `src/data/topology.js` supplies the initial preview. After a run, the map uses the backend topology and highlights the route supported by the receiver verdict and restoration record.
 
-Nodes, links and the payload route come from `src/data/topology.js`. The backdrop is a locally rendered three-layer parallax star field with violet/blue/ember nebula gradients and true 3D orbit rings, kept at low opacity so the hardware stays legible. Everything runs on a single `requestAnimationFrame` loop with a capped device-pixel-ratio and honours `prefers-reduced-motion`.
-
-This is a static demo with deterministic local data. It does not control satellites, perform live RF detection, implement QKD, or provide an accredited security certification.
+For a production build and local preview, keep the backend running and use `npm run build` and `npm run preview`. A static deployment needs the same `/api` route proxied to the backend.

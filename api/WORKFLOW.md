@@ -44,4 +44,4 @@ The P5 status adapter reads only link ID, online state and available key count. 
 
 Run `bash scripts/p1-check-compose.sh` from the repository. The script builds and starts a separate Compose project, checks health and OpenAPI, imports a fictional topology, and verifies that the saved run survives container recreation. It removes its own test project and volume on exit. The default check port is 18080 and can be overridden with `ORBITALSHIELD_PORT`.
 
-The fixture-based backend tests exercise the entire sequence and failure paths. The remaining demo milestone is a native Compose pass and a run with actual P2/P5/P6 adapters before wiring P3 recovery and P8 reporting.
+The default backend uses the integrated P6 lab. The one-call demo runs the same persisted workflow and exposes its observations and report. P6 provides baseline planning and evidence-backed reporting through the existing P3 and P8 adapter boundaries. [P6 backend integration](../docs/p6-backend-integration.md)

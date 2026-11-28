@@ -1,4 +1,4 @@
-"""SQLite persistence for validated topology and run snapshots."""
+"""SQLite persistence for topology, run snapshots, and public lab evidence."""
 
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
@@ -43,6 +43,12 @@ class StateStore:
                     topology_version TEXT NOT NULL REFERENCES topologies(version),
                     revision INTEGER NOT NULL CHECK (revision >= 1),
                     state TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS lab_evidence (
+                    run_id TEXT NOT NULL REFERENCES runs(id),
+                    evidence_ref TEXT NOT NULL,
+                    document TEXT NOT NULL,
+                    PRIMARY KEY (run_id, evidence_ref)
                 );
                 """
             )
@@ -136,6 +142,41 @@ class StateStore:
             if updated.rowcount == 0:
                 raise StateConflict("Run revision changed")
             return self._snapshot(row)
+
+    def save_evidence(self, run_id: str, evidence_ref: str, document: dict[str, Any]) -> None:
+        """Save the observer's public record. Repeating the same record is safe."""
+        if not isinstance(document, dict):
+            raise TypeError("Evidence must be a JSON object")
+        document_json = json.dumps(document, sort_keys=True, allow_nan=False)
+        with self._connection() as connection:
+            try:
+                inserted = connection.execute(
+                    """
+                    INSERT INTO lab_evidence (run_id, evidence_ref, document)
+                    VALUES (?, ?, ?) ON CONFLICT(run_id, evidence_ref) DO NOTHING
+                    """,
+                    (run_id, evidence_ref, document_json),
+                )
+            except sqlite3.IntegrityError as exc:
+                if exc.sqlite_errorcode == sqlite3.SQLITE_CONSTRAINT_FOREIGNKEY:
+                    raise RunNotFound(run_id) from None
+                raise
+            if inserted.rowcount == 0:
+                stored = self._evidence_row(connection, run_id, evidence_ref)
+                if stored is None or stored["document"] != document_json:
+                    raise StateConflict("Evidence reference already has a different document")
+
+    def get_evidence(self, run_id: str, evidence_ref: str) -> dict[str, Any] | None:
+        with self._connection() as connection:
+            row = self._evidence_row(connection, run_id, evidence_ref)
+            return None if row is None else json.loads(row["document"])
+
+    @staticmethod
+    def _evidence_row(connection: sqlite3.Connection, run_id: str, evidence_ref: str) -> sqlite3.Row | None:
+        return connection.execute(
+            "SELECT document FROM lab_evidence WHERE run_id = ? AND evidence_ref = ?",
+            (run_id, evidence_ref),
+        ).fetchone()
 
     @staticmethod
     def _run_row(connection: sqlite3.Connection, run_id: str) -> sqlite3.Row | None:

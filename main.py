@@ -2,8 +2,10 @@
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from dataclasses import fields, replace
 import os
 from pathlib import Path
+from typing import Any
 
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -14,8 +16,9 @@ from api.contracts import (
     IncidentRequest, KeysStatusResponse, ProtectResponse, RecoveryExecuteRequest,
     ReportsResponse, ResultsResponse, TopologyRisksResponse,
 )
-from models.operations import Incident, RecoveryPlan, RecoveryReceipt, Report, RunReference, RunState
-from models.topology import Identifier, Topology
+from models.operations import Finding, Incident, IncidentType, RecoveryPlan, RecoveryReceipt, Report, RunReference, RunState, TestResult
+from models.topology import ContractModel, Identifier, KeyProvider, Topology
+from orchestration.adapters.lab import LabAdapters
 from orchestration.integrations import Integrations
 from orchestration.storage import StateStore
 from orchestration.workflow import Workflow, WorkflowError
@@ -27,6 +30,21 @@ WORKFLOW_ERRORS = {
     "dependency_unavailable": 503,
     "integration_failed": 502,
 }
+
+class LabDemoResponse(ContractModel):
+    run: RunState
+    topology: Topology
+    findings: list[Finding]
+    incident: Incident
+    plan: RecoveryPlan
+    receipt: RecoveryReceipt
+    results: list[TestResult]
+    report: Report
+    events: list[dict[str, Any]]
+    scan_evidence: dict[str, str]
+    crypto_map: dict[str, Any]
+    key_providers: list[KeyProvider]
+
 
 router = APIRouter(
     prefix="/api",
@@ -56,6 +74,26 @@ async def import_topology(request: Request, body: ImportTopologyRequest) -> RunS
 @router.get("/runs/{run_id}", response_model=RunState, operation_id="getRun", tags=["workflow"])
 async def get_run(request: Request, run_id: Identifier) -> RunState:
     return request.app.state.workflow.state(run_id)
+
+
+@router.get("/runs/{run_id}/evidence/{evidence_ref}", operation_id="getLabEvidence", tags=["results"])
+async def get_lab_evidence(request: Request, run_id: Identifier, evidence_ref: Identifier) -> dict[str, Any]:
+    workflow = request.app.state.workflow
+    workflow.state(run_id)
+    evidence = workflow.store.get_evidence(run_id, evidence_ref)
+    if evidence is None:
+        raise WorkflowError("missing_resource", "Lab evidence not found for this run")
+    return evidence
+
+
+@router.post("/lab/demo", response_model=LabDemoResponse, status_code=201, operation_id="runLabDemo", tags=["lab"])
+async def run_lab_demo(
+    request: Request, incident_type: IncidentType = IncidentType.GATEWAY_QUARANTINED,
+) -> LabDemoResponse:
+    lab = request.app.state.lab
+    if lab is None:
+        raise WorkflowError("dependency_unavailable", "The fictional lab integration is unavailable")
+    return LabDemoResponse.model_validate(await lab.demo(request.app.state.workflow, incident_type))
 
 
 @router.get(
@@ -133,14 +171,28 @@ async def get_reports(request: Request, run_id: Identifier | None = None) -> Rep
     return ReportsResponse(reports=request.app.state.workflow.reports(run_id))
 
 
-def create_app(database_path: Path | None = None, *, integrations: Integrations | None = None) -> FastAPI:
+def create_app(
+    database_path: Path | None = None, *, integrations: Integrations | None = None, enable_lab: bool = False,
+) -> FastAPI:
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         path = database_path
         if path is None:
             path = Path(os.environ.get("ORBITALSHIELD_DB", ".orbitalshield/backend.sqlite3"))
-        application.state.workflow = Workflow(StateStore(path), integrations or Integrations())
-        yield
+        store = StateStore(path)
+        lab = LabAdapters(store) if enable_lab else None
+        configured = lab.integrations() if lab is not None else Integrations()
+        if integrations is not None:
+            overrides = {field.name: value for field in fields(Integrations)
+                         if (value := getattr(integrations, field.name)) is not None}
+            configured = replace(configured, **overrides)
+        application.state.lab = lab
+        application.state.workflow = Workflow(store, configured)
+        try:
+            yield
+        finally:
+            if lab is not None:
+                lab.close()
 
     application = FastAPI(title="OrbitalShield C3-ORBIT", version="0.1.0", lifespan=lifespan)
 
@@ -164,4 +216,4 @@ def create_app(database_path: Path | None = None, *, integrations: Integrations 
     return application
 
 
-app = create_app()
+app = create_app(enable_lab=True)

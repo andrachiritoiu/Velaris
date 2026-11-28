@@ -78,3 +78,22 @@ class StateStoreTests(unittest.TestCase):
             self.store.create_run("run-1", "v1", self.topology, {"rto_seconds": float("nan")})
         self.assertIsNone(self.store.get_topology("v1"))
         self.assertIsNone(self.store.get_run("run-1"))
+
+    def test_evidence_is_idempotent_immutable_and_scoped_to_its_run(self):
+        self.create_run()
+        self.create_run("run-2")
+        original = {"receiver_verdict": {"outcome": "ACCEPTED", "route_id": "route-a"}, "passed": True}
+        self.store.save_evidence("run-1", "proof-1", original)
+        self.store.save_evidence("run-1", "proof-1", {
+            "passed": True, "receiver_verdict": {"route_id": "route-a", "outcome": "ACCEPTED"},
+        })
+        with self.assertRaises(StateConflict):
+            self.store.save_evidence("run-1", "proof-1", {"passed": False})
+        reopened = StateStore(self.path)
+        self.assertEqual(reopened.get_evidence("run-1", "proof-1"), original)
+        self.assertIsNone(reopened.get_evidence("run-2", "proof-1"))
+
+    def test_evidence_requires_a_persisted_run(self):
+        with self.assertRaises(RunNotFound):
+            self.store.save_evidence("missing", "proof-1", {"passed": True})
+        self.assertIsNone(self.store.get_evidence("missing", "proof-1"))

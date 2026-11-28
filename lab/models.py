@@ -67,8 +67,8 @@ class SecurityPolicy:
     allow_cached_qkd: bool = True
 
     def __post_init__(self) -> None:
-        if not self.key_sources or any(not isinstance(source, KeySource) for source in self.key_sources):
-            raise ValueError("A policy requires one or more recognized key sources")
+        if any(not isinstance(source, KeySource) for source in self.key_sources):
+            raise ValueError("A policy requires recognized key sources")
         if len(self.key_sources) != len(set(self.key_sources)):
             raise ValueError("Policy sources must be unique")
 
@@ -77,14 +77,14 @@ class SecurityPolicy:
 class Component:
     id: str
     kind: ComponentKind
-    capacity_mbps: int
+    capacity_mbps: float
     failure_domains: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
 class Client:
     id: str
-    bandwidth_mbps: int
+    bandwidth_mbps: float
     priority: int
     rto_seconds: float
     policy: SecurityPolicy
@@ -97,6 +97,8 @@ class Route:
     satellite_id: str
     gateway_id: str
     terminal_id: str
+    capacity_mbps: float | None = None
+    failure_domains: tuple[str, ...] = ()
 
     @property
     def path(self) -> tuple[str, str, str]:
@@ -189,8 +191,8 @@ class RouteCrypto:
 @dataclass(frozen=True, slots=True)
 class CryptoMap:
     context: RunContext
-    qkd_link_up: bool
-    qkd_keys_available: int
+    qkd_link_up: bool | None
+    qkd_keys_available: int | None
     routes: tuple[RouteCrypto, ...]
 
 
