@@ -42,9 +42,8 @@ def test_all_scenarios_build(topo) -> None:
 
 def test_fixtures_up_to_date(topo) -> None:
     for rel, text in render_all(topo).items():
-        on_disk = (ROOT / rel).read_bytes().decode("utf-8").replace("
-", "
-")
+        # git may check files out with CRLF on Windows; compare content, not line endings
+        on_disk = (ROOT / rel).read_bytes().decode("utf-8").replace("\r\n", "\n")
         assert on_disk == text, rel
 
 
