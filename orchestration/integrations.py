@@ -34,6 +34,7 @@ class Integrations:
     protect: Callable[[LabContext], Awaitable[RunStatus]] | None = None
     retest: Callable[[LabContext], Awaitable[list[TestResult]]] | None = None
     key_status: Callable[[], Awaitable[list[KeyProvider]]] | None = None
+    incident: Callable[[LabContext, Incident], Awaitable[None]] | None = None
     optimize: Callable[[LabContext], Awaitable[RecoveryPlan]] | None = None
     execute: Callable[[LabContext], Awaitable[RecoveryReceipt]] | None = None
     validate: Callable[[LabContext], Awaitable[list[TestResult]]] | None = None

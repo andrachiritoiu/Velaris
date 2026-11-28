@@ -23,6 +23,9 @@ Use [openapi.json](openapi.json) for client generation and request/response fiel
 | `POST /api/security/protect` | `RunReference` | `ProtectResponse` |
 | `POST /api/security/retest` | `RunReference` | `ResultsResponse` |
 | `GET /api/keys/status` | — | `KeysStatusResponse` |
+| `GET /api/keys/qkd/status` | — | P5 link status metadata, including `pqc_configured` |
+| `GET /api/keys/qkd/audit` | Optional `limit` | P5 redacted audit events |
+| `GET /api/keys/qkd/metrics` | Optional `history` | P5 QKD diagnostics |
 | `POST /api/incidents` | `RunReference` plus `type` and `target_id` | `201 Incident` |
 | `POST /api/recovery/optimize` | `RunReference` | `RecoveryPlan` |
 | `POST /api/recovery/execute` | `RunReference` plus `plan_id` and `plan_version` | `202 RecoveryReceipt` |

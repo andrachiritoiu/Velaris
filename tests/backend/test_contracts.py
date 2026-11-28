@@ -42,7 +42,7 @@ def topology(version="v1"):
 
 @asynccontextmanager
 async def client_for(path, integrations=None):
-    application = create_app(path, integrations=integrations)
+    application = create_app(path, integrations=integrations, enable_qkd=False)
     async with application.router.lifespan_context(application):
         async with AsyncClient(transport=ASGITransport(app=application), base_url="http://lab") as client:
             yield client
@@ -62,6 +62,9 @@ def test_openapi_matches_running_app():
         "/api/security/protect": "post",
         "/api/security/retest": "post",
         "/api/keys/status": "get",
+        "/api/keys/qkd/status": "get",
+        "/api/keys/qkd/audit": "get",
+        "/api/keys/qkd/metrics": "get",
         "/api/incidents": "post",
         "/api/recovery/optimize": "post",
         "/api/recovery/execute": "post",
