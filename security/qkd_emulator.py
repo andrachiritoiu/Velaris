@@ -2,9 +2,14 @@
 
 This is an EMULATION: a classical pseudo-random simulation of BB84 statistics.
 There is no physics and no real security. Simplifications: no photon loss or
-multi-photon (PNS) effects; error correction (EC) is EMULATED as an oracle copy
-with the leaked bit count computed analytically; SHAKE-256 is not a 2-universal
-family; no finite-key analysis; the classical channel is unauthenticated; the
+multi-photon (PNS) effects; error correction is real Cascade (4 passes, with
+back-tracking) run with both parties in one process (Alice's parities are read
+directly), the classical channel being unauthenticated; the leak counts only
+Alice's disclosed parities plus a 64-bit BLAKE2b verification tag (a PRF, not a
+proven universal hash), with no sub-block parity reuse; a sampled QBER of 0 is
+floored to 0.005 for the Cascade block size;
+privacy amplification is Toeplitz (2-universal) with a seed from the round's
+Mersenne Twister, so it is public but not truly uniform; no finite-key analysis; the classical channel is unauthenticated; the
 eavesdropper is a full intercept-resend model only. Key bits come from a
 non-cryptographic PRNG (Mersenne Twister) whose 64-bit seed also drives public
 values (e.g. the PA seed), so keys are not unpredictable in principle. With no
@@ -24,15 +29,28 @@ from typing import Any, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-EC_EFFICIENCY = 1.16
+EC_EFFICIENCY = 1.16  # analytic lite reference; no longer used by EC (real Cascade)
+CASCADE_PASSES = 4
+CASCADE_QBER_FLOOR = 0.005
+EC_VERIFY_BITS = 64
+EC_VERIFY_DOMAIN = b"C3-ORBIT/QKD-lite/EC-verify/v1"
 PA_SECURITY_MARGIN_BITS = 64
-PA_DOMAIN = b"C3-ORBIT/QKD-lite/PA/v1"
+PA_DOMAIN = b"C3-ORBIT/QKD-lite/PA/v1"  # public, unused: Toeplitz PA needs no domain
 
 State = Optional[tuple[int, int]]
 
 
 class QKDAuthError(Exception):
     """Raised by a real classical-channel authenticator (unused in lite)."""
+
+
+class QKDECVerificationError(Exception):
+    """Cascade output failed the verification tag; `leak` bits were disclosed."""
+
+    def __init__(self, leak: int, b_corr: Optional[list[int]] = None) -> None:
+        super().__init__("error-correction verification failed")
+        self.leak = leak
+        self.b_corr = b_corr  # kept so the caller can wipe it
 
 
 class QKDLinkConfig(BaseModel):
@@ -166,12 +184,102 @@ def _estimate_qber(
     return mism / k, k, a_kept, b_kept
 
 
-def _error_correct(
-    a_kept: list[int], b_kept: list[int], qber: float, f_ec: float
+def _parity(bits: list[int], idx: list[int]) -> int:
+    v = 0
+    for i in idx:
+        v ^= bits[i]
+    return v
+
+
+def _cascade(
+    rng: random.Random, a: list[int], b_kept: list[int], qber: float
 ) -> tuple[list[int], int]:
-    """LITE EC: oracle copy of Alice's bits; leak = ceil(f_ec * n * h(qber))."""
-    leak = math.ceil(f_ec * len(a_kept) * _h(qber))
-    return list(a_kept), leak
+    """Cascade passes only. Returns (corrected Bob bits, parities disclosed by Alice)."""
+    n = len(a)
+    b = list(b_kept)
+    leak = 0
+    if n == 0:
+        return b, 0
+    k1 = min(n, max(4, round(0.73 / max(qber, CASCADE_QBER_FLOOR))))
+    blocks: list[list[list[int]]] = []
+    blk_of: list[list[int]] = []
+    a_par: list[list[int]] = []
+    b_par: list[list[int]] = []
+
+    def binary(blk: list[int]) -> int:
+        nonlocal leak
+        lo, hi = 0, len(blk)
+        while hi - lo > 1:
+            mid = (lo + hi) // 2
+            leak += 1  # Alice discloses the parity of a[blk[lo:mid]]
+            if _parity(a, blk[lo:mid]) != _parity(b, blk[lo:mid]):
+                hi = mid
+            else:
+                lo = mid
+        return blk[lo]
+
+    for i in range(CASCADE_PASSES):
+        k = min(n, k1 << i)
+        order = list(range(n))
+        if i > 0:
+            rng.shuffle(order)
+        blks = [order[s : s + k] for s in range(0, n, k)]
+        of = [0] * n
+        for j, blk in enumerate(blks):
+            for pos in blk:
+                of[pos] = j
+        blocks.append(blks)
+        blk_of.append(of)
+        a_par.append([_parity(a, blk) for blk in blks])
+        b_par.append([_parity(b, blk) for blk in blks])
+        leak += len(blks)
+        odd = {
+            (jp, j)
+            for jp in range(i + 1)
+            for j in range(len(blocks[jp]))
+            if b_par[jp][j] != a_par[jp][j]
+        }
+        while odd:
+            pi, j = min(odd, key=lambda t: (len(blocks[t[0]][t[1]]), t[0], t[1]))
+            p = binary(blocks[pi][j])
+            b[p] ^= 1
+            for jp in range(i + 1):
+                t = (jp, blk_of[jp][p])
+                b_par[jp][t[1]] ^= 1
+                if t in odd:
+                    odd.remove(t)
+                else:
+                    odd.add(t)
+    return b, leak
+
+
+def _error_correct(
+    rng: random.Random, a_kept: list[int], b_kept: list[int], qber: float
+) -> tuple[list[int], int]:
+    """Real Cascade + BLAKE2b verification tag; returns (b_corr, leak_ec_bits)."""
+    b_corr, leak = _cascade(rng, a_kept, b_kept, qber)
+    vseed = rng.getrandbits(128).to_bytes(16, "big")
+
+    def tag(x: list[int]) -> bytes:
+        h = hashlib.blake2b(digest_size=EC_VERIFY_BITS // 8, key=vseed)
+        h.update(EC_VERIFY_DOMAIN + len(x).to_bytes(4, "big"))
+        buf = bytearray()
+        for i in range(0, len(x), 4096):
+            buf.clear()
+            for j in range(i, min(i + 4096, len(x)), 8):
+                v = 0
+                chunk = x[j : j + 8]
+                for bit in chunk:
+                    v = (v << 1) | bit
+                buf.append(v << (8 - len(chunk)))
+            h.update(buf)
+        buf.clear()
+        return h.digest()
+
+    leak += EC_VERIFY_BITS
+    if tag(a_kept) != tag(b_corr):
+        raise QKDECVerificationError(leak, b_corr)
+    return b_corr, leak
 
 
 def _secret_key_length(n_kept: int, qber: float, leak_ec: int, margin: int) -> int:
@@ -197,9 +305,21 @@ def _pack_bits(bits: list[int]) -> bytes:
 
 
 def _privacy_amplify(bits: list[int], out_len_bytes: int, seed: bytes, ctx: bytes) -> bytes:
-    """Hash-based PA (SHAKE-256; not 2-universal)."""
-    data = PA_DOMAIN + len(ctx).to_bytes(4, "big") + ctx + seed + _pack_bits(bits)
-    return hashlib.shake_256(data).digest(out_len_bytes)
+    """Toeplitz PA (2-universal): y_i = XOR_j s[i-j+n-1] & x_j. ctx is ignored."""
+    n = len(bits)
+    m = 8 * out_len_bytes
+    length = n + m - 1
+    if out_len_bytes < 1 or m > n or 8 * len(seed) < length:
+        raise ValueError("invalid Toeplitz PA parameters")
+    s_int = int.from_bytes(seed, "big") & ((1 << length) - 1)
+    x = int("".join(map(str, bits)), 2)
+    y = 0
+    for _ in range(m):
+        y = (y << 1) | ((s_int & x).bit_count() & 1)
+        s_int >>= 1
+    out = y.to_bytes(out_len_bytes, "big")
+    del x, y  # ints are immutable: best-effort only
+    return out
 
 
 class QKDLink:
@@ -282,7 +402,20 @@ class QKDLink:
             return self._result(
                 rid, raw=n, sifted=sifted, sample=k, qber=qber, reason="qber_above_threshold"
             )
-        b_corr, leak = _error_correct(a_kept, b_kept, qber, EC_EFFICIENCY)
+        if not a_kept:
+            return self._result(
+                rid, raw=n, sifted=sifted, sample=k, qber=qber,
+                reason="insufficient_key_material",
+            )
+        try:
+            b_corr, leak = _error_correct(rng, a_kept, b_kept, qber)
+        except QKDECVerificationError as e:
+            if e.b_corr is not None:
+                scratch.append(e.b_corr)
+            return self._result(
+                rid, raw=n, sifted=sifted, sample=k, qber=qber, leak=e.leak,
+                reason="ec_verification_failed",
+            )
         scratch.append(b_corr)
         n_final = _secret_key_length(len(a_kept), qber, leak, PA_SECURITY_MARGIN_BITS)
         ks = cfg.key_size_bytes
@@ -295,8 +428,10 @@ class QKDLink:
         _authenticate_classical(
             bytes(a_bases + b_bases) + f"|{k}|{leak}|{qber!r}".encode()
         )
-        pa_seed = rng.getrandbits(128).to_bytes(16, "big")
-        ctx = f"{cfg.link_id}|{rid}".encode()
+        m = n_keys * ks * 8
+        seed_len = len(a_kept) + m - 1
+        pa_seed = rng.getrandbits(seed_len).to_bytes((seed_len + 7) // 8, "big")
+        ctx = b""
         out_a = _privacy_amplify(a_kept, n_keys * ks, pa_seed, ctx)
         out_b = _privacy_amplify(b_corr, n_keys * ks, pa_seed, ctx)
         keys_a = [(f"{cfg.link_id}:r{rid}:k{i}", out_a[i * ks : (i + 1) * ks]) for i in range(n_keys)]
