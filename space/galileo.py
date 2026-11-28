@@ -1,7 +1,7 @@
 """Galileo broadcast-navigation parsing and constellation health (pure, phase 1: no geometry)."""
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import datetime, timedelta, timezone
 
 from pydantic import BaseModel, ConfigDict
@@ -231,20 +231,31 @@ def what_if(h: ConstellationHealth, unhealthy: set[str]) -> ConstellationHealth:
 def assess_timing_sites(
     sites: Sequence[TimingSite], h: ConstellationHealth, prov: Provenance | None,
     min_usable: int = 4,
+    visible: Mapping[str, Sequence[str]] | None = None,
 ) -> list[TimingAssessment]:
-    n = len(h.usable)
-    if h.status == TimingStatus.UNKNOWN:
-        status, reason = TimingStatus.UNKNOWN, "no usable Galileo navigation data"
-    elif n < min_usable:
-        status, reason = TimingStatus.DEGRADED, f"only {n} usable Galileo SVs (< {min_usable})"
-    else:
-        status, reason = TimingStatus.VERIFIED, f"{n} usable Galileo SVs (>= {min_usable})"
-    return [
-        TimingAssessment(
+    """Per-site verdict. Without ``visible`` (phase 1) every site gets the
+    constellation-wide count; with ``visible`` (site id -> usable SVs above the
+    elevation mask, from space.geometry.visible_usable) each site is judged on
+    what it can actually see."""
+
+    def verdict(n: int, what: str) -> tuple[TimingStatus, str]:
+        if h.status == TimingStatus.UNKNOWN:
+            return TimingStatus.UNKNOWN, "no usable Galileo navigation data"
+        if n < min_usable:
+            return TimingStatus.DEGRADED, f"only {n} {what} (< {min_usable})"
+        return TimingStatus.VERIFIED, f"{n} {what} (>= {min_usable})"
+
+    out: list[TimingAssessment] = []
+    for s in sorted(sites, key=lambda s: s.id):
+        if visible is None:
+            n, what = len(h.usable), "usable Galileo SVs"
+        else:
+            n, what = len(visible.get(s.id, ())), "usable Galileo SVs in view"
+        status, reason = verdict(n, what)
+        out.append(TimingAssessment(
             timing_site_id=s.id, status=status,
             usable_svs=None if status == TimingStatus.UNKNOWN else n,
             reason=reason, label=h.label, data_epoch=h.data_epoch,
             source_sha256=prov.sha256 if prov else None,
-        )
-        for s in sorted(sites, key=lambda s: s.id)
-    ]
+        ))
+    return out

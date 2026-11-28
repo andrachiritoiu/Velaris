@@ -101,3 +101,21 @@ def test_mask_monotone_and_deterministic(
     low = visible_usable(records, sites, AT, mask_deg=0.0)
     for sid in a:
         assert set(a[sid]) <= set(low[sid])
+
+
+def test_assess_timing_sites_uses_per_site_visibility(
+    records: tuple[GalNavRecord, ...], sites: tuple[TimingSite, ...]
+) -> None:
+    from graph.constants import TimingStatus
+    from space.galileo import assess_timing_sites
+
+    at = datetime(2026, 11, 27, 12, 0, tzinfo=timezone.utc)
+    h = assess_constellation(records, at)
+    vis = visible_usable(records, sites, at)
+    out = {a.timing_site_id: a for a in assess_timing_sites(sites, h, None, visible=vis)}
+    assert out["TS-BUC"].usable_svs == 8 and out["TS-LUX"].usable_svs == 6
+    assert all(a.status == TimingStatus.VERIFIED for a in out.values())
+    # a stricter threshold separates the sites: LUX sees fewer satellites than BUC
+    strict = {a.timing_site_id: a for a in assess_timing_sites(sites, h, None, min_usable=7, visible=vis)}
+    assert strict["TS-BUC"].status == TimingStatus.VERIFIED
+    assert strict["TS-LUX"].status == TimingStatus.DEGRADED
