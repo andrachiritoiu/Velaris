@@ -94,6 +94,17 @@ class StateStore:
             ).fetchone()
             return None if row is None else json.loads(row["document"])
 
+    def get_latest_topology(self) -> dict[str, Any] | None:
+        with self._connection() as connection:
+            row = connection.execute(
+                """
+                SELECT topologies.document
+                FROM runs JOIN topologies ON topologies.version = runs.topology_version
+                ORDER BY runs.rowid DESC LIMIT 1
+                """
+            ).fetchone()
+            return None if row is None else json.loads(row["document"])
+
     def get_run(self, run_id: str) -> RunSnapshot | None:
         with self._connection() as connection:
             row = self._run_row(connection, run_id)
