@@ -1,32 +1,39 @@
 # P4 Brief — OrbitalShield C3-ORBIT
 
 ## Repo / environment
-- Branch: `feature/pqc-security`; remote at `e75f7ce` plus uncommitted P4-07 work.
+- Branch: `feature/pqc-security`; remote at `b43cfea` plus uncommitted P4-08 work.
 - Windows 11 x64, Python 3.12.8 in `.venv`.
 - liboqs-python 0.16.0.2 / native liboqs 0.16.0; cryptography 50.0.2; pytest 9.2.0.
-- Pyright 1.1.414 installed in `.venv`; run from `backend/` with `--pythonpath ../.venv/Scripts/python.exe`.
-- Baseline before P4-07: 93 tests; after P4-07: 104 tests.
+- pydantic 2.14.4 installed locally for P5 contract; **not in `requirements.txt`**.
+- Pyright 1.1.414 in `.venv`; P4-08 run used a temporary root config with `extraPaths: ["backend"]`.
+- Baseline before P4-08: 104 tests; after P4-08: 117 tests.
 
 ## Implemented (verified)
-- `backend/app/security/pqc.py`: ML-KEM-768 provider (`MLKEMProvider`, `MLKEMReceiver`, `SharedSecret`).
-- `backend/app/security/key_derivation.py`: HKDF-SHA256 directional `SessionKey`s, `SessionContext`, `derive_confirmation_key`.
-- `backend/app/security/authentication.py`: ML-DSA-65 signing/verification + `TrustStore`.
-- `backend/app/security/handshake.py`: signed offer/response, transcript binding, HMAC key confirmation.
-- `backend/app/security/session.py`: PENDING/ACTIVE/EXPIRED/CLOSED/FAILED lifecycle, TTL, rotation, concurrency-safe key access.
-- Tests: `test_pqc.py` (28), `test_key_derivation.py` (38), `test_ml_kem_smoke.py` (7), `test_handshake.py` (20), `test_session.py` (11).
-- `docs/PQC.md` documents P4-01 through P4-07.
-- `scripts/check_pqc_environment.py`, `scripts/ml_kem_smoke_test.py`.
+- `backend/app/security/pqc.py`: ML-KEM-768 provider.
+- `key_derivation.py`: HKDF-SHA256 directional keys + confirmation keys.
+- `authentication.py`: ML-DSA-65 + `TrustStore`.
+- `handshake.py`: authenticated offer/response, transcript binding, HMAC confirmation.
+- `session.py`: PENDING/ACTIVE/EXPIRED/CLOSED/FAILED lifecycle, TTL, rotation.
+- `pqc_provider.py`: P5 `KeyProvider` implementation (`KeySource.PQC`), plus directional/rotate/invalidate extensions.
+- Tests: `test_pqc.py` (28), `test_key_derivation.py` (38), `test_ml_kem_smoke.py` (7), `test_handshake.py` (20), `test_session.py` (11), `test_pqc_provider.py` (13).
+- P5 contracts/KeyManager: 48 tests passing with pydantic installed.
+- `docs/PQC.md` documents P4-01 through P4-08.
+
+## P5 contract facts
+- `security/key_provider.py`: `KeyProvider` Protocol, `KeySource.PQC`, 32-byte `KeyMaterial`, one-time delivery, `get_key`/`get_key_by_id`, `KeyNotFound`/`KeyUnavailable`.
+- P5 `KeyManager(pqc_provider=...)` consumes the provider; integration tested for real.
+- P5 modules are read-only; P5 owns QKD, pools, policy, fallback.
 
 ## Not implemented
-- P4-08 is not started.
-- No QKD integration, AES-GCM payload encryption, nonce/AAD handling, network transport, persistence, or session resumption.
+- P4-09 is not started.
+- No AES-GCM, nonce/AAD, network transport, persistence, QKD policy, or remote session-close notification.
 
 ## Conventions
-- Exceptions derive from `PQCError`; secrets wrapped with redacted `repr` and `matches()`.
-- Context managers for native contexts; fail closed; no custom primitives.
-- Canonical JSON: sorted keys, no whitespace, ASCII.
-- Synthetic identities/data only. Never print keys, secrets, MACs, or derived material.
+- Exceptions derive from `PQCError` or P5 `KeyManagementError` at the boundary.
+- Secrets wrapped/redacted; never printed, persisted, or included in metadata.
+- Canonical JSON; context managers; fail closed; no custom primitives.
+- Synthetic identities/data only.
 
 ## Current task rule
-- P4-07 allowed files: `session.py`, minimal `handshake.py` compatibility, `test_session.py`, `docs/PQC.md`.
-- No commits, pushes, or merges. Do not start P4-08.
+- P4-08 allowed files: `pqc_provider.py`, minimal `session.py`, `test_pqc_provider.py`, `docs/PQC.md`.
+- User requested commit, push, and PR after validation. Do not start P4-09.
