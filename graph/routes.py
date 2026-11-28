@@ -76,8 +76,11 @@ def _timing_reason(s: NetworkState, gw: Gateway) -> RejectReason:
 
 
 def evaluate_routes(
-    s: NetworkState, available_key_sources: frozenset[KeySource], exclude_degraded: bool = True
+    s: NetworkState, available_key_sources: frozenset[KeySource], exclude_degraded: bool = True,
+    unavailable_qkd_links: frozenset[str] = frozenset(),
 ) -> RouteEvaluation:
+    """``unavailable_qkd_links``: P5 QKD link ids that are offline or exhausted; QKD is
+    removed only for routes whose gateway uses one of those links."""
     t = s.topology
     gws = {g.id: g for g in t.gateways}
     terms = {x.id: x for x in t.terminals}
@@ -101,7 +104,11 @@ def evaluate_routes(
             k for k in client.security_policy.allowed_key_sources
             if k in gw.supported_key_sources and k in term.supported_key_sources
         ]
-        keys = [k for k in allowed if k in available_key_sources]
+        qkd_down = gw.qkd_link_id is None or gw.qkd_link_id in unavailable_qkd_links
+        keys = [
+            k for k in allowed
+            if k in available_key_sources and not (k == KeySource.QKD and qkd_down)
+        ]
         if not allowed:
             reasons.append(RejectReason(code=Reason.NO_SHARED_KEY_SOURCE))
         elif not keys:
