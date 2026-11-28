@@ -287,6 +287,33 @@ def plan_recovery(
     )
 
 
+def _client_notes(context: LabContext, passed_tests: set[str], confirmed: Mapping[str, float]) -> list[str]:
+    """Explain every client without a restoration time, so a blank value is not read as success."""
+    plan = context.plan
+    if plan is None:
+        return []
+    owners = {route.id: route.client_id for route in context.topology.routes}
+    notes = []
+    for client in sorted(context.topology.clients, key=lambda item: item.id):
+        if client.id in confirmed:
+            continue
+        planned = [item.route_id for item in plan.allocations if item.client_id == client.id]
+        verified = [route_id for route_id in planned if f"recovery:{route_id}" in passed_tests]
+        if verified:
+            note = f"delivery verified after the incident on {', '.join(verified)}; no restoration time recorded."
+        elif planned:
+            note = "no verified delivery after the incident; treat as not restored."
+        else:
+            reasons = "; ".join(
+                f"{item.route_id} {item.reason}" for item in plan.rejected_routes if owners.get(item.route_id) == client.id
+            )
+            note = "not restored; the recovery plan assigns it no route."
+            if reasons:
+                note += f" Rejected routes: {reasons}."
+        notes.append(f"Client {client.id}: {note}")
+    return notes
+
+
 def make_report(context: LabContext, restore_times: Mapping[str, float]) -> Report:
     """Project persisted observations and evidence-backed recovery durations."""
     results = list(context.results)
@@ -322,6 +349,9 @@ def make_report(context: LabContext, restore_times: Mapping[str, float]) -> Repo
         strategy,
         "Durations measure in-process fictional lab probes. QKD key material is emulated.",
         "Cost estimates require the separate P8 pricing model.",
+        "A restoration time runs from the incident to the first verified delivery after it, "
+        "so in the step-by-step workflow it includes operator waiting time.",
+        *_client_notes(context, successful_recovery_tests, confirmed),
     ]
     if _matching_graph(context.topology) is None:
         limitations.append("Galileo timing assessment requires a matching P2 sidecar.")
