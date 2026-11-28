@@ -1,11 +1,11 @@
 # P4 — Post-Quantum Cryptography (PQC)
 
-> **Status:** P4-01 through P4-04 and P4-06 through P4-09 are complete on
+> **Status:** P4-01 through P4-04 and P4-06 through P4-10 are complete on
 > Windows. P4-05 was folded into P4-06 (`authentication.py`). P4-08
-> implements P5's real `KeyProvider` contract. P4-09 adds only the P4-side
-> TX/RX key adapter: **P6 is not present in this repository**, so its
-> AES-GCM/nonce/AAD/anti-replay side is validated against a
-> contract-compatible test stub, not real P6 code.
+> implements P5's real `KeyProvider` contract. P5's `pqc_bridge` and P6's
+> real AES-256-GCM/transport have since merged; P4-10 validates authorized
+> QKD-to-PQC fallback through P5's KeyManager/policies and real P6
+> encryption. Network transport remains out of scope for P4.
 
 ## 1. Purpose of the P4 module
 
@@ -30,7 +30,7 @@ provide physical quantum key distribution.
 
 ## 2. Current repository structure
 
-After P4-09:
+After P4-10:
 
 ```text
 fmi-space-project/
@@ -57,7 +57,8 @@ fmi-space-project/
 │       ├── test_handshake.py         # P4-06 handshake tests
 │       ├── test_session.py           # P4-07 session tests
 │       ├── test_pqc_provider.py      # P4-08 P5 integration tests
-│       └── test_pqc_communication.py # P4-09 communication stub tests
+│       ├── test_pqc_communication.py # P4-09 communication stub tests
+│       └── test_pqc_fallback.py      # P4-10 QKD-to-PQC fallback tests
 ├── docs/
 │   └── PQC.md                        # this document
 └── scripts/
@@ -1254,10 +1255,12 @@ lab transport connects two endpoints; the public `handshake` field is
 
 ### 20.7 Dependency note
 
-P5's contract imports `pydantic`. Pydantic 2.14.4 was installed locally to
-run the integration and P5 contract tests, but it is **not currently
-listed in `requirements.txt`** (a shared P4/P5 manifest). P1/P5 should add
-and pin the P5 runtime dependencies; P4 did not modify the shared manifest.
+P5's contract imports `pydantic`. After the P5 integration merge,
+`requirements.txt` pins `pydantic==2.14.4` (plus `fastapi`/`httpx` for
+P5), so the earlier local-only install gap is resolved. P5 also provides
+`security/pqc_bridge.py`, which routes one P5 `KeyManager` to multiple
+endpoint-local P4 providers via `build_lab_pqc`; its bridge/integration
+tests pass.
 
 ### 20.8 Actual results (2026-11-28)
 
@@ -1278,27 +1281,25 @@ and pin the P5 runtime dependencies; P4 did not modify the shared manifest.
   fill the gap and P6 must use them.
 - Rotation/invalidation retire local sessions only; the peer is not
   notified (no session-close transport exists).
-- The provider is endpoint-local; a single provider cannot serve both
-  endpoints of a link.
+- The provider is endpoint-local; P5's `security/pqc_bridge.py` provides
+  the lab-level router for a single `KeyManager`.
 - `handshake` is `None` because the lab exchange is in-process; a future
   network transport must carry the public handshake data.
-- Pydantic is required at import time but missing from the shared
-  manifest.
-- No QKD policy, fallback selection, AES-GCM, nonce/AAD, or transport.
+- No QKD policy, fallback selection, AES-GCM, nonce/AAD, or transport in
+  the provider itself.
 
 ## 21. P4-09 — P6 Secure Communication Integration
 
-**Status: P4 side complete; P6 integration incomplete (stub-tested).**
+**Status: P4 side complete; P6 has since merged.**
 Adapter at `backend/app/security/communication_adapter.py`.
 
 ### 21.1 P6 availability
 
-P6 is **not present** in this repository snapshot and has no remote
-branch. There is no P6 AES-256-GCM, transport, nonce/AAD, or anti-replay
-implementation to integrate with. P4-09 therefore provides only the
-endpoint-local key-access boundary and validates it with a
-contract-compatible AES-GCM test stub. This is **not** a completed P6
-integration.
+At P4-09 implementation time P6 was absent. It has since been merged:
+`security/encryption.py` provides real AES-256-GCM frames with a replay
+window, and `backend/app/security/p6_transport.py` adapts P4 handshake
+keys into P6 `Traffic`. The P4-09 tests remain stub-based for isolation;
+P4-10 validates the same adapter keys through real P6 encryption.
 
 ### 21.2 Adapter interface
 
@@ -1328,16 +1329,16 @@ after ML-DSA authentication and HMAC key confirmation.
 
 ### 21.4 P6 stub validation
 
-The test-only `StubAESGCMChannel` in `test_pqc_communication.py` uses
-`cryptography` AES-256-GCM and models expected P6 invariants:
+The test-only `StubAESGCMChannel` in `test_pqc_communication.py` remains
+for isolated adapter tests. P4-10 additionally validates adapter TX/RX
+keys through P6's real `security.encryption.Traffic`:
 
-- unique 12-byte nonces per packet;
-- AAD bound to session ID + sequence number;
-- strict per-direction receive sequence rejecting replays/out-of-order
-  packets.
+- AES-256-GCM with sequence-derived 12-byte nonces;
+- AAD built by P6 `frame_header`;
+- P6's 64-frame replay window rejecting replayed/out-of-order frames.
 
 Real nonce/AAD/anti-replay and transport ownership remains with P6. The
-stub is not production code.
+P4-09 stub is not production code.
 
 ### 21.5 Tests and validation
 
@@ -1353,24 +1354,112 @@ stub is not production code.
 
 ### 21.6 Limitations
 
-- **No real P6 integration** and no verified P6 contract.
-- P6 must confirm/replace the stub's nonce, AAD, sequence, and transport
-  expectations; P4 does not implement AES-GCM or transport.
+- The P4-09 tests remain stub-based; P4-10 covers real P6 integration.
+- P4 does not implement AES-GCM or transport; P6 owns frame construction,
+  nonce allocation, AAD, replay checks, and delivery evidence.
 - Rotation/invalidation retire local sessions only; the peer is not
   notified.
 - Keys are raw `bytes` at the adapter boundary; P6 must keep them
   endpoint-local and never log/serialize them.
-- P6's dependency/contract version is unknown; integration may need
-  adapter changes.
-- P5's newly merged `tests/security/test_qkd_p4_integration.py` expects
-  `app.security.pqc_key_provider.PQCKeyProvider(links=...)` for a single
-  provider serving both endpoints. P4-08 exposes
-  `app.security.pqc_provider.PQCKeyProvider` with an endpoint-local
-  constructor, so those 2 tests currently skip. Aligning the module name
-  and constructor requires P4/P5 coordination.
-- P5's `pydantic` dependency remains absent from `requirements.txt`.
+- P6's production network transport and persistence are not implemented;
+  the current P6 integration is in-process lab code.
 
-## 22. Next task: P4-10
+## 22. P4-10 — QKD-to-PQC Fallback
 
-P4-10 is not started. P4-09 is adapter-complete but P6 integration remains
-blocked on P6 providing its communication contract and implementation.
+**Status: complete on the P4/P5/P6 lab side.** Provider event recording
+added in `backend/app/security/pqc_provider.py`; tests in
+`backend/tests/test_pqc_fallback.py`; post-fallback communication uses
+P6's real AES-256-GCM `security.encryption.Traffic`.
+
+### 22.1 Fallback orchestration
+
+P5 remains the source of truth:
+
+- `KeyManager.request_key` measures QKD availability and applies
+  `SecurityPolicy` (`QKD_PREFERRED` permits PQC, `QKD_ONLY` blocks).
+- P4 supplies a real `PQCKeyProvider` (`KeySource.PQC`) that runs a fresh
+  authenticated ML-KEM-768 + ML-DSA-65 + HKDF handshake with mutual key
+  confirmation before issuing a key.
+- P4 never selects sources, overrides policy, downgrades algorithms, or
+  falls back to plaintext.
+
+### 22.2 Validated scenarios
+
+| Scenario | Result |
+| --- | --- |
+| QKD unavailable + `QKD_PREFERRED` | PQC key issued (`is_fallback=True`) |
+| QKD pool exhausted after a QKD key | Authorized switch to PQC, `requires_new_session=True`, audit marks downgrade |
+| `QKD_ONLY` | `PolicyViolation`; no PQC session or key |
+| PQC authentication failure | `KeyUnavailable`; session FAILED, no ACTIVE communication |
+| Rotation/replacement | New session/key; old sessions closed on both endpoints |
+| Repeated fallback | Unique session IDs/keys; each new session communicates |
+
+### 22.3 Session replacement coordination
+
+A fallback/rekey establishes a fresh P4 session; the test orchestrator
+retires the previous session through **both** endpoint providers
+(`invalidate_session` on initiator and responder). Stale adapters then
+raise `SessionClosedError` and stale peer retrieval raises `KeyNotFound`.
+There is no automatic remote-close protocol; coordinated retirement is
+the caller's responsibility in this lab prototype.
+
+### 22.4 Communication after fallback
+
+Adapter TX/RX keys feed P6's real `security.encryption.Traffic`:
+
+- AES-256-GCM encryption/decryption both directions;
+- sequence-derived 12-byte nonces;
+- P6 `frame_header` AAD bound to route/probe/session/sequence;
+- P6's 64-frame replay window rejecting replays and out-of-order frames.
+
+Directional keys match across endpoints (initiator TX = responder RX).
+P6 retains frame construction, nonce allocation, AAD, replay checks, and
+transport; P4 does not reimplement AES-GCM.
+
+### 22.5 Evidence and recovery duration
+
+`PQCKeyProvider.events()` records non-sensitive `PQCKeyEvent` entries:
+event type, link ID, session ID, source (`PQC`), monotonic timestamp, and
+operation duration. P5's audit log records `key_issued` (source,
+`is_fallback`), `session_source_changed` (downgrade), and counters.
+
+Measured locally (5 fallback requests, `perf_counter`, in-process lab):
+
+- median end-to-end recovery: **2.13 ms**
+- maximum end-to-end recovery: **3.86 ms**
+
+These timings include the PQC handshake, peer key retrieval, and one
+P6-encrypted/decrypted frame; they are synthetic lab measurements, not
+production latency guarantees.
+
+### 22.6 Tests and validation
+
+- `test_pqc_fallback.py`: **9 passed** (including real P6 AES-GCM and
+  replay/tamper checks).
+- Full P4 regression: **134 passed**.
+- P5 bridge + P4 integration + demo tests: **18 passed**
+  (`security/pqc_bridge.py` routes P5's KeyManager to endpoint-local P4
+  providers).
+- P4↔P6 lab test (`backend/tests/test_p4_p6_lab.py`): **1 passed**.
+- P5 contract + KeyManager: **50 passed**.
+- Pyright 1.1.414 on `pqc_provider.py` and fallback tests: **0 errors,
+  0 warnings**.
+- `scripts/check_pqc_environment.py`: READY, exit 0.
+
+### 22.7 Limitations
+
+- P6 integration is in-process lab code; no production network transport,
+  persistence, or remote-close message exists.
+- Session retirement is coordinated by the test/orchestrator across both
+  endpoint providers.
+- P5's bridge is lab-only (`build_lab_pqc`); production deployment must
+  provision endpoint identities, trust, and transport separately.
+- Recovery durations are local synthetic measurements; no network or
+  production timing is represented.
+- QKD remains emulated by P5; no physical QKD or certified hardware.
+
+## 23. Next task: P4-11
+
+P4-11 is not started. Authorized QKD-to-PQC fallback is validated
+end-to-end through P5's real KeyManager/bridge and P6's real AES-GCM in
+the in-process lab; production network integration remains out of scope.
