@@ -8,7 +8,6 @@ Key bytes are never printed.
 from __future__ import annotations
 
 import argparse
-import importlib
 import random
 import re
 import sys
@@ -20,12 +19,17 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from security.key_manager import KeyManager  # noqa: E402
-from security.key_provider import KeyMaterial, KeyNotFound, KeyProvider, KeySource  # noqa: E402
+from security.key_provider import (  # noqa: E402
+    KeyMaterial, KeyNotFound, KeyProvider, KeySource, KeyUnavailable,
+)
+from security.pqc_bridge import (  # noqa: E402
+    EndpointRoutedPQCProvider, build_lab_pqc, pqc_available,
+)
 from security.qkd_channel import ChannelModel, link_budget  # noqa: E402
 from security.qkd_emulator import QKDLink, QKDLinkConfig, RoundResult  # noqa: E402
 from security.qkd_scenarios import DEMO_LINKS, build_demo_manager, run_qkd_loss_scenario  # noqa: E402
 
-PLACEHOLDER_BANNER = "PQC: PLACEHOLDER (not ML-KEM) - P4 provider not integrated yet"
+PLACEHOLDER_BANNER = "PQC: PLACEHOLDER (not ML-KEM) - P4 PQC/liboqs unavailable"
 PASS_ELEVATIONS = (11.0, 20.0, 30.0, 40.0, 50.0, 58.0)
 _ANSI = re.compile(r"\033\[[0-9;]*m")
 _C = {"b": "\033[1m", "r": "\033[31m", "g": "\033[32m", "y": "\033[33;1m", "c": "\033[36m"}
@@ -63,33 +67,18 @@ class PlaceholderPQCProvider:
                            created_at=0.0, key=entry[1])
 
 
-# Where P4's KeyProvider adapter is expected (see issue #18). P4's package is
-# imported as ``app.security`` with ``backend/`` on sys.path, like their tests.
-P4_PROVIDER_CANDIDATES = (
-    ("app.security.pqc_key_provider", "PQCKeyProvider"),
-    ("app.security.pqc", "PQCKeyProvider"),
-)
+REAL_BANNER = "PQC: real ML-KEM-768 + ML-DSA-65 (P4 provider, in-memory lab transport)"
 
 
-def find_real_pqc_provider() -> KeyProvider | None:
-    """Return P4's real KeyProvider for the demo links, or None if unavailable.
-
-    Never raises: a missing module, missing liboqs or a provider that is not
-    available on the demo links all fall back to the labelled placeholder.
-    """
-    backend = str(ROOT / "backend")
-    if backend not in sys.path:
-        sys.path.append(backend)
+def find_real_pqc_provider(clock: Any = None) -> EndpointRoutedPQCProvider | None:
+    """Build P4's real PQC for the demo links, or None if liboqs/P4 is unavailable."""
+    if not pqc_available():
+        return None
     links = {c.link_id: (c.endpoint_a, c.endpoint_b) for c in DEMO_LINKS}
-    for modname, clsname in P4_PROVIDER_CANDIDATES:
-        try:
-            cls = getattr(importlib.import_module(modname), clsname)
-            inst: Any = cls(links=links)
-        except Exception:
-            continue
-        if isinstance(inst, KeyProvider) and all(inst.is_available(lid) for lid in links):
-            return inst
-    return None
+    try:
+        return build_lab_pqc(links, clock=clock)
+    except KeyUnavailable:
+        return None
 
 
 class Out:
@@ -189,9 +178,9 @@ def _make_clock() -> Any:
     return clock
 
 
-def step_scenario(o: Out, seed: int, pqc: KeyProvider) -> KeyManager:
+def step_scenario(o: Out, seed: int, pqc: KeyProvider, clock: Any) -> KeyManager:
     o.header("[E] Five demo clients through the QKD-loss scenario")
-    km = build_demo_manager(pqc, clock=_make_clock())
+    km = build_demo_manager(pqc, clock=clock)
     rep = run_qkd_loss_scenario(km)
     for st in rep.steps:
         ls = st.link_status
@@ -235,19 +224,25 @@ def main(argv: list[str] | None = None) -> int:
 
     o.line(o.paint("C3-ORBIT P5: QKD key management demo", "b"))
     o.line(o.paint("QKD is EMULATED (pseudo-random simulation), not real quantum hardware.", "y"))
-    pqc = find_real_pqc_provider()
-    if pqc is None:
+    clock = _make_clock()
+    real = find_real_pqc_provider(clock)
+    pqc: KeyProvider
+    if real is None:
         pqc = PlaceholderPQCProvider(args.seed)
         o.line(o.paint(PLACEHOLDER_BANNER, "r"))
     else:
-        o.line(f"PQC: real provider {type(pqc).__name__}")
-
-    step_clean(o, args.seed)
-    step_eve(o, args.seed)
-    step_mitm(o, args.seed)
-    step_pass(o, args.seed)
-    km = step_scenario(o, args.seed, pqc)
-    ok = step_audit(o, km)
+        pqc = real
+        o.line(REAL_BANNER)
+    try:
+        step_clean(o, args.seed)
+        step_eve(o, args.seed)
+        step_mitm(o, args.seed)
+        step_pass(o, args.seed)
+        km = step_scenario(o, args.seed, pqc, clock)
+        ok = step_audit(o, km)
+    finally:
+        if real is not None:
+            real.close()
     return 0 if ok else 1
 
 
