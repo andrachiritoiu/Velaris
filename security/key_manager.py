@@ -225,6 +225,16 @@ class KeyManager:
             self._counters[config.link_id] = _Counters()
             self.audit.append("link_registered", config.link_id)
 
+    @property
+    def clock(self) -> Callable[[], float]:
+        """The manager's time source (shared with pools; injectable in tests)."""
+        return self._clock
+
+    @property
+    def pqc_configured(self) -> bool:
+        """True if a PQC provider was injected (availability is per link)."""
+        return self._pqc is not None
+
     def link(self, link_id: str) -> QKDLink:
         try:
             return self._links[link_id]
