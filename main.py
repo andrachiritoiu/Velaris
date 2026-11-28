@@ -25,6 +25,8 @@ from orchestration.integrations import Integrations
 from orchestration.response_brief import build_response_brief
 from orchestration.storage import StateStore
 from orchestration.workflow import Workflow, WorkflowError
+from security_evidence.api import create_security_evidence_router
+from security_evidence.service import SecurityEvidenceService
 
 
 WORKFLOW_ERRORS = {
@@ -199,12 +201,14 @@ def create_app(
         if path is None:
             path = Path(os.environ.get("ORBITALSHIELD_DB", ".orbitalshield/backend.sqlite3"))
         store = StateStore(path)
+        evidence = SecurityEvidenceService(store, simulation_mode=lab_mode)
+        application.state.security_evidence = evidence
         with ExitStack() as resources:
             lab = None
             if lab_mode == "p6":
                 from orchestration.adapters.p6_workflow import LabAdapters
 
-                lab = LabAdapters(store)
+                lab = LabAdapters(store, security_evidence=evidence)
                 resources.callback(lab.close)
                 services = lab.integrations()
                 if integrations is not None:
@@ -227,7 +231,15 @@ def create_app(
                 if lab is None:
                     services = qkd.attach(services)
             application.state.lab = lab
-            application.state.workflow = Workflow(store, services)
+            application.state.workflow = Workflow(
+                store,
+                services,
+                on_failure=(
+                    (lambda run_id: evidence.generate_for_run(run_id))
+                    if lab_mode == "p6"
+                    else None
+                ),
+            )
             yield
 
     application = FastAPI(title="OrbitalShield C3-ORBIT", version="0.1.0", lifespan=lifespan)
@@ -259,6 +271,9 @@ def create_app(
         if qkd_router.prefix != "/api/keys/qkd":
             raise RuntimeError("Use the P5 router from current master with the /api/keys/qkd prefix")
         application.include_router(qkd_router)
+    application.include_router(
+        create_security_evidence_router(lambda request: request.app.state.security_evidence)
+    )
     return application
 
 

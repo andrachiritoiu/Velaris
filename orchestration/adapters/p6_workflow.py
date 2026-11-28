@@ -223,9 +223,14 @@ class _RunLab:
 
 
 class LabAdapters:
-    def __init__(self, store: StateStore):
+    def __init__(self, store: StateStore, security_evidence: Any | None = None):
         self.store = store
         self.runs: dict[str, _RunLab] = {}
+        if security_evidence is None:
+            from security_evidence.service import SecurityEvidenceService
+
+            security_evidence = SecurityEvidenceService(store, simulation_mode="p6")
+        self.security_evidence = security_evidence
 
     def close(self) -> None:
         for lab in self.runs.values():
@@ -435,7 +440,18 @@ class LabAdapters:
 
     async def report(self, context: LabContext) -> Report:
         lab = self._lab(context)
-        return make_report(context, lab.restore_times)
+        report = make_report(context, lab.restore_times)
+        try:
+            self.security_evidence.generate_for_run(
+                context.run.run_id,
+                stage_override=RunStage.REPORTED,
+                status_override=RunStatus.COMPLETED,
+            )
+        except Exception:  # noqa: BLE001 - P8 report must not disappear if evidence export fails
+            # The evidence endpoint can regenerate from the persisted run; never
+            # substitute a PASS report or hide a missing check.
+            pass
+        return report
 
     async def demo(self, workflow: Workflow, incident_type: IncidentType) -> dict[str, Any]:
         topology = demo_topology()

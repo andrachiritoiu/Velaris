@@ -35,6 +35,11 @@ Use [openapi.json](openapi.json) for client generation and request/response fiel
 | `GET /api/results` | Optional `run_id` query parameter | `ResultsResponse` |
 | `POST /api/reports/generate` | `RunReference` | `201 Report` |
 | `GET /api/reports` | Optional `run_id` query parameter | `ReportsResponse` |
+| `GET /api/security/reports` | Optional `simulation_id` query parameter | Report summaries |
+| `GET /api/security/reports/{report_id}` | Report ID | Full security evidence report |
+| `GET /api/security/reports/{report_id}/export/json` | Report ID | JSON attachment |
+| `GET /api/security/reports/{report_id}/export/pdf` | Report ID | PDF attachment |
+| `GET /api/simulations/{simulation_id}/security-report` | Simulation/run ID | Latest report, or a report generated from the persisted run |
 
 `RunReference` contains `run_id` and `topology_version`. The backend starts a new run at stage `imported` with status `pending`. The workflow stages progress through `detected`, `protected`, `retested`, `incident`, `planned`, `recovered`, `validated` and `reported`.
 

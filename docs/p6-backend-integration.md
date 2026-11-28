@@ -71,6 +71,7 @@ The playbook brief works immediately. To enable optional AI prioritization on th
 | --- | --- |
 | Topology builder | `TopologyBuilder.jsx` collects the editable draft. `customTopology.js` converts the draft to the existing `Topology` contract. `stagedLab.js` imports it and runs the scan. |
 | Scan and retest | `LabResults.jsx` renders the baseline finding, candidate key source, independent retest, and stored evidence. Keep inconclusive and standby states visible. `GET /api/topology/risks` accepts the selected `topology_version`. |
+| Security validation | `SecurityReport.jsx` renders the selected run's security checks and JSON/PDF export links. `GET /api/simulations/{run_id}/security-report` returns the validation report or its pending state. |
 | SOC brief | `ResponseBrief.jsx` renders the brief and exports its text. `POST /api/runs/{run_id}/response-brief` supplies the facts, service status, evidence references, actions, and analysis mode. Keep the recorded run revision visible. |
 
 The detailed QKD panel on the shared UI shows the reference fixture. For the selected run's provider state, consume `/api/keys/status?run_id=…` or the full demo response's `key_providers`. The frontend globe can display the imported topology through the existing `SpaceMap` props. Its site placement is illustrative for custom assets without coordinates.
@@ -93,7 +94,7 @@ Run the end-to-end API checks with `python -m pytest -q tests/backend/test_live_
 
 ## Local verification
 
-- The full suite reported `755 passed, 1 xfailed, 1 warning` on Windows with native liboqs 0.16.0, OR-Tools 9.15.6755, and NetworkX 3.6.1. The expected failure covers report generation when every backup route is unusable. The warning concerns Starlette's HTTPX test client.
+- The shared app reported `757 passed, 1 xfailed, 1 warning` on Windows with native liboqs 0.16.0, OR-Tools 9.15.6755, and NetworkX 3.6.1. The expected failure covers report generation when every backup route is unusable. The warning concerns Starlette's HTTPX test client.
 - Seven P8 contract tests passed using actual `/api/results` and `/api/reports` responses from the native run. [P8 reporting contract](api_reporting_contract.md)
 - Native Uvicorn and Vite completed all three scenarios through the dashboard proxy. Each scenario saved five passing observer checks and returned a matching PQC delivery proof.
 - The dashboard's 10-route civilian fixture completed every staged API step. After gateway quarantine, CP-SAT returned three allocations and the receiver confirmed three deliveries.

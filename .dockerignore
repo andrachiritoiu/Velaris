@@ -18,6 +18,8 @@
 !validation/**
 !security/
 !security/**
+!security_evidence/
+!security_evidence/**
 !graph/
 !graph/**
 !space/
