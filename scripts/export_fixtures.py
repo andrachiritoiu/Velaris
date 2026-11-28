@@ -17,12 +17,14 @@ from graph.dependencies import find_risks  # noqa: E402
 from graph.export import to_cytoscape, to_eligible_payload  # noqa: E402
 from graph.loader import load_topology  # noqa: E402
 from graph.models import Topology  # noqa: E402
+from graph.p1_adapter import to_p1_topology  # noqa: E402
 from graph.scenarios import SCENARIOS, build_scenario  # noqa: E402
 
 TOPOLOGY_PATH = ROOT / "data" / "topology_demo.json"
 OUT_ELIGIBLE = "fixtures/eligible_routes_demo.json"
 OUT_CYTO = "fixtures/cytoscape_demo.json"
 OUT_RISKS = "fixtures/risks_demo.json"
+OUT_P1 = "data/topology_demo.p1.json"
 
 
 def _dump(payload: dict[str, Any]) -> str:
@@ -45,6 +47,7 @@ def render_all(t: Topology) -> dict[str, str]:
         OUT_ELIGIBLE: _dump(eligible),
         OUT_CYTO: _dump(cyto),
         OUT_RISKS: _dump(risks),
+        OUT_P1: _dump(to_p1_topology(t)),
     }
 
 
