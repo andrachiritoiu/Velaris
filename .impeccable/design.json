@@ -1,0 +1,152 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-28T23:00:00Z",
+  "title": "Design System: OrbitalShield",
+  "extensions": {
+    "scope": "Marketing landing page at / (p7-dashboard/src/landing/). The /console lab console keeps its own existing look by the user's choice; do not repaint it with these tokens.",
+    "colorMeta": {
+      "night": { "role": "neutral", "displayName": "Night", "canonical": "oklch(25.3% 0.129 274.9)", "tonalRamp": ["oklch(15% 0.08 275)", "oklch(25.3% 0.129 275)", "oklch(35% 0.15 275)", "oklch(45% 0.16 275)", "oklch(55% 0.14 275)", "oklch(65% 0.11 275)", "oklch(80% 0.06 275)", "oklch(95% 0.02 275)"] },
+      "indigo": { "role": "tertiary", "displayName": "Indigo Dusk", "canonical": "oklch(40.5% 0.186 276.6)", "tonalRamp": ["oklch(15% 0.08 277)", "oklch(25% 0.13 277)", "oklch(35% 0.17 277)", "oklch(40.5% 0.186 277)", "oklch(55% 0.17 277)", "oklch(65% 0.13 277)", "oklch(80% 0.07 277)", "oklch(95% 0.02 277)"] },
+      "ember": { "role": "primary", "displayName": "Ember", "canonical": "oklch(69.8% 0.195 35)", "tonalRamp": ["oklch(15% 0.05 35)", "oklch(28% 0.1 35)", "oklch(40% 0.14 35)", "oklch(52% 0.17 35)", "oklch(62% 0.19 35)", "oklch(69.8% 0.195 35)", "oklch(82% 0.11 35)", "oklch(95% 0.03 35)"] },
+      "ember-hover": { "role": "primary", "displayName": "Ember Hover", "canonical": "oklch(72.9% 0.17 35.4)", "tonalRamp": ["oklch(15% 0.05 35)", "oklch(28% 0.09 35)", "oklch(40% 0.13 35)", "oklch(52% 0.15 35)", "oklch(62% 0.17 35)", "oklch(72.9% 0.17 35)", "oklch(84% 0.1 35)", "oklch(95% 0.03 35)"] },
+      "gold": { "role": "secondary", "displayName": "Signal Gold", "canonical": "oklch(86.2% 0.139 81.9)", "tonalRamp": ["oklch(15% 0.03 82)", "oklch(28% 0.06 82)", "oklch(40% 0.09 82)", "oklch(52% 0.11 82)", "oklch(64% 0.13 82)", "oklch(76% 0.14 82)", "oklch(86.2% 0.139 82)", "oklch(95% 0.05 82)"] },
+      "paper": { "role": "neutral", "displayName": "Warm Paper", "canonical": "oklch(97.2% 0.022 74.1)", "tonalRamp": ["oklch(15% 0.01 74)", "oklch(28% 0.012 74)", "oklch(40% 0.015 74)", "oklch(52% 0.018 74)", "oklch(64% 0.02 74)", "oklch(76% 0.022 74)", "oklch(88% 0.022 74)", "oklch(97.2% 0.022 74)"] },
+      "paper-soft": { "role": "neutral", "displayName": "Paper Soft", "canonical": "rgba(255, 244, 230, 0.78)" },
+      "paper-faint": { "role": "neutral", "displayName": "Paper Faint", "canonical": "rgba(255, 244, 230, 0.62)" },
+      "rule": { "role": "neutral", "displayName": "Indigo Rule", "canonical": "rgba(115, 108, 230, 0.42)" },
+      "night-veil": { "role": "neutral", "displayName": "Night Veil", "canonical": "rgba(22, 17, 94, 0.9)" },
+      "indigo-wash": { "role": "tertiary", "displayName": "Indigo Wash", "canonical": "rgba(55, 48, 170, 0.6)" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Hero headline only: 'Satellite links that stay secure when the sky fails.'" },
+      "headline": { "displayName": "Headline", "purpose": "One per section, 28px above the body." },
+      "title": { "displayName": "Title", "purpose": "How-it-works step names." },
+      "lede": { "displayName": "Lede", "purpose": "Hero subline in paper soft." },
+      "body": { "displayName": "Body", "purpose": "Paragraphs, capped at 62ch." },
+      "label": { "displayName": "Label", "purpose": "Proof table headers and readout lines; tabular numerals for figures." }
+    },
+    "shadows": [
+      { "name": "ember-glow", "value": "0 10px 30px -12px rgba(255, 101, 63, 0.75)", "purpose": "Console pill only; reads as ember light on the ground. Hover: 0 16px 34px -12px rgba(255, 101, 63, 0.85)." },
+      { "name": "status-halo-gold", "value": "0 0 0 4px rgba(255, 200, 92, 0.2)", "purpose": "Flat ring around the Secure/Restored readout dot; lit steps use 0 0 0 5px rgba(255, 200, 92, 0.18)." },
+      { "name": "status-halo-ember", "value": "0 0 0 4px rgba(255, 101, 63, 0.25)", "purpose": "Flat ring around the Incident/Recovering readout dot." }
+    ],
+    "motion": [
+      { "name": "ease", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Exponential ease-out for every UI transition (nav fill 0.4s, button 0.3s, steps 0.6s, readout 0.5s, canvas fade-in 1.6s)." },
+      { "name": "lenis", "value": "lerp 0.085, wheelMultiplier 0.9", "purpose": "Smooth scroll on the live scene only; off in static mode." },
+      { "name": "stage-follow", "value": "stage += (target - stage) * (1 - exp(-dt * 5))", "purpose": "The 3D story eases toward the scroll stage exponentially." },
+      { "name": "incident-pulse", "value": "ls-pulse 1s steps(2, jump-none) infinite", "purpose": "Stepped blink on the ember readout dot. Disabled under prefers-reduced-motion." },
+      { "name": "scroll-story", "value": "SatA beam flicker 0.5-1.0; SatA lost 0.7-1.7; SatB arrives 1.4-2.35; SatB beam 2.15-2.55; key bits 2.6-3.0, out by 4.4; light pool fades 3.4-3.8, returns 4.4-4.8; drift rests 4.3-5", "purpose": "Stage timings (0-5, one per section) in islandScene.js." },
+      { "name": "camera-shots", "value": "hero 0deg r15.5; incident -24deg r11.5; recovery 48deg r12.5; quantum 84deg r13.5; proof 140deg r21; close 190deg r24", "purpose": "Camera orbit keyframes; shift places the island opposite the copy." }
+    ],
+    "breakpoints": [
+      { "name": "static", "value": "760px", "purpose": "Below it: static still, no nav links, short console label, stacked proof rows, in-flow readout." }
+    ],
+    "scene": {
+      "source": "design/landing/orbitalshield-island.blend (baked textures in design/landing/textures/)",
+      "runtime": "p7-dashboard/public/landing/orbitalshield-island.glb (about 2 MB; budget under 3 MB)",
+      "still": "p7-dashboard/public/landing/island-still.png (Blender EEVEE render; used for phones <760px, reduced motion, no WebGL)",
+      "lights": "Ember key #FF653F 4.6 at (8, 3.5, 6); indigo fill #4a42d6 2.8 at (-6, 1.5, -8); gold rim 0.9; hemisphere indigo/night 0.35. Rock albedo neutral grey-violet.",
+      "fog": "FogExp2 #16115E density 0.032",
+      "lightPool": "Ember radial-gradient sprite behind the island on the sun side, opacity 0.9, fades during proof.",
+      "renderer": "AgX tone mapping, exposure 1.15, sRGB output"
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one action, 'Open the live console', linking to /console. Used in hero and close.",
+      "html": "<a class=\"ds-btn-primary\" href=\"#\">Open the live console<svg viewBox=\"0 0 16 16\" width=\"16\" height=\"16\" aria-hidden=\"true\"><path d=\"M3 8h9M8.5 4.5 12 8l-3.5 3.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></a>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: 10px; padding: 14px 22px 13px; border-radius: 999px; background: #ff653f; color: #16115e; font-family: 'Made Tommy', ui-sans-serif, system-ui, sans-serif; font-weight: 700; font-size: 16px; line-height: 1; text-decoration: none; box-shadow: 0 10px 30px -12px rgba(255, 101, 63, 0.75); transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s; } .ds-btn-primary svg { transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1); } .ds-btn-primary:hover { background: #ff7a58; transform: translateY(-2px); box-shadow: 0 16px 34px -12px rgba(255, 101, 63, 0.85); } .ds-btn-primary:hover svg { transform: translateX(3px); } .ds-btn-primary:active { transform: translateY(0); } .ds-btn-primary:focus-visible { outline: 2px solid #ffc85c; outline-offset: 4px; }"
+    },
+    {
+      "name": "Small Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary-small",
+      "description": "Nav variant of the console pill.",
+      "html": "<a class=\"ds-btn-small\" href=\"#\">Open the live console<svg viewBox=\"0 0 16 16\" width=\"16\" height=\"16\" aria-hidden=\"true\"><path d=\"M3 8h9M8.5 4.5 12 8l-3.5 3.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></a>",
+      "css": ".ds-btn-small { display: inline-flex; align-items: center; gap: 10px; padding: 11px 16px 10px; border-radius: 999px; background: #ff653f; color: #16115e; font-family: 'Made Tommy', ui-sans-serif, system-ui, sans-serif; font-weight: 700; font-size: 14px; line-height: 1; white-space: nowrap; text-decoration: none; box-shadow: 0 10px 30px -12px rgba(255, 101, 63, 0.75); transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s; } .ds-btn-small:hover { background: #ff7a58; transform: translateY(-2px); } .ds-btn-small:focus-visible { outline: 2px solid #ffc85c; outline-offset: 4px; }"
+    },
+    {
+      "name": "Quiet Link",
+      "kind": "custom",
+      "refersTo": "link-quiet",
+      "description": "Secondary text link with a gold underline ('See how it works').",
+      "html": "<a class=\"ds-link\" href=\"#\">See how it works</a>",
+      "css": ".ds-link { color: #fff4e6; font-family: 'Made Tommy', ui-sans-serif, system-ui, sans-serif; font-weight: 500; font-size: 17px; text-decoration: underline; text-decoration-color: #ffc85c; text-decoration-thickness: 2px; text-underline-offset: 6px; } .ds-link:hover { color: #ffc85c; } .ds-link:focus-visible { outline: 2px solid #ffc85c; outline-offset: 4px; border-radius: 6px; }"
+    },
+    {
+      "name": "Navigation",
+      "kind": "nav",
+      "refersTo": "nav-scrolled",
+      "description": "Thin top bar, shown in its scrolled state: night 0.92 fill with a rule border.",
+      "html": "<header class=\"ds-nav\"><a class=\"ds-nav-brand\" href=\"#\"><svg viewBox=\"0 0 28 28\" width=\"26\" height=\"26\" aria-hidden=\"true\"><path d=\"M14 2.5 23.5 6v7.2c0 5.4-3.9 9.4-9.5 11.8C8.4 22.6 4.5 18.6 4.5 13.2V6L14 2.5Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\"/><circle cx=\"14\" cy=\"13\" r=\"2.8\" fill=\"currentColor\"/></svg><span>OrbitalShield</span></a><nav class=\"ds-nav-links\"><a href=\"#\">How it works</a><a href=\"#\">Security</a><a href=\"#\">Proof</a></nav></header>",
+      "css": ".ds-nav { display: flex; align-items: center; gap: 32px; padding: 18px 40px; background: rgba(22, 17, 94, 0.92); border-bottom: 1px solid rgba(115, 108, 230, 0.42); font-family: 'Made Tommy', ui-sans-serif, system-ui, sans-serif; } .ds-nav-brand { display: inline-flex; align-items: center; gap: 10px; color: #fff4e6; font-size: 19px; font-weight: 700; letter-spacing: -0.01em; text-decoration: none; } .ds-nav-brand svg { color: #ffc85c; } .ds-nav-links { display: flex; gap: 28px; margin-left: auto; } .ds-nav-links a { color: rgba(255, 244, 230, 0.78); font-size: 15px; text-decoration: none; transition: color 0.2s; } .ds-nav-links a:hover { color: #fff4e6; } .ds-nav-links a:focus-visible { outline: 2px solid #ffc85c; outline-offset: 4px; border-radius: 6px; }"
+    },
+    {
+      "name": "Live Link Readout",
+      "kind": "custom",
+      "refersTo": "readout",
+      "description": "Signature status panel: route, cipher, key source and state, labelled Lab simulation; cycles Secure, Incident, Recovering, Restored with the scroll. Border, no shadow.",
+      "html": "<aside class=\"ds-readout\"><p class=\"ds-readout-state\"><i></i>Secure<span>Lab simulation</span></p><p class=\"ds-readout-line\">CL-GOV · R:GW-FRA:SAT-A:T-GOV-1</p><p class=\"ds-readout-detail\">AES-256-GCM · key source QKD (emulated)</p></aside><aside class=\"ds-readout ds-readout--ember\"><p class=\"ds-readout-state\"><i></i>Incident<span>Lab simulation</span></p><p class=\"ds-readout-line\">SAT-A lost · CL-GOV link down</p><p class=\"ds-readout-detail\">Receiver: no frames since loss</p></aside>",
+      "css": ".ds-readout { width: 380px; max-width: 100%; margin-bottom: 12px; padding: 14px 18px 15px; border-radius: 14px; background: rgba(22, 17, 94, 0.9); border: 1px solid rgba(115, 108, 230, 0.42); color: #fff4e6; font-family: 'Made Tommy', ui-sans-serif, system-ui, sans-serif; font-size: 13px; line-height: 1.45; } .ds-readout p { margin: 0; } .ds-readout-state { display: flex; align-items: center; gap: 9px; font-size: 15px; font-weight: 700; } .ds-readout-state i { width: 9px; height: 9px; border-radius: 50%; background: #ffc85c; box-shadow: 0 0 0 4px rgba(255, 200, 92, 0.2); } .ds-readout--ember .ds-readout-state i { background: #ff653f; box-shadow: 0 0 0 4px rgba(255, 101, 63, 0.25); animation: ds-pulse 1s steps(2, jump-none) infinite; } .ds-readout-state span { margin-left: auto; font-size: 12px; font-weight: 500; color: rgba(255, 244, 230, 0.62); } .ds-readout-line { margin-top: 6px !important; font-variant-numeric: tabular-nums; } .ds-readout-detail { color: rgba(255, 244, 230, 0.62); } @keyframes ds-pulse { 50% { opacity: 0.35; } } @media (prefers-reduced-motion: reduce) { .ds-readout-state i { animation: none; } }"
+    },
+    {
+      "name": "Proof Bar Table",
+      "kind": "custom",
+      "refersTo": "proof-panel",
+      "description": "Benchmark as a rule-divided bar table inside the one bordered panel; bars scale to 110 Mbps demand, the lead row is gold, violations are ember.",
+      "html": "<div class=\"ds-proof\"><table class=\"ds-chart\"><thead><tr><th>Strategy</th><th>Restored of 110 Mbps</th><th>Clients of 5</th><th>Policy violations</th></tr></thead><tbody><tr class=\"is-lead\"><th>OrbitalShield optimizer</th><td><span class=\"ds-bar\"><i style=\"width:68.2%\"></i></span>75 Mbps</td><td>3</td><td>0</td></tr><tr><th>Policy-blind failover</th><td><span class=\"ds-bar\"><i style=\"width:45.5%\"></i></span>50 Mbps</td><td>2</td><td class=\"is-bad\">1</td></tr><tr><th>Greedy, policy-aware</th><td><span class=\"ds-bar\"><i style=\"width:27.3%\"></i></span>30 Mbps</td><td>1</td><td>0</td></tr></tbody></table></div>",
+      "css": ".ds-proof { padding: 40px; border-radius: 16px; background: #16115e; border: 1px solid rgba(115, 108, 230, 0.42); color: #fff4e6; font-family: 'Made Tommy', ui-sans-serif, system-ui, sans-serif; font-size: 17px; } .ds-chart { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; } .ds-chart th, .ds-chart td { padding: 16px 12px 16px 0; border-bottom: 1px solid rgba(115, 108, 230, 0.42); text-align: left; vertical-align: middle; white-space: nowrap; } .ds-chart thead th { padding-top: 0; font-size: 13px; font-weight: 500; color: rgba(255, 244, 230, 0.62); } .ds-chart tbody th { font-weight: 500; color: rgba(255, 244, 230, 0.78); } .ds-chart tr.is-lead th { color: #fff4e6; font-weight: 700; } .ds-chart td:first-of-type { width: 46%; } .ds-bar { display: inline-block; width: calc(100% - 92px); height: 10px; margin-right: 14px; vertical-align: middle; border-radius: 999px; background: rgba(55, 48, 170, 0.6); overflow: hidden; } .ds-bar i { display: block; height: 100%; border-radius: inherit; background: rgba(255, 244, 230, 0.62); } .is-lead .ds-bar i { background: #ffc85c; } .ds-chart .is-bad { color: #ff653f; font-weight: 700; }"
+    },
+    {
+      "name": "Step List",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "How it works: rule-divided steps whose ring markers light gold as the recovery plays in 3D.",
+      "html": "<ol class=\"ds-steps\"><li class=\"is-lit\"><h3>Detect</h3><p>Probes every route for plaintext and maps hidden shared failure points.</p></li><li class=\"is-lit\"><h3>Protect</h3><p>Opens AES-256-GCM sessions keyed by emulated QKD or ML-KEM-768.</p></li><li><h3>Recover</h3><p>A CP-SAT optimizer re-plans every client at once.</p></li><li><h3>Validate</h3><p>Records what the receiver saw, hop by hop.</p></li></ol>",
+      "css": ".ds-steps { margin: 0; padding: 0; list-style: none; font-family: 'Made Tommy', ui-sans-serif, system-ui, sans-serif; font-size: 17px; line-height: 1.6; } .ds-steps li { position: relative; padding: 22px 0 22px 34px; border-top: 1px solid rgba(115, 108, 230, 0.42); color: rgba(255, 244, 230, 0.62); transition: color 0.6s cubic-bezier(0.16, 1, 0.3, 1); } .ds-steps li:last-child { border-bottom: 1px solid rgba(115, 108, 230, 0.42); } .ds-steps li::before { content: ''; position: absolute; left: 2px; top: 31px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid rgba(115, 108, 230, 0.42); transition: background-color 0.6s, border-color 0.6s, box-shadow 0.6s; } .ds-steps h3 { margin: 0 0 6px; font-size: 22px; font-weight: 700; letter-spacing: -0.01em; color: rgba(255, 244, 230, 0.78); } .ds-steps p { margin: 0; } .ds-steps li.is-lit { color: rgba(255, 244, 230, 0.78); } .ds-steps li.is-lit h3 { color: #fff4e6; } .ds-steps li.is-lit::before { background: #ffc85c; border-color: #ffc85c; box-shadow: 0 0 0 5px rgba(255, 200, 92, 0.18); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Dusk Over the Island",
+    "overview": "Scope. This visual world belongs to the marketing landing page at `/` (`p7-dashboard/src/landing/`). The lab console at `/console` keeps its own existing look: the user chose to leave the console palette unchanged. Do not repaint the console with these tokens; a console restyle is a separate, explicit decision.\n\nOne floating rock island hangs over a deep single-colour ground (night, everywhere). A low ember sun lights one flank, indigo dusk the other, and a gold beam joins a ground-station dish to a satellite overhead. The visitor's scroll scrubs one choreographed story: the link is secure, the satellite fails, a second satellite takes over with policy-respecting keys, the island recedes behind the benchmark, and the page closes on a single action. Copy sits beside the island, never on it; the camera pushes the island right or left of the text per section.\n\nThe surface is spare and lit rather than decorated. Text is warm off-white on night, structure comes from thin indigo rules, and the only saturated colour on any screen is the ember action, the gold live values, and the scene's own light. Honesty is part of the look: the live readout carries \"Lab simulation\" on every state, and QKD is always written as emulated.",
+    "keyCharacteristics": [
+      "One ground colour (night) behind everything, including the 3D fog.",
+      "Two-temperature light: ember key, indigo fill, on opposite diagonals.",
+      "Made Tommy at every size, bold and tightly tracked for headings.",
+      "Thin indigo rules instead of cards; one bordered panel at most per section.",
+      "One action, the ember pill \"Open the live console\".",
+      "A scroll-scrubbed 3D story with a lockstep status readout (Secure, Incident, Recovering, Restored)."
+    ],
+    "rules": [
+      { "name": "The One Ground Rule", "body": "Night is the only background. Sections do not change colour; depth comes from the 3D scene and fog, not from alternating bands.", "section": "colors" },
+      { "name": "The Ember Is the Action Rule", "body": "Ember means \"act\" or \"something broke\". It appears on the console button and on incident or violation states, nowhere else in the chrome.", "section": "colors" },
+      { "name": "The Gold Means Live Rule", "body": "Gold marks the link, the keys and values that are good right now. It is never a button fill.", "section": "colors" },
+      { "name": "The One Family Rule", "body": "Made Tommy at every size. Hierarchy comes from size, weight (400/500/700) and tracking, never from a second family or a system display face.", "section": "typography" },
+      { "name": "The No Kicker Rule", "body": "Section headings stand alone: no eyebrow or kicker label above them, no gradient text.", "section": "typography" },
+      { "name": "The Two Temperatures Rule", "body": "Colour in the 3D world comes only from light: ember key and indigo fill on opposite diagonals over a neutral albedo. Do not paint colour into the rock texture.", "section": "elevation" },
+      { "name": "The Border-Not-Shadow Rule", "body": "The readout, the scrolled nav and the proof panel are separated by a 1px rule border on night. No drop shadows, no blur, no glass.", "section": "elevation" }
+    ],
+    "dos": [
+      "**Do** keep night (#16115E) as the only ground, in CSS and in the 3D fog.",
+      "**Do** light the island only with the ember key and indigo fill on opposite diagonals, over the neutral grey-violet albedo.",
+      "**Do** keep one primary action, the ember pill \"Open the live console\" to `/console`, repeated in the nav, hero and close.",
+      "**Do** label the readout \"Lab simulation\" on every state and name QKD as emulated wherever it appears.",
+      "**Do** show comparisons as a rule-divided bar table scaled to the real demand (110 Mbps).",
+      "**Do** separate floating UI with a 1px rule border on night.",
+      "**Do** fall back to the static still and an in-flow readout for phones under 760px, reduced motion and no WebGL.",
+      "**Do** keep the GLB under 3 MB and rebake it from `design/landing/orbitalshield-island.blend`."
+    ],
+    "donts": [
+      "**Don't** apply this palette to the `/console` lab console; it keeps its existing look by the user's choice.",
+      "**Don't** add eyebrow or kicker labels above headings, or gradient text.",
+      "**Don't** use glass, backdrop blur or drop shadows to lift panels.",
+      "**Don't** build card grids or rows of stat cards.",
+      "**Don't** add a second call to action, a contact form or a \"talk to sales\" button.",
+      "**Don't** invent customers, testimonials, prices or deployments.",
+      "**Don't** use green, starfields or globes; the world is a dusk island, not a space backdrop."
+    ]
+  }
+}

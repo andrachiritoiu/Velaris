@@ -1,7 +1,7 @@
 import {
   AdditiveBlending, AgXToneMapping, BufferAttribute, BufferGeometry, CanvasTexture, Color, CylinderGeometry,
-  DirectionalLight, Group, HemisphereLight, MathUtils, Mesh, MeshBasicMaterial, PerspectiveCamera, Points,
-  PointsMaterial, Quaternion, SRGBColorSpace, Scene, Vector3, WebGLRenderer,
+  DirectionalLight, FogExp2, Group, HemisphereLight, MathUtils, Mesh, MeshBasicMaterial, PerspectiveCamera, Points,
+  PointsMaterial, Quaternion, SRGBColorSpace, Scene, Sprite, SpriteMaterial, Vector3, WebGLRenderer,
 } from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 
@@ -15,9 +15,9 @@ const SHOTS = [
   { angle: 0, radius: 15.5, height: 3.4, shift: 2.7 }, // hero: secure link, island right
   { angle: -24, radius: 11.5, height: 2.2, shift: -2.4 }, // incident: island left
   { angle: 48, radius: 12.5, height: 4.2, shift: 2.6 }, // recovery: camera orbits, island right
-  { angle: 84, radius: 12.5, height: 2.6, shift: -2.3 }, // quantum: the keyed link, island left
-  { angle: 140, radius: 21, height: 7.5, shift: 0 }, // proof: island recedes
-  { angle: 190, radius: 14, height: 3.4, shift: 2.4 }, // close: island right
+  { angle: 84, radius: 13.5, height: 4.2, shift: -2.3 }, // quantum: the keyed link, island left
+  { angle: 140, radius: 21, height: 7.5, shift: 0 }, // proof: island recedes behind the table
+  { angle: 190, radius: 24, height: 6.5, shift: 3.4 }, // close: island settles small and far, right
 ]
 
 const smooth = (t) => t * t * (3 - 2 * t)
@@ -63,6 +63,8 @@ export class IslandScene {
     this.renderer.toneMappingExposure = 1.15
 
     this.scene = new Scene()
+    // Dusk haze in the ground colour, so far rocks fall back in value.
+    this.scene.fog = new FogExp2(PALETTE.night, 0.032)
     this.camera = new PerspectiveCamera(34, 1, 0.1, 200)
     this.pivot = new Vector3(0, -0.2, 0)
 
@@ -82,16 +84,35 @@ export class IslandScene {
   }
 
   addLights() {
-    const key = new DirectionalLight(PALETTE.ember, 3.4)
-    key.position.set(7, 5, 6)
-    const sun = new DirectionalLight('#ffb07a', 1.2)
-    sun.position.set(4, 8, 2)
-    const fill = new DirectionalLight('#5b52e0', 2.0)
-    fill.position.set(-7, -1, 3)
-    const rim = new DirectionalLight(PALETTE.gold, 2.2)
-    rim.position.set(-3, 4, -7)
-    const sky = new HemisphereLight(PALETTE.indigo, PALETTE.night, 1.1)
-    this.scene.add(key, sun, fill, rim, sky)
+    // Two temperatures: a low ember sun on one flank, indigo dusk on the other.
+    // The rock albedo is baked neutral grey-violet, so these two lights carry all of its colour.
+    // Key and fill sit on opposite diagonals so every camera stop sees both a warm and a cool flank.
+    const key = new DirectionalLight(PALETTE.ember, 4.6)
+    key.position.set(8, 3.5, 6)
+    const fill = new DirectionalLight('#4a42d6', 2.8)
+    fill.position.set(-6, 1.5, -8)
+    const rim = new DirectionalLight(PALETTE.gold, 0.9)
+    rim.position.set(-2, 6, -8)
+    const sky = new HemisphereLight(PALETTE.indigo, PALETTE.night, 0.35)
+    this.scene.add(key, fill, rim, sky)
+
+    // Light pool: a soft ember glow behind the island on the sun side, re-placed every frame.
+    const size = 256
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = size
+    const ctx = canvas.getContext('2d')
+    const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2)
+    g.addColorStop(0, 'rgba(255,101,63,0.55)')
+    g.addColorStop(0.45, 'rgba(255,101,63,0.16)')
+    g.addColorStop(1, 'rgba(255,101,63,0)')
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, size, size)
+    const map = new CanvasTexture(canvas)
+    map.colorSpace = SRGBColorSpace
+    this.pool = new Sprite(new SpriteMaterial({ map, transparent: true, depthWrite: false, fog: false, opacity: 0.9 }))
+    this.pool.scale.setScalar(16)
+    this.pool.renderOrder = -1
+    this.scene.add(this.pool)
   }
 
   addLink() {
@@ -159,11 +180,15 @@ export class IslandScene {
     }
     for (const sat of [this.satA, this.satB]) sat?.scale.setScalar(1.15)
 
-    this.satAHome = new Vector3(2.5, 3.3, 1.2)
+    this.satAHome = new Vector3(2.2, 2.6, 1.6)
     this.satALost = new Vector3(6.8, 6.2, 5.5)
     this.satBAway = new Vector3(7.5, 6.5, -9)
     this.satBHome = new Vector3(3.0, 2.4, -1.7)
     this.ready = true
+  }
+
+  snap() {
+    this.stage = this.target
   }
 
   setStage(value) {
@@ -199,7 +224,10 @@ export class IslandScene {
     const forward = this.pivot.clone().sub(this.camera.position).normalize()
     const right = new Vector3().crossVectors(forward, this.camera.up).normalize()
     const narrow = this.camera.aspect < 1.1 ? 0.25 : 1
-    this.camera.lookAt(this.pivot.clone().addScaledVector(right, -shift * narrow * (radius / 12.5)))
+    const look = this.pivot.clone().addScaledVector(right, -shift * narrow * (radius / 12.5))
+    this.camera.lookAt(look)
+    // The light pool sits behind the island, toward the sun side.
+    this.pool?.position.copy(this.pivot).addScaledVector(forward, 7).addScaledVector(right, 1.5).setY(this.pivot.y + 0.6)
   }
 
   stretch(mesh, from, to, radius) {
@@ -212,10 +240,12 @@ export class IslandScene {
 
   animate(s, time) {
     if (!this.ready) return
-    this.island.position.y = Math.sin(time * 0.55) * 0.07
+    // Close: the drift slows to a rest.
+    const rest = 1 - 0.75 * smooth(band(s, 4.3, 5))
+    this.island.position.y = Math.sin(time * 0.55) * 0.07 * rest
     this.island.rotation.y = time * 0.025
     for (const { node, base, seed } of this.debris) {
-      node.position.set(base.x, base.y + Math.sin(time * 0.4 + seed) * 0.18, base.z)
+      node.position.set(base.x, base.y + Math.sin(time * 0.4 + seed) * 0.18 * rest, base.z)
       node.rotation.x += 0.0012
       node.rotation.y += 0.0009
     }
@@ -271,6 +301,8 @@ export class IslandScene {
       positions.needsUpdate = true
     }
     this.bits.material.opacity = keyed
+    // The light pool steps back while the benchmark table holds the screen.
+    if (this.pool) this.pool.material.opacity = 0.9 * (1 - band(s, 3.4, 3.8) * (1 - band(s, 4.4, 4.8)))
   }
 
   tick = (now) => {

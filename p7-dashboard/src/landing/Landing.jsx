@@ -64,6 +64,8 @@ export default function Landing() {
   const [scrolled, setScrolled] = useState(false)
   const [ready, setReady] = useState(false)
   const [atEnd, setAtEnd] = useState(false)
+  // Dev-only review hook: `?capture=<section id>` jumps to a section and snaps the 3D story there.
+  const captureId = useMemo(() => (import.meta.env.DEV ? new URLSearchParams(window.location.search).get('capture') : null), [])
 
   useEffect(() => {
     document.title = 'OrbitalShield · Satellite links that stay secure when the sky fails'
@@ -125,6 +127,22 @@ export default function Landing() {
     }
   }, [staticMode])
 
+  useEffect(() => {
+    if (!captureId || (!ready && !staticMode)) return undefined
+    window.history.scrollRestoration = 'manual'
+    const go = () => {
+      const target = document.getElementById(captureId)
+      const top = target ? target.getBoundingClientRect().top + window.scrollY : 0
+      if (lenisRef.current) lenisRef.current.scrollTo(top, { immediate: true, force: true })
+      else window.scrollTo({ top, behavior: 'instant' })
+      window.dispatchEvent(new Event('scroll'))
+      sceneRef.current?.snap()
+    }
+    go()
+    const timer = setTimeout(go, 500)
+    return () => clearTimeout(timer)
+  }, [captureId, ready, staticMode])
+
   const jump = (event) => {
     const id = event.currentTarget.getAttribute('href')
     const target = document.querySelector(id)
@@ -137,8 +155,18 @@ export default function Landing() {
   const readout = READOUT.findLast((item) => stage >= item.from)
   const activeStep = Math.min(Math.max(Math.floor((stage - 1.6) * 4.2), -1), STEPS.length - 1)
 
+  // The readout rides the scroll story on desktop; it steps aside for the proof table and the close.
+  // Without the live scene (phones, reduced motion) it sits in the hero under the still instead of covering it.
+  const readoutPanel = (
+    <aside className={`ls-readout tone-${readout.tone} ${!staticMode && (stage > 3.55 || atEnd) ? 'is-hidden' : ''}`} aria-live="polite" aria-label="Lab link status">
+      <p className="ls-readout-state"><i aria-hidden="true" />{readout.state}<span>Lab simulation</span></p>
+      <p className="ls-readout-line">{readout.line}</p>
+      <p className="ls-readout-detail">{readout.detail}</p>
+    </aside>
+  )
+
   return (
-    <div className={`landing ${staticMode ? 'is-static' : ''} ${ready ? 'is-ready' : ''}`}>
+    <div className={`landing ${staticMode ? 'is-static' : ''} ${ready ? 'is-ready' : ''} ${captureId ? 'is-capture' : ''}`}>
       {!staticMode && <canvas ref={canvasRef} className="ls-canvas" aria-hidden="true" />}
 
       <header className={`ls-nav ${scrolled ? 'is-scrolled' : ''}`}>
@@ -148,7 +176,7 @@ export default function Landing() {
           <a href="#security" onClick={jump}>Security</a>
           <a href="#proof" onClick={jump}>Proof</a>
         </nav>
-        <a className="ls-button ls-button--small" href={CONSOLE}>Open the live console<Arrow /></a>
+        <a className="ls-button ls-button--small" href={CONSOLE}><span className="ls-wide">Open the live console</span><span className="ls-narrow">Live console</span><Arrow /></a>
       </header>
 
       <main>
@@ -168,9 +196,10 @@ export default function Landing() {
             <img className="ls-still" src="/landing/island-still.png" width="1400" height="1100"
               alt="A floating rock island with a ground station dish beaming a gold link to a satellite overhead, a second satellite on standby." />
           )}
+          {staticMode && readoutPanel}
         </section>
 
-        <section className="ls-section ls-right" data-stage="1" aria-labelledby="problem-title">
+        <section id="problem" className="ls-section ls-right" data-stage="1" aria-labelledby="problem-title">
           <div className="ls-copy">
             <h2 id="problem-title">The sky already fails. Usually on the worst day.</h2>
             <p className="ls-story">
@@ -248,8 +277,8 @@ export default function Landing() {
                       <span className="ls-bar" style={{ '--fill': `${(row.mbps / 110) * 100}%` }}><i /></span>
                       <span className="ls-num">{row.mbps} Mbps</span>
                     </td>
-                    <td className="ls-num">{row.clients}</td>
-                    <td className={`ls-num ${row.violations ? 'is-bad' : ''}`}>{row.violations}</td>
+                    <td className="ls-num" data-unit={row.clients === 1 ? ' client' : ' clients'}>{row.clients}</td>
+                    <td className={`ls-num ${row.violations ? 'is-bad' : ''}`} data-unit={row.violations === 1 ? ' violation' : ' violations'}>{row.violations}</td>
                   </tr>
                 ))}
               </tbody>
@@ -262,7 +291,7 @@ export default function Landing() {
           </div>
         </section>
 
-        <section className="ls-section ls-close" data-stage="5" aria-labelledby="close-title">
+        <section id="start" className="ls-section ls-close" data-stage="5" aria-labelledby="close-title">
           <div className="ls-copy">
             <h2 id="close-title">Break a satellite yourself.</h2>
             <p>Import the example network, cut a satellite or a key source, and watch the plan, the keys and the evidence appear.</p>
@@ -271,11 +300,7 @@ export default function Landing() {
         </section>
       </main>
 
-      <aside className={`ls-readout tone-${readout.tone} ${atEnd ? 'is-hidden' : ''}`} aria-live="polite" aria-label="Lab link status">
-        <p className="ls-readout-state"><i aria-hidden="true" />{readout.state}<span>Lab simulation</span></p>
-        <p className="ls-readout-line">{readout.line}</p>
-        <p className="ls-readout-detail">{readout.detail}</p>
-      </aside>
+      {!staticMode && readoutPanel}
 
       <footer className="ls-footer">
         <p>OrbitalShield · CASSINI hackathon project. QKD is emulated and the network is synthetic.</p>
