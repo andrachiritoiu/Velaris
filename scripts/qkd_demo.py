@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import argparse
 import importlib
-import inspect
 import random
 import re
 import sys
@@ -24,7 +23,7 @@ from security.key_manager import KeyManager  # noqa: E402
 from security.key_provider import KeyMaterial, KeyNotFound, KeyProvider, KeySource  # noqa: E402
 from security.qkd_channel import ChannelModel, link_budget  # noqa: E402
 from security.qkd_emulator import QKDLink, QKDLinkConfig, RoundResult  # noqa: E402
-from security.qkd_scenarios import build_demo_manager, run_qkd_loss_scenario  # noqa: E402
+from security.qkd_scenarios import DEMO_LINKS, build_demo_manager, run_qkd_loss_scenario  # noqa: E402
 
 PLACEHOLDER_BANNER = "PQC: PLACEHOLDER (not ML-KEM) - P4 provider not integrated yet"
 PASS_ELEVATIONS = (11.0, 20.0, 30.0, 40.0, 50.0, 58.0)
@@ -64,24 +63,32 @@ class PlaceholderPQCProvider:
                            created_at=0.0, key=entry[1])
 
 
+# Where P4's KeyProvider adapter is expected (see issue #18). P4's package is
+# imported as ``app.security`` with ``backend/`` on sys.path, like their tests.
+P4_PROVIDER_CANDIDATES = (
+    ("app.security.pqc_key_provider", "PQCKeyProvider"),
+    ("app.security.pqc", "PQCKeyProvider"),
+)
+
+
 def find_real_pqc_provider() -> KeyProvider | None:
-    """Return an instance of a real P4 KeyProvider if one is importable."""
-    for modname in ("security.pqc", "backend.app.security.pqc"):
+    """Return P4's real KeyProvider for the demo links, or None if unavailable.
+
+    Never raises: a missing module, missing liboqs or a provider that is not
+    available on the demo links all fall back to the labelled placeholder.
+    """
+    backend = str(ROOT / "backend")
+    if backend not in sys.path:
+        sys.path.append(backend)
+    links = {c.link_id: (c.endpoint_a, c.endpoint_b) for c in DEMO_LINKS}
+    for modname, clsname in P4_PROVIDER_CANDIDATES:
         try:
-            mod = importlib.import_module(modname)
+            cls = getattr(importlib.import_module(modname), clsname)
+            inst: Any = cls(links=links)
         except Exception:
             continue
-        for _, cls in inspect.getmembers(mod, inspect.isclass):
-            if cls.__module__ != mod.__name__ or not all(
-                hasattr(cls, m) for m in ("source", "is_available", "get_key", "get_key_by_id")
-            ):
-                continue
-            try:
-                inst: Any = cls()
-            except Exception:
-                continue
-            if isinstance(inst, KeyProvider):
-                return inst
+        if isinstance(inst, KeyProvider) and all(inst.is_available(lid) for lid in links):
+            return inst
     return None
 
 
