@@ -1,30 +1,32 @@
 # P4 Brief — OrbitalShield C3-ORBIT
 
 ## Repo / environment
-- Branch: `feature/pqc-security` (remote `c326e67`); working tree has uncommitted P4-04 work at time of writing.
+- Branch: `feature/pqc-security`; remote at `e75f7ce` plus uncommitted P4-07 work.
 - Windows 11 x64, Python 3.12.8 in `.venv`.
 - liboqs-python 0.16.0.2 / native liboqs 0.16.0; cryptography 50.0.2; pytest 9.2.0.
-- Baseline before P4-06: 73 tests passing.
+- Pyright 1.1.414 installed in `.venv`; run from `backend/` with `--pythonpath ../.venv/Scripts/python.exe`.
+- Baseline before P4-07: 93 tests; after P4-07: 104 tests.
 
 ## Implemented (verified)
 - `backend/app/security/pqc.py`: ML-KEM-768 provider (`MLKEMProvider`, `MLKEMReceiver`, `SharedSecret`).
-- `backend/app/security/key_derivation.py`: HKDF-SHA256 directional `SessionKey`s, `SessionContext`, canonical JSON, salt = SHA-256 transcript.
-- `backend/tests/test_pqc.py` (28) and `test_key_derivation.py` (38); P4-02 tests (7).
+- `backend/app/security/key_derivation.py`: HKDF-SHA256 directional `SessionKey`s, `SessionContext`, `derive_confirmation_key`.
+- `backend/app/security/authentication.py`: ML-DSA-65 signing/verification + `TrustStore`.
+- `backend/app/security/handshake.py`: signed offer/response, transcript binding, HMAC key confirmation.
+- `backend/app/security/session.py`: PENDING/ACTIVE/EXPIRED/CLOSED/FAILED lifecycle, TTL, rotation, concurrency-safe key access.
+- Tests: `test_pqc.py` (28), `test_key_derivation.py` (38), `test_ml_kem_smoke.py` (7), `test_handshake.py` (20), `test_session.py` (11).
+- `docs/PQC.md` documents P4-01 through P4-07.
 - `scripts/check_pqc_environment.py`, `scripts/ml_kem_smoke_test.py`.
-- `docs/PQC.md` documents P4-01 through P4-04.
 
 ## Not implemented
-- P4-05 ML-DSA provider was skipped; ML-DSA-65 must be added in `authentication.py` for P4-06.
-- No `handshake.py`, no session manager, no AES-GCM payload encryption, no QKD integration.
-- Pyright is not installed; pytest is the executable validation.
+- P4-08 is not started.
+- No QKD integration, AES-GCM payload encryption, nonce/AAD handling, network transport, persistence, or session resumption.
 
 ## Conventions
 - Exceptions derive from `PQCError`; secrets wrapped with redacted `repr` and `matches()`.
-- Receiver/signing contexts use context managers; fail closed; no custom primitives.
+- Context managers for native contexts; fail closed; no custom primitives.
 - Canonical JSON: sorted keys, no whitespace, ASCII.
-- Synthetic identities/data only. Never print keys or shared secrets.
+- Synthetic identities/data only. Never print keys, secrets, MACs, or derived material.
 
-## P4-06 scope
-- Allowed: `authentication.py`, `handshake.py`, `key_derivation.py`, `test_handshake.py`, `docs/PQC.md`.
-- Authenticated ML-KEM + ML-DSA handshake with transcript binding, directional HKDF keys, HMAC key confirmation, replay/downgrade rejection.
-- Do not start P4-07. No commits, pushes, or merges.
+## Current task rule
+- P4-07 allowed files: `session.py`, minimal `handshake.py` compatibility, `test_session.py`, `docs/PQC.md`.
+- No commits, pushes, or merges. Do not start P4-08.
