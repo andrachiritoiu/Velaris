@@ -41,8 +41,8 @@ def topology(version="v1"):
 
 
 @asynccontextmanager
-async def client_for(path):
-    application = create_app(path)
+async def client_for(path, integrations=None):
+    application = create_app(path, integrations=integrations)
     async with application.router.lifespan_context(application):
         async with AsyncClient(transport=ASGITransport(app=application), base_url="http://lab") as client:
             yield client
@@ -57,6 +57,7 @@ def test_openapi_matches_running_app():
         "/api/topology": "get",
         "/api/topology/import": "post",
         "/api/topology/risks": "get",
+        "/api/runs/{run_id}": "get",
         "/api/security/scan": "post",
         "/api/security/protect": "post",
         "/api/security/retest": "post",
@@ -64,13 +65,15 @@ def test_openapi_matches_running_app():
         "/api/incidents": "post",
         "/api/recovery/optimize": "post",
         "/api/recovery/execute": "post",
+        "/api/recovery/validate": "post",
+        "/api/reports/generate": "post",
         "/api/results": "get",
         "/api/reports": "get",
     }
     assert {path: list(methods) for path, methods in schema["paths"].items()} == {
         path: [method] for path, method in expected_paths.items()
     }
-    assert len({operation["operationId"] for path in schema["paths"].values() for operation in path.values()}) == 13
+    assert len({operation["operationId"] for path in schema["paths"].values() for operation in path.values()}) == len(expected_paths)
     required_models = {
         "Satellite", "Gateway", "Terminal", "Client", "Route", "Incident",
         "SecurityPolicy", "Topology", "Finding", "RecoveryPlan", "TestResult", "Report",
@@ -135,22 +138,22 @@ def test_typed_errors_and_unavailable_operations(tmp_path):
             assert stale.status_code == 409
             assert stale.json()["error"]["code"] == "conflict"
 
-            calls = [
-                client.get("/api/topology/risks"),
-                client.post("/api/security/scan", json=body),
-                client.post("/api/security/protect", json=body),
-                client.post("/api/security/retest", json=body),
-                client.get("/api/keys/status"),
-                client.post("/api/incidents", json={**body, "type": "satellite_loss", "target_id": "sat-1"}),
-                client.post("/api/recovery/optimize", json=body),
-                client.post("/api/recovery/execute", json={**body, "plan_id": "p1", "plan_version": "v1"}),
-                client.get("/api/results", params={"run_id": body["run_id"]}),
-                client.get("/api/reports"),
-            ]
-            for call in calls:
-                unavailable = await call
-                assert unavailable.status_code == 503
-                assert unavailable.json()["error"]["code"] == "dependency_unavailable"
+            for response in (
+                await client.get("/api/topology/risks"),
+                await client.post("/api/security/scan", json=body),
+                await client.get("/api/keys/status"),
+            ):
+                assert response.status_code == 503
+                assert response.json()["error"]["code"] == "dependency_unavailable"
+
+            unchanged = (await client.get(f"/api/runs/{body['run_id']}")).json()
+            assert (unchanged["stage"], unchanged["status"], unchanged["active_step"]) == (
+                "imported", "unavailable", None,
+            )
+            invalid_order = await client.post("/api/security/protect", json=body)
+            assert invalid_order.status_code == 409
+            assert (await client.get("/api/results", params={"run_id": body["run_id"]})).json() == {"results": []}
+            assert (await client.get("/api/reports")).json() == {"reports": []}
 
     asyncio.run(check())
 
@@ -215,6 +218,9 @@ def test_passing_result_requires_a_completed_observation_and_evidence():
     result = Result.model_validate(verified)
     assert result.observed is True
     assert result.model_dump(mode="json")["started_at"] == "2026-11-28T10:00:00Z"
+
+    with pytest.raises(ValidationError, match="boolean observation must match"):
+        Result.model_validate({**verified, "observed": False})
 
     with pytest.raises(ValidationError, match="Completion cannot precede start"):
         Result.model_validate({**verified, "completed_at": "2026-11-28T09:59:59Z"})

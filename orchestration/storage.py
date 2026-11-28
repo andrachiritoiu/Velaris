@@ -110,6 +110,13 @@ class StateStore:
             row = self._run_row(connection, run_id)
             return None if row is None else self._snapshot(row)
 
+    def list_runs(self) -> list[RunSnapshot]:
+        with self._connection() as connection:
+            rows = connection.execute(
+                "SELECT id, topology_version, revision, state FROM runs ORDER BY rowid"
+            )
+            return [self._snapshot(row) for row in rows]
+
     def update_run(
         self, run_id: str, expected_revision: int, state: dict[str, Any]
     ) -> RunSnapshot:

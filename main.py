@@ -4,49 +4,29 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 import os
 from pathlib import Path
-from uuid import uuid4
 
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from api.contracts import (
-    ErrorCode,
-    ErrorDetail,
-    ErrorResponse,
-    FindingsResponse,
-    HealthCheck,
-    ImportTopologyRequest,
-    IncidentRequest,
-    KeysStatusResponse,
-    ProtectResponse,
-    RecoveryExecuteRequest,
-    ReportsResponse,
-    ResultsResponse,
+    ErrorDetail, ErrorResponse, FindingsResponse, HealthCheck, ImportTopologyRequest,
+    IncidentRequest, KeysStatusResponse, ProtectResponse, RecoveryExecuteRequest,
+    ReportsResponse, ResultsResponse, TopologyRisksResponse,
 )
-from models.operations import Incident, RecoveryPlan, RecoveryReceipt, RunReference, RunStage, RunState, RunStatus
+from models.operations import Incident, RecoveryPlan, RecoveryReceipt, Report, RunReference, RunState
 from models.topology import Identifier, Topology
-from orchestration.storage import StateConflict, StateStore
+from orchestration.integrations import Integrations
+from orchestration.storage import StateStore
+from orchestration.workflow import Workflow, WorkflowError
 
 
-class ContractError(Exception):
-    def __init__(self, status_code: int, code: ErrorCode, message: str):
-        super().__init__(message)
-        self.status_code = status_code
-        self.body = ErrorResponse(error=ErrorDetail(code=code, message=message))
-
-
-def _unavailable(module: str) -> ContractError:
-    return ContractError(503, "dependency_unavailable", f"{module} integration is unavailable")
-
-
-def _require_run(request: Request, run_id: str, topology_version: str | None = None) -> None:
-    run = request.app.state.store.get_run(run_id)
-    if run is None:
-        raise ContractError(404, "missing_resource", "Run not found")
-    if topology_version is not None and run.topology_version != topology_version:
-        raise ContractError(409, "conflict", "Topology version does not match the run")
-
+WORKFLOW_ERRORS = {
+    "missing_resource": 404,
+    "conflict": 409,
+    "dependency_unavailable": 503,
+    "integration_failed": 502,
+}
 
 router = APIRouter(
     prefix="/api",
@@ -54,6 +34,7 @@ router = APIRouter(
         404: {"model": ErrorResponse, "description": "Resource missing"},
         409: {"model": ErrorResponse, "description": "Version, state, or resource conflict"},
         422: {"model": ErrorResponse, "description": "Invalid request"},
+        502: {"model": ErrorResponse, "description": "Integration failed or returned invalid data"},
         503: {"model": ErrorResponse, "description": "Integration unavailable"},
     },
 )
@@ -61,14 +42,7 @@ router = APIRouter(
 
 @router.get("/topology", response_model=Topology, operation_id="getTopology", tags=["topology"])
 async def get_topology(request: Request, topology_version: Identifier | None = None) -> Topology:
-    store = request.app.state.store
-    if topology_version is None:
-        document = store.get_latest_topology()
-    else:
-        document = store.get_topology(topology_version)
-    if document is None:
-        raise ContractError(404, "missing_resource", "Topology not found")
-    return Topology.model_validate(document)
+    return request.app.state.workflow.topology(topology_version)
 
 
 @router.post(
@@ -76,59 +50,53 @@ async def get_topology(request: Request, topology_version: Identifier | None = N
     operation_id="importTopology", tags=["topology"],
 )
 async def import_topology(request: Request, body: ImportTopologyRequest) -> RunState:
-    run = RunState(
-        run_id=str(uuid4()),
-        topology_version=body.topology.topology_version,
-        stage=RunStage.IMPORTED,
-        status=RunStatus.PENDING,
-    )
-    try:
-        request.app.state.store.create_run(
-            run.run_id, run.topology_version, body.topology.model_dump(mode="json"), run.model_dump(mode="json")
-        )
-    except StateConflict as error:
-        raise ContractError(409, "conflict", str(error)) from error
-    return run
+    return request.app.state.workflow.import_topology(body.topology)
 
 
-@router.get("/topology/risks", response_model=FindingsResponse, operation_id="getTopologyRisks", tags=["topology"])
-async def get_topology_risks() -> FindingsResponse:
-    raise _unavailable("Graph risk analysis")
+@router.get("/runs/{run_id}", response_model=RunState, operation_id="getRun", tags=["workflow"])
+async def get_run(request: Request, run_id: Identifier) -> RunState:
+    return request.app.state.workflow.state(run_id)
+
+
+@router.get(
+    "/topology/risks", response_model=TopologyRisksResponse, operation_id="getTopologyRisks", tags=["topology"],
+)
+async def get_topology_risks(request: Request) -> TopologyRisksResponse:
+    return TopologyRisksResponse(findings=await request.app.state.workflow.topology_risks())
 
 
 @router.post("/security/scan", response_model=FindingsResponse, operation_id="scanSecurity", tags=["security"])
 async def scan_security(request: Request, body: RunReference) -> FindingsResponse:
-    _require_run(request, body.run_id, body.topology_version)
-    raise _unavailable("Security scanner")
+    return FindingsResponse(findings=await request.app.state.workflow.scan(body))
 
 
 @router.post("/security/protect", response_model=ProtectResponse, operation_id="protectSecurity", tags=["security"])
 async def protect_security(request: Request, body: RunReference) -> ProtectResponse:
-    _require_run(request, body.run_id, body.topology_version)
-    raise _unavailable("Lab protection")
+    status = await request.app.state.workflow.protect(body)
+    return ProtectResponse(**body.model_dump(), status=status)
 
 
 @router.post("/security/retest", response_model=ResultsResponse, operation_id="retestSecurity", tags=["security"])
 async def retest_security(request: Request, body: RunReference) -> ResultsResponse:
-    _require_run(request, body.run_id, body.topology_version)
-    raise _unavailable("Lab observer")
+    return ResultsResponse(results=await request.app.state.workflow.retest(body))
 
 
 @router.get("/keys/status", response_model=KeysStatusResponse, operation_id="getKeyStatus", tags=["keys"])
-async def get_key_status() -> KeysStatusResponse:
-    raise _unavailable("Key provider status")
+async def get_key_status(request: Request) -> KeysStatusResponse:
+    return KeysStatusResponse(providers=await request.app.state.workflow.key_status())
 
 
-@router.post("/incidents", response_model=Incident, status_code=201, operation_id="createIncident", tags=["incidents"])
+@router.post(
+    "/incidents", response_model=Incident, status_code=201,
+    operation_id="createIncident", tags=["incidents"],
+)
 async def create_incident(request: Request, body: IncidentRequest) -> Incident:
-    _require_run(request, body.run_id, body.topology_version)
-    raise _unavailable("Incident simulation")
+    return await request.app.state.workflow.declare_incident(body, body.type, body.target_id)
 
 
 @router.post("/recovery/optimize", response_model=RecoveryPlan, operation_id="optimizeRecovery", tags=["recovery"])
 async def optimize_recovery(request: Request, body: RunReference) -> RecoveryPlan:
-    _require_run(request, body.run_id, body.topology_version)
-    raise _unavailable("Recovery optimizer")
+    return await request.app.state.workflow.optimize(body)
 
 
 @router.post(
@@ -136,31 +104,42 @@ async def optimize_recovery(request: Request, body: RunReference) -> RecoveryPla
     operation_id="executeRecovery", tags=["recovery"],
 )
 async def execute_recovery(request: Request, body: RecoveryExecuteRequest) -> RecoveryReceipt:
-    _require_run(request, body.run_id, body.topology_version)
-    raise _unavailable("Lab recovery executor")
+    return await request.app.state.workflow.execute(body, body.plan_id, body.plan_version)
+
+
+@router.post(
+    "/recovery/validate", response_model=ResultsResponse,
+    operation_id="validateRecovery", tags=["recovery"],
+)
+async def validate_recovery(request: Request, body: RunReference) -> ResultsResponse:
+    return ResultsResponse(results=await request.app.state.workflow.validate(body))
 
 
 @router.get("/results", response_model=ResultsResponse, operation_id="getResults", tags=["results"])
 async def get_results(request: Request, run_id: Identifier | None = None) -> ResultsResponse:
-    if run_id is not None:
-        _require_run(request, run_id)
-    raise _unavailable("Observation results")
+    return ResultsResponse(results=request.app.state.workflow.results(run_id))
+
+
+@router.post(
+    "/reports/generate", response_model=Report, status_code=201,
+    operation_id="generateReport", tags=["reports"],
+)
+async def generate_report(request: Request, body: RunReference) -> Report:
+    return await request.app.state.workflow.report(body)
 
 
 @router.get("/reports", response_model=ReportsResponse, operation_id="getReports", tags=["reports"])
 async def get_reports(request: Request, run_id: Identifier | None = None) -> ReportsResponse:
-    if run_id is not None:
-        _require_run(request, run_id)
-    raise _unavailable("Reporting")
+    return ReportsResponse(reports=request.app.state.workflow.reports(run_id))
 
 
-def create_app(database_path: Path | None = None) -> FastAPI:
+def create_app(database_path: Path | None = None, *, integrations: Integrations | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         path = database_path
         if path is None:
             path = Path(os.environ.get("ORBITALSHIELD_DB", ".orbitalshield/backend.sqlite3"))
-        application.state.store = StateStore(path)
+        application.state.workflow = Workflow(StateStore(path), integrations or Integrations())
         yield
 
     application = FastAPI(title="OrbitalShield C3-ORBIT", version="0.1.0", lifespan=lifespan)
@@ -169,14 +148,17 @@ def create_app(database_path: Path | None = None) -> FastAPI:
     async def health() -> HealthCheck:
         return HealthCheck()
 
-    @application.exception_handler(ContractError)
-    async def contract_error(_request: Request, error: ContractError) -> JSONResponse:
-        return JSONResponse(error.body.model_dump(mode="json"), status_code=error.status_code)
+    @application.exception_handler(WorkflowError)
+    async def workflow_error(_request: Request, error: WorkflowError) -> JSONResponse:
+        body = ErrorResponse(error=ErrorDetail(code=error.code, message=str(error)))
+        return JSONResponse(body.model_dump(mode="json"), status_code=WORKFLOW_ERRORS[error.code])
 
     @application.exception_handler(RequestValidationError)
     async def validation_error(_request: Request, _error: RequestValidationError) -> JSONResponse:
-        error = ContractError(422, "validation_error", "Request does not match the API contract")
-        return JSONResponse(error.body.model_dump(mode="json"), status_code=error.status_code)
+        body = ErrorResponse(error=ErrorDetail(
+            code="validation_error", message="Request does not match the API contract",
+        ))
+        return JSONResponse(body.model_dump(mode="json"), status_code=422)
 
     application.include_router(router)
     return application

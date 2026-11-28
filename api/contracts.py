@@ -4,7 +4,7 @@ from typing import Literal, Self
 
 from pydantic import model_validator
 
-from models.operations import IncidentType, RunReference, RunStatus, TestResult, Report, Finding
+from models.operations import IncidentType, RunReference, RunStatus, TestResult, Report, Finding, TopologyRisk
 from models.topology import ContractModel, Identifier, KeyProvider, RouteSecurityStatus, Topology
 
 
@@ -24,6 +24,10 @@ class ImportTopologyRequest(ContractModel):
 
 class FindingsResponse(ContractModel):
     findings: list[Finding]
+
+
+class TopologyRisksResponse(ContractModel):
+    findings: list[TopologyRisk]
 
 
 class ProtectResponse(RunReference):
@@ -52,7 +56,9 @@ class ReportsResponse(ContractModel):
     reports: list[Report]
 
 
-ErrorCode = Literal["validation_error", "missing_resource", "conflict", "dependency_unavailable"]
+ErrorCode = Literal[
+    "validation_error", "missing_resource", "conflict", "dependency_unavailable", "integration_failed"
+]
 
 
 class ErrorDetail(ContractModel):

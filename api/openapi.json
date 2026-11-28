@@ -138,7 +138,8 @@
               "validation_error",
               "missing_resource",
               "conflict",
-              "dependency_unavailable"
+              "dependency_unavailable",
+              "integration_failed"
             ],
             "title": "Code",
             "type": "string"
@@ -901,6 +902,16 @@
       "RunState": {
         "additionalProperties": false,
         "properties": {
+          "active_step": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunStage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "run_id": {
             "minLength": 1,
             "title": "Run Id",
@@ -930,6 +941,7 @@
       "RunStatus": {
         "enum": [
           "pending",
+          "running",
           "completed",
           "failed",
           "unavailable"
@@ -1234,6 +1246,71 @@
         ],
         "title": "Topology",
         "type": "object"
+      },
+      "TopologyRisk": {
+        "additionalProperties": false,
+        "properties": {
+          "client_id": {
+            "minLength": 1,
+            "title": "Client Id",
+            "type": "string"
+          },
+          "finding": {
+            "minLength": 1,
+            "title": "Finding",
+            "type": "string"
+          },
+          "message": {
+            "minLength": 1,
+            "title": "Message",
+            "type": "string"
+          },
+          "route_ids": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "title": "Route Ids",
+            "type": "array"
+          },
+          "severity": {
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "critical",
+              "unknown"
+            ],
+            "title": "Severity",
+            "type": "string"
+          }
+        },
+        "required": [
+          "client_id",
+          "route_ids",
+          "finding",
+          "severity",
+          "message"
+        ],
+        "title": "TopologyRisk",
+        "type": "object"
+      },
+      "TopologyRisksResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/TopologyRisk"
+            },
+            "title": "Findings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "findings"
+        ],
+        "title": "TopologyRisksResponse",
+        "type": "object"
       }
     }
   },
@@ -1297,6 +1374,16 @@
             },
             "description": "Invalid request"
           },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration failed or returned invalid data"
+          },
           "503": {
             "content": {
               "application/json": {
@@ -1357,6 +1444,16 @@
               }
             },
             "description": "Invalid request"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration failed or returned invalid data"
           },
           "503": {
             "content": {
@@ -1429,6 +1526,16 @@
             },
             "description": "Invalid request"
           },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration failed or returned invalid data"
+          },
           "503": {
             "content": {
               "application/json": {
@@ -1500,6 +1607,16 @@
             },
             "description": "Invalid request"
           },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration failed or returned invalid data"
+          },
           "503": {
             "content": {
               "application/json": {
@@ -1512,6 +1629,87 @@
           }
         },
         "summary": "Optimize Recovery",
+        "tags": [
+          "recovery"
+        ]
+      }
+    },
+    "/api/recovery/validate": {
+      "post": {
+        "operationId": "validateRecovery",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunReference"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource missing"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Version, state, or resource conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration failed or returned invalid data"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration unavailable"
+          }
+        },
+        "summary": "Validate Recovery",
         "tags": [
           "recovery"
         ]
@@ -1580,6 +1778,16 @@
             },
             "description": "Invalid request"
           },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration failed or returned invalid data"
+          },
           "503": {
             "content": {
               "application/json": {
@@ -1592,6 +1800,87 @@
           }
         },
         "summary": "Get Reports",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/reports/generate": {
+      "post": {
+        "operationId": "generateReport",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunReference"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource missing"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Version, state, or resource conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration failed or returned invalid data"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration unavailable"
+          }
+        },
+        "summary": "Generate Report",
         "tags": [
           "reports"
         ]
@@ -1660,6 +1949,16 @@
             },
             "description": "Invalid request"
           },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration failed or returned invalid data"
+          },
           "503": {
             "content": {
               "application/json": {
@@ -1674,6 +1973,89 @@
         "summary": "Get Results",
         "tags": [
           "results"
+        ]
+      }
+    },
+    "/api/runs/{run_id}": {
+      "get": {
+        "operationId": "getRun",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource missing"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Version, state, or resource conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration failed or returned invalid data"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration unavailable"
+          }
+        },
+        "summary": "Get Run",
+        "tags": [
+          "workflow"
         ]
       }
     },
@@ -1730,6 +2112,16 @@
               }
             },
             "description": "Invalid request"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration failed or returned invalid data"
           },
           "503": {
             "content": {
@@ -1802,6 +2194,16 @@
             },
             "description": "Invalid request"
           },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration failed or returned invalid data"
+          },
           "503": {
             "content": {
               "application/json": {
@@ -1872,6 +2274,16 @@
               }
             },
             "description": "Invalid request"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration failed or returned invalid data"
           },
           "503": {
             "content": {
@@ -1953,6 +2365,16 @@
             },
             "description": "Invalid request"
           },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration failed or returned invalid data"
+          },
           "503": {
             "content": {
               "application/json": {
@@ -2024,6 +2446,16 @@
             },
             "description": "Invalid request"
           },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration failed or returned invalid data"
+          },
           "503": {
             "content": {
               "application/json": {
@@ -2049,7 +2481,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FindingsResponse"
+                  "$ref": "#/components/schemas/TopologyRisksResponse"
                 }
               }
             },
@@ -2084,6 +2516,16 @@
               }
             },
             "description": "Invalid request"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Integration failed or returned invalid data"
           },
           "503": {
             "content": {

@@ -44,6 +44,7 @@ class RunStage(StrEnum):
 
 class RunStatus(StrEnum):
     PENDING = "pending"
+    RUNNING = "running"
     COMPLETED = "completed"
     FAILED = "failed"
     UNAVAILABLE = "unavailable"
@@ -57,6 +58,7 @@ class RunReference(ContractModel):
 class RunState(RunReference):
     stage: RunStage
     status: RunStatus
+    active_step: RunStage | None = None
 
 
 class Incident(RunReference):
@@ -64,6 +66,14 @@ class Incident(RunReference):
     type: IncidentType
     target_id: Identifier
     timestamp: UtcTimestamp
+
+
+class TopologyRisk(ContractModel):
+    client_id: Identifier
+    route_ids: list[Identifier]
+    finding: str = Field(min_length=1)
+    severity: Literal["low", "medium", "high", "critical", "unknown"]
+    message: str = Field(min_length=1)
 
 
 class Finding(ContractModel):
@@ -120,6 +130,8 @@ class TestResult(RunReference):
             or self.evidence_ref is None or self.completed_at is None
         ):
             raise ValueError("A pass requires expected and observed values, completion and evidence")
+        if self.verdict == TestVerdict.PASS and isinstance(self.expected, bool) and self.observed is not self.expected:
+            raise ValueError("A passing boolean observation must match the expected value")
         return self
 
 
