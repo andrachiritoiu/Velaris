@@ -20,11 +20,14 @@ Use [openapi.json](openapi.json) for client generation and request/response fiel
 | `GET /api/topology/risks` | — | `TopologyRisksResponse` |
 | `GET /api/runs/{run_id}` | `run_id` path parameter | `RunState` |
 | `GET /api/runs/{run_id}/evidence/{evidence_ref}` | Run ID and evidence reference | Sanitized lab evidence |
-| `POST /api/lab/demo` | Optional `incident_type` query | `201 LabDemoResponse` |
+| `POST /api/lab/demo` | Optional `incident_type` query, no body | `201 LabDemoResponse` in `p6` mode |
 | `POST /api/security/scan` | `RunReference` | `FindingsResponse` |
 | `POST /api/security/protect` | `RunReference` | `ProtectResponse` |
 | `POST /api/security/retest` | `RunReference` | `ResultsResponse` |
 | `GET /api/keys/status` | — | `KeysStatusResponse` |
+| `GET /api/keys/qkd/status` | — | P5 link status metadata, including `pqc_configured` |
+| `GET /api/keys/qkd/audit` | Optional `limit` | P5 redacted audit events |
+| `GET /api/keys/qkd/metrics` | Optional `history` | P5 QKD diagnostics |
 | `POST /api/incidents` | `RunReference` plus `type` and `target_id` | `201 Incident` |
 | `POST /api/recovery/optimize` | `RunReference` | `RecoveryPlan` |
 | `POST /api/recovery/execute` | `RunReference` plus `plan_id` and `plan_version` | `202 RecoveryReceipt` |
@@ -51,6 +54,10 @@ Errors use `{"error":{"code":"…","message":"…"}}`. Validation messages omit 
 
 `TestResult` has separate expected and observed values. A `pass` requires both values, a completion time and an evidence reference. For boolean checks the expected and observed values must match. Use `unknown` when the outcome is unavailable and `skipped` when a test was omitted. Unknown values are `null`. Reports include the RTO, the observed restoration time or `null`, evidence references, limitations and an estimated cost with currency when available.
 
+`POST /api/lab/demo` accepts `gateway_quarantined`, `satellite_loss`, or `qkd_unavailable` as `incident_type`. The default is `gateway_quarantined`. The response includes the run, topology, findings, incident, plan, execution receipt, results, report, recorded events, scan evidence references, crypto map, and key provider snapshot. Use its `crypto_map` and `key_providers` to display key state for that run. The `/api/keys/qkd/*` endpoints report the separate P5 diagnostic fixture.
+
+The evidence endpoint resolves a reference within its original `run_id`. It returns `404` for a missing run or proof record. In the integrated P6 response, `scan_evidence` maps route IDs to proof references and each observed test supplies its own `evidence_ref`. Pair a verified restoration with its accepted receiver verdict when replaying delivery. Use the optional `observation` on `Finding` and `TestResult` for inline data from the civilian staged slice. [Runtime modes and demo workflow](WORKFLOW.md#runtime-modes)
+
 ## Try topology import
 
 This empty fictional topology demonstrates the envelope with minimal data. A populated route needs one entry in each of the satellite, gateway, terminal and client collections.
@@ -66,10 +73,10 @@ curl -fsS http://127.0.0.1:8000/api/topology
 
 ```bash
 python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt -r requirements.p1.txt
+.venv/bin/python -m pip install -r requirements.integration.txt
 make openapi
 make test
 .venv/bin/python -m uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
-For the integrated lab, configure native liboqs before starting Uvicorn. Alternatively, run `docker compose up --build`. For a scoped native build and persistence check, run `bash scripts/p1-check-compose.sh`. Compose binds the API to `127.0.0.1:8000` and puts SQLite on its named volume. A direct Uvicorn run stores data in `.orbitalshield/backend.sqlite3`. Use `ORBITALSHIELD_DB` to override the database path. The test suite checks that the committed OpenAPI artifact matches the generated schema. [Native library setup](../docs/PQC.md#6-native-prerequisites)
+For the integrated lab, configure native liboqs before starting Uvicorn. To use the full Compose image, run `ORBITALSHIELD_BUILD_TARGET=p1-lab ORBITALSHIELD_LAB_MODE=p6 docker compose up --build`. Compose binds the API to `127.0.0.1:8000` and puts SQLite on its named volume. A direct Uvicorn run stores data in `.orbitalshield/backend.sqlite3`. Use `ORBITALSHIELD_DB` to override the database path. The test suite checks that the committed OpenAPI artifact matches the generated schema. [Native library setup](../docs/PQC.md#6-native-prerequisites) · [Compose checks](WORKFLOW.md#civilian-slice-and-compose-checks)

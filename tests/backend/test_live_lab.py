@@ -12,7 +12,7 @@ from main import create_app
 
 @asynccontextmanager
 async def live_client(database):
-    app = create_app(database, enable_lab=True)
+    app = create_app(database, lab_mode="p6")
     async with app.router.lifespan_context(app):
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://lab") as client:
             yield client

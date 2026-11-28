@@ -1,7 +1,10 @@
 services:
   backend:
-    build: .
+    build:
+      context: .
+      target: ${ORBITALSHIELD_BUILD_TARGET:-p1-lab}
     environment:
+      ORBITALSHIELD_LAB_MODE: ${ORBITALSHIELD_LAB_MODE:-p6}
       ORBITALSHIELD_DB: /var/lib/orbitalshield/backend.sqlite3
     ports:
       - "127.0.0.1:${ORBITALSHIELD_PORT:-8000}:8000"

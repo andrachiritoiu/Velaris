@@ -21,7 +21,7 @@ A run retains the immutable topology version used at import. Supply the same `ru
 - `GET /api/runs/{run_id}` returns the last completed stage, the latest attempt status and the active step while running.
 - SQLite claims each valid transition before calling an adapter. Concurrent or out-of-order requests receive `409`. A failed or unavailable attempt retains the last completed stage. Retrying the next allowed step reuses the same operation ID. Adapters with lab effects must use that ID to make a retry idempotent.
 - A cancelled or interrupted step remains `running` across process restarts because its external effects may be incomplete. Check and reset the fictional lab before starting a fresh run.
-- Incident creation validates the target against imported satellite, gateway or emulated QKD provider IDs and persists the declaration. Teammate adapters receive that declaration when applying the event to the graph or lab.
+- Incident creation validates the target against the run’s imported satellite, gateway or emulated QKD provider IDs. The workflow applies the incident through the configured hook and persists the declaration.
 - The executor receives the persisted plan and must return a completed receipt for that exact run and plan version. The observer writes evidence separately. Empty, unknown or failing retest or validation observations do not advance the workflow. Failed observations remain in the result history.
 - Reporting receives the persisted observations, plan, receipt and incident. P1 verifies that report results match the saved observations, that cited evidence exists in the run, and that restoration rows refer to known clients.
 
@@ -38,10 +38,32 @@ Inject asynchronous hooks with `create_app(database_path, integrations=Integrati
 | P7 Frontend | Consume OpenAPI over a local development proxy. Read runs, results and reports over HTTP. | Refresh client types for `active_step`, the three workflow operations, client-scoped graph risks, and typed `502` and `503` errors. |
 | P8 Results and reporting | `report(context)` returns a report from saved observations, with optional cost and recovery timing and explicit limitations. | Carry evidence refs through to the certificate and compare baseline and restored service without assuming missing values. |
 
-The P5 status adapter reads only link ID, online state and available key count. A link is available in this view when it is online and has at least one ready key. Keep a single owner for the public `/api/keys/status` route when bringing in the teammate router.
+## Runtime modes
 
-## Native Compose check
+Set `ORBITALSHIELD_LAB_MODE` when starting the backend. Each mode uses the same P1 workflow endpoints.
 
-Run `bash scripts/p1-check-compose.sh` from the repository. The script builds and starts a separate Compose project, checks health and OpenAPI, imports a fictional topology, and verifies that the saved run survives container recreation. It removes its own test project and volume on exit. The default check port is 18080 and can be overridden with `ORBITALSHIELD_PORT`.
+| Mode | Workflow and key state |
+| --- | --- |
+| `p6` | Default for native startup. The integrated P6 lab runs protection, incident handling, baseline recovery, independent validation, and evidence-backed reporting. Each run has its own lab state and key inventory. |
+| `pqc` | Civilian P2/P4/P6 slice through Retest, using P4’s authenticated PQC exchange. |
+| `qkd_emulated` | Civilian slice through Retest, using P6’s emulated inventory. P5’s diagnostic inventory is measured separately. |
+| `disabled` | P1 storage and API boundaries. Operations that require an unavailable adapter return `503`. |
 
-The default backend uses the integrated P6 lab. The one-call demo runs the same persisted workflow and exposes its observations and report. P6 provides baseline planning and evidence-backed reporting through the existing P3 and P8 adapter boundaries. [P6 backend integration](../docs/p6-backend-integration.md)
+In `p6` mode, `POST /api/lab/demo` runs the full workflow against a built-in fictional topology and creates a new run. Choose `gateway_quarantined`, `satellite_loss`, or `qkd_unavailable` using the `incident_type` query parameter. Gateway quarantine is the default. For the dashboard, the response supplies the run’s `crypto_map`, `key_providers`, and recorded events. Scan and test evidence can be opened with `GET /api/runs/{run_id}/evidence/{evidence_ref}`. SQLite preserves those proofs and the reported results across restarts. Active in-memory sessions and key inventories are recreated when the backend restarts. [P6 backend integration](../docs/p6-backend-integration.md)
+
+## P5 key status and outage handling
+
+P1’s `GET /api/keys/status` keeps its provider-list contract. The read-only P5 status, audit, and metrics endpoints under `/api/keys/qkd` describe the process-level P5 manager built from the P2 fixture. In `p6` mode, use the demo response’s key and crypto snapshots for the selected run. Its QKD incidents apply to that run’s inventory independently of the P5 diagnostic fixture.
+
+In the civilian slice and core runtime, a P5 link ID such as `QKD-GW-FRA` can serve as the imported `KeyProvider.id` and the target for `qkd_unavailable`. The adapter applies P5's audited offline and reserve-drain operations before the workflow records the incident. With native P4 prerequisites unavailable, detailed P5 status can report `pqc_configured: false` while emulated QKD remains available.
+
+## Civilian slice and Compose checks
+
+The civilian slice selects an eligible Emergency Services route from the P2 fixture and its recorded Galileo assessment. Run it in-process with `python -m orchestration.demo --mode pqc` or use `--mode qkd_emulated` for the emulated-QKD path. To exercise a running backend configured in civilian mode, pass `--url http://127.0.0.1:8000`. The command drives Import → Detect → Protect → Retest over the P1 API and prints the two P6 observations, actual cipher and key source, receiver outcome, evidence reference, recorded Galileo status, and P5 link status.
+
+```bash
+ORBITALSHIELD_BUILD_TARGET=p1-base ORBITALSHIELD_LAB_MODE=disabled bash scripts/p1-check-compose.sh
+bash scripts/p1-check-integration.sh
+```
+
+The first script checks health, OpenAPI, the unavailable integration boundary, and SQLite persistence across container recreation. The second builds the full image with native liboqs, runs its Python suites with networking disabled, and exercises the civilian slice against its loopback API. Both scripts use separate Compose projects and clean up their test volumes.

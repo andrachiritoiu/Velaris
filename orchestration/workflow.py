@@ -214,6 +214,8 @@ class Workflow:
             )
             if self.integrations.incident is not None:
                 await _invoke("Lab incident", self.integrations.incident, context, incident)
+            elif kind is IncidentType.QKD_UNAVAILABLE:
+                raise WorkflowError("dependency_unavailable", "QKD incident integration is unavailable")
             state.incident = incident
         return incident
 

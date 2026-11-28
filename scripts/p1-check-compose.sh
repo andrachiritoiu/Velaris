@@ -3,6 +3,8 @@ set -euo pipefail
 
 cd -- "$(dirname -- "$0")/.."
 export ORBITALSHIELD_PORT=${ORBITALSHIELD_PORT:-18080}
+export ORBITALSHIELD_BUILD_TARGET=p1-base
+export ORBITALSHIELD_LAB_MODE=disabled
 [[ $ORBITALSHIELD_PORT =~ ^[0-9]{1,5}$ ]]
 project="orbitalshield-p1-check-$(date +%s)-$$"
 compose=(docker compose -p "$project")

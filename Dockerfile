@@ -18,33 +18,51 @@ RUN mkdir /tmp/liboqs \
     && cmake --install /tmp/liboqs-build \
     && install -D -m 0644 /tmp/liboqs/LICENSE.txt /opt/liboqs/share/LICENSE.txt
 
-FROM python:3.12-slim
+FROM python:3.12-slim AS p1-base
 
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONPATH=/app/backend OQS_INSTALL_PATH=/opt/liboqs \
+    ORBITALSHIELD_LAB_MODE=disabled \
     ORBITALSHIELD_DB=/var/lib/orbitalshield/backend.sqlite3
 WORKDIR /app
 
-COPY --from=liboqs-build /opt/liboqs/lib/liboqs.so* /opt/liboqs/lib/
-COPY --from=liboqs-build /opt/liboqs/share/LICENSE.txt /opt/liboqs/share/LICENSE.txt
-COPY requirements.p1.txt requirements.txt ./
-RUN python -m pip install --no-cache-dir -r requirements.p1.txt -r requirements.txt \
+COPY requirements.p1.txt ./
+RUN python -m pip install --no-cache-dir -r requirements.p1.txt \
     && install -d -o 10001 -g 10001 /var/lib/orbitalshield
 
 COPY main.py .
 COPY api/ api/
 COPY models/ models/
 COPY orchestration/ orchestration/
-COPY lab/ lab/
-COPY validation/ validation/
 COPY security/ security/
+COPY data/topology_demo.json data/topology_demo.json
+
+USER 10001:10001
+EXPOSE 8000
+CMD ["python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+FROM p1-base AS p1-lab
+USER root
+ENV OQS_INSTALL_PATH=/opt/liboqs LD_LIBRARY_PATH=/opt/liboqs/lib \
+    PYTHONPATH=/app/backend:/app ORBITALSHIELD_LAB_MODE=p6
+COPY --from=liboqs-build /opt/liboqs/lib/liboqs.so* /opt/liboqs/lib/
+COPY --from=liboqs-build /opt/liboqs/share/LICENSE.txt /opt/liboqs/share/LICENSE.txt
+COPY requirements.txt requirements.integration.txt ./
+RUN python -m pip install --no-cache-dir -r requirements.integration.txt
 COPY backend/app/ backend/app/
 COPY graph/ graph/
 COPY space/ space/
+COPY lab/ lab/
+COPY validation/ validation/
 COPY data/ data/
 COPY reports/disclaimers.json reports/
-
 USER 10001:10001
 RUN --network=none python -c "import main, oqs; assert oqs.oqs_version() == '0.16.0'; assert 'ML-KEM-768' in oqs.get_enabled_kem_mechanisms(); assert 'ML-DSA-65' in oqs.get_enabled_sig_mechanisms()"
-EXPOSE 8000
-CMD ["python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+FROM p1-lab AS p1-tests
+COPY backend/tests/ backend/tests/
+COPY tests/ tests/
+COPY scripts/ scripts/
+COPY fixtures/ fixtures/
+CMD ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider"]
+
+FROM p1-lab AS backend

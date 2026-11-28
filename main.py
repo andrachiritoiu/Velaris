@@ -1,7 +1,7 @@
 """P1 FastAPI entry point for the fictional OrbitalShield lab."""
 
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import ExitStack, asynccontextmanager
 from dataclasses import fields, replace
 import os
 from pathlib import Path
@@ -16,9 +16,10 @@ from api.contracts import (
     IncidentRequest, KeysStatusResponse, ProtectResponse, RecoveryExecuteRequest,
     ReportsResponse, ResultsResponse, TopologyRisksResponse,
 )
-from models.operations import Finding, Incident, IncidentType, RecoveryPlan, RecoveryReceipt, Report, RunReference, RunState, TestResult
-from models.topology import ContractModel, Identifier, KeyProvider, Topology
-from orchestration.adapters.lab import LabAdapters
+from models.operations import (
+    Finding, Incident, IncidentType, RecoveryPlan, RecoveryReceipt, Report, RunReference, RunState, TestResult,
+)
+from models.topology import ContractModel, Identifier, KeyProvider, KeySource, Topology
 from orchestration.integrations import Integrations
 from orchestration.storage import StateStore
 from orchestration.workflow import Workflow, WorkflowError
@@ -172,7 +173,11 @@ async def get_reports(request: Request, run_id: Identifier | None = None) -> Rep
 
 
 def create_app(
-    database_path: Path | None = None, *, integrations: Integrations | None = None, enable_lab: bool = False,
+    database_path: Path | None = None,
+    *,
+    integrations: Integrations | None = None,
+    lab_mode: str = "disabled",
+    enable_qkd: bool = True,
 ) -> FastAPI:
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
@@ -180,19 +185,36 @@ def create_app(
         if path is None:
             path = Path(os.environ.get("ORBITALSHIELD_DB", ".orbitalshield/backend.sqlite3"))
         store = StateStore(path)
-        lab = LabAdapters(store) if enable_lab else None
-        configured = lab.integrations() if lab is not None else Integrations()
-        if integrations is not None:
-            overrides = {field.name: value for field in fields(Integrations)
-                         if (value := getattr(integrations, field.name)) is not None}
-            configured = replace(configured, **overrides)
-        application.state.lab = lab
-        application.state.workflow = Workflow(store, configured)
-        try:
+        with ExitStack() as resources:
+            lab = None
+            if lab_mode == "p6":
+                from orchestration.adapters.p6_workflow import LabAdapters
+
+                lab = LabAdapters(store)
+                resources.callback(lab.close)
+                services = lab.integrations()
+                if integrations is not None:
+                    overrides = {field.name: value for field in fields(Integrations)
+                                 if (value := getattr(integrations, field.name)) is not None}
+                    services = replace(services, **overrides)
+            elif integrations is not None:
+                services = integrations
+            elif lab_mode != "disabled":
+                from orchestration.adapters.demo import build_demo_integrations
+
+                services = build_demo_integrations(KeySource(lab_mode))
+            else:
+                services = Integrations()
+            if enable_qkd:
+                from orchestration.adapters.key_manager import build_qkd_services
+
+                qkd = build_qkd_services(resources)
+                application.state.qkd_manager = qkd.manager
+                if lab is None:
+                    services = qkd.attach(services)
+            application.state.lab = lab
+            application.state.workflow = Workflow(store, services)
             yield
-        finally:
-            if lab is not None:
-                lab.close()
 
     application = FastAPI(title="OrbitalShield C3-ORBIT", version="0.1.0", lifespan=lifespan)
 
@@ -213,7 +235,17 @@ def create_app(
         return JSONResponse(body.model_dump(mode="json"), status_code=422)
 
     application.include_router(router)
+    if enable_qkd:
+        from security.qkd_api import create_qkd_router
+
+        async def get_qkd_manager(request: Request):
+            return request.app.state.qkd_manager
+
+        qkd_router = create_qkd_router(get_qkd_manager)
+        if qkd_router.prefix != "/api/keys/qkd":
+            raise RuntimeError("Use the P5 router from current master with the /api/keys/qkd prefix")
+        application.include_router(qkd_router)
     return application
 
 
-app = create_app(enable_lab=True)
+app = create_app(lab_mode=os.environ.get("ORBITALSHIELD_LAB_MODE", "p6"))
