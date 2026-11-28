@@ -7,4 +7,4 @@
 ## Unu - "I have B2 in English."
 ## Altu - "I have C2 in German" 
 ## Bogdi - "I have C2 in your server"
-## Radu - "I have BMW, suche Shaorma"
+## Radu - "I habe BMW, suche Shaorma"
