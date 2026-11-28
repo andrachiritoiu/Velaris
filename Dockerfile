@@ -43,6 +43,7 @@ COPY data/galileo/ data/galileo/
 USER 10001:10001
 
 FROM p1-lab AS p1-tests
+COPY data/topology_demo.p1.json data/topology_demo.p1.json
 COPY backend/tests/ backend/tests/
 COPY tests/ tests/
 COPY scripts/ scripts/
