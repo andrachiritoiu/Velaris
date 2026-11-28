@@ -35,6 +35,7 @@ COPY models/ models/
 COPY orchestration/ orchestration/
 COPY security/ security/
 COPY security_evidence/ security_evidence/
+COPY crypto_benchmark/ crypto_benchmark/
 COPY data/topology_demo.json data/topology_demo.json
 
 USER 10001:10001

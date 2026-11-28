@@ -94,7 +94,7 @@ Run the end-to-end API checks with `python -m pytest -q tests/backend/test_live_
 
 ## Local verification
 
-- The merged app reported `761 passed, 1 xfailed, 1 warning` on Windows with native liboqs 0.16.0, OR-Tools 9.15.6755, and NetworkX 3.6.1. The expected failure covers report generation when every backup route is unusable. The warning concerns Starlette's HTTPX test client.
+- The merged app reported `772 passed, 1 xfailed, 1 warning` on Windows with native liboqs 0.16.0, OR-Tools 9.15.6755, and NetworkX 3.6.1. The expected failure covers report generation when every backup route is unusable. The warning concerns Starlette's HTTPX test client.
 - Seven P8 contract tests passed using actual `/api/results` and `/api/reports` responses from the native run. [P8 reporting contract](api_reporting_contract.md)
 - Native Uvicorn and Vite completed all three scenarios through the dashboard proxy. Each scenario saved five passing observer checks and returned a matching PQC delivery proof.
 - The dashboard's 10-route civilian fixture completed every staged API step. After gateway quarantine, CP-SAT returned three allocations and the receiver confirmed three deliveries.

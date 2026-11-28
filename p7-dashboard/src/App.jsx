@@ -13,6 +13,7 @@ import { buildScene } from './lib/topologyLayout'
 import { api } from './lib/api'
 import { QkdPanel } from './components/QkdPanel'
 import { SecurityReport } from './components/SecurityReport'
+import { CryptoBenchmark } from './components/CryptoBenchmark'
 
 const preview = { nodes, links, path: [], affected: null, log: [] }
 
@@ -246,6 +247,7 @@ function App() {
       {recorded?.run.stage && recorded.run.stage !== 'imported' && !builderOpen && (
         <ResponseBrief key={`${recorded.run.run_id}:${recorded.run.stage}:${recorded.run.status}`} runId={recorded.run.run_id} />
       )}
+      {!builderOpen && <CryptoBenchmark />}
       {!custom && <QkdPanel refreshKey={recorded?.run?.stage} />}
       <TransmissionTimeline busy={manual ? workflow.busy : busy} result={recorded} />
     </div>

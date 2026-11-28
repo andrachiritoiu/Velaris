@@ -119,6 +119,257 @@
         "title": "AuditEventOut",
         "type": "object"
       },
+      "BenchmarkConfig": {
+        "additionalProperties": false,
+        "properties": {
+          "include_raw_samples": {
+            "default": false,
+            "title": "Include Raw Samples",
+            "type": "boolean"
+          },
+          "max_additional_handshake_ms": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Additional Handshake Ms"
+          },
+          "max_handshake_bytes": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Handshake Bytes"
+          },
+          "measured_iterations": {
+            "default": 200,
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Measured Iterations",
+            "type": "integer"
+          },
+          "payload_sizes": {
+            "items": {
+              "exclusiveMinimum": 0.0,
+              "maximum": 4194304.0,
+              "type": "integer"
+            },
+            "title": "Payload Sizes",
+            "type": "array"
+          },
+          "scenarios": {
+            "items": {
+              "$ref": "#/components/schemas/NetworkScenario"
+            },
+            "title": "Scenarios",
+            "type": "array"
+          },
+          "warmup_iterations": {
+            "default": 20,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Warmup Iterations",
+            "type": "integer"
+          }
+        },
+        "title": "BenchmarkConfig",
+        "type": "object"
+      },
+      "BenchmarkList": {
+        "additionalProperties": false,
+        "properties": {
+          "benchmarks": {
+            "items": {
+              "$ref": "#/components/schemas/BenchmarkSummary"
+            },
+            "title": "Benchmarks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "benchmarks"
+        ],
+        "title": "BenchmarkList",
+        "type": "object"
+      },
+      "BenchmarkResult": {
+        "additionalProperties": false,
+        "properties": {
+          "application_version": {
+            "title": "Application Version",
+            "type": "string"
+          },
+          "benchmark_id": {
+            "title": "Benchmark Id",
+            "type": "string"
+          },
+          "classical": {
+            "$ref": "#/components/schemas/ProfileResult"
+          },
+          "comparisons": {
+            "items": {
+              "$ref": "#/components/schemas/ComparableMetric"
+            },
+            "title": "Comparisons",
+            "type": "array"
+          },
+          "config": {
+            "$ref": "#/components/schemas/BenchmarkConfig"
+          },
+          "environment": {
+            "$ref": "#/components/schemas/ExecutionEnvironment"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "git_commit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Git Commit"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "migration": {
+            "$ref": "#/components/schemas/MigrationAssessment"
+          },
+          "network": {
+            "items": {
+              "$ref": "#/components/schemas/NetworkResult"
+            },
+            "title": "Network",
+            "type": "array"
+          },
+          "payload_comparisons": {
+            "items": {
+              "$ref": "#/components/schemas/PayloadComparison"
+            },
+            "title": "Payload Comparisons",
+            "type": "array"
+          },
+          "pqc": {
+            "$ref": "#/components/schemas/ProfileResult"
+          },
+          "schema_version": {
+            "const": 1,
+            "default": 1,
+            "title": "Schema Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "benchmark_id",
+          "generated_at",
+          "application_version",
+          "git_commit",
+          "environment",
+          "config",
+          "classical",
+          "pqc",
+          "comparisons",
+          "payload_comparisons",
+          "network",
+          "migration",
+          "limitations"
+        ],
+        "title": "BenchmarkResult",
+        "type": "object"
+      },
+      "BenchmarkSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "benchmark_id": {
+            "title": "Benchmark Id",
+            "type": "string"
+          },
+          "classical_handshake_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classical Handshake Bytes"
+          },
+          "classical_handshake_median_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classical Handshake Median Ms"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "pqc_handshake_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pqc Handshake Bytes"
+          },
+          "pqc_handshake_median_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pqc Handshake Median Ms"
+          },
+          "schema_version": {
+            "title": "Schema Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "benchmark_id",
+          "generated_at",
+          "schema_version",
+          "classical_handshake_median_ms",
+          "pqc_handshake_median_ms",
+          "classical_handshake_bytes",
+          "pqc_handshake_bytes"
+        ],
+        "title": "BenchmarkSummary",
+        "type": "object"
+      },
       "BriefAction": {
         "additionalProperties": false,
         "properties": {
@@ -374,6 +625,92 @@
         "title": "Client",
         "type": "object"
       },
+      "ComparableMetric": {
+        "additionalProperties": false,
+        "properties": {
+          "absolute_difference": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Absolute Difference"
+          },
+          "classical": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classical"
+          },
+          "metric": {
+            "title": "Metric",
+            "type": "string"
+          },
+          "pqc": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pqc"
+          },
+          "ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ratio"
+          },
+          "relative_overhead_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relative Overhead Percent"
+          },
+          "unit": {
+            "enum": [
+              "ms",
+              "bytes",
+              "MiB/s",
+              "ratio",
+              "percent"
+            ],
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "metric",
+          "unit",
+          "classical",
+          "pqc",
+          "absolute_difference",
+          "relative_overhead_percent",
+          "ratio"
+        ],
+        "title": "ComparableMetric",
+        "type": "object"
+      },
       "CostEstimate": {
         "additionalProperties": false,
         "properties": {
@@ -490,6 +827,93 @@
           "error"
         ],
         "title": "ErrorResponse",
+        "type": "object"
+      },
+      "ExecutionEnvironment": {
+        "additionalProperties": false,
+        "properties": {
+          "cpu_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cpu Count"
+          },
+          "cryptography_version": {
+            "title": "Cryptography Version",
+            "type": "string"
+          },
+          "liboqs_python_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Liboqs Python Version"
+          },
+          "liboqs_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Liboqs Version"
+          },
+          "machine": {
+            "title": "Machine",
+            "type": "string"
+          },
+          "platform": {
+            "title": "Platform",
+            "type": "string"
+          },
+          "processor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Processor"
+          },
+          "python_implementation": {
+            "title": "Python Implementation",
+            "type": "string"
+          },
+          "python_version": {
+            "title": "Python Version",
+            "type": "string"
+          },
+          "system": {
+            "title": "System",
+            "type": "string"
+          }
+        },
+        "required": [
+          "platform",
+          "system",
+          "machine",
+          "processor",
+          "python_version",
+          "python_implementation",
+          "cpu_count",
+          "cryptography_version",
+          "liboqs_version",
+          "liboqs_python_version"
+        ],
+        "title": "ExecutionEnvironment",
         "type": "object"
       },
       "Finding": {
@@ -643,6 +1067,66 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HandshakeResult": {
+        "additionalProperties": false,
+        "properties": {
+          "authentication_outcome": {
+            "title": "Authentication Outcome",
+            "type": "boolean"
+          },
+          "encrypted_payload_exchange": {
+            "title": "Encrypted Payload Exchange",
+            "type": "boolean"
+          },
+          "messages": {
+            "minimum": 0.0,
+            "title": "Messages",
+            "type": "integer"
+          },
+          "raw_key_establishment_bytes": {
+            "minimum": 0.0,
+            "title": "Raw Key Establishment Bytes",
+            "type": "integer"
+          },
+          "raw_signature_bytes": {
+            "minimum": 0.0,
+            "title": "Raw Signature Bytes",
+            "type": "integer"
+          },
+          "sequential_round_trips": {
+            "minimum": 0.0,
+            "title": "Sequential Round Trips",
+            "type": "integer"
+          },
+          "serialization_overhead_bytes": {
+            "minimum": 0.0,
+            "title": "Serialization Overhead Bytes",
+            "type": "integer"
+          },
+          "serialized_bytes": {
+            "minimum": 0.0,
+            "title": "Serialized Bytes",
+            "type": "integer"
+          },
+          "session_established": {
+            "title": "Session Established",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "authentication_outcome",
+          "session_established",
+          "encrypted_payload_exchange",
+          "messages",
+          "sequential_round_trips",
+          "serialized_bytes",
+          "raw_key_establishment_bytes",
+          "raw_signature_bytes",
+          "serialization_overhead_bytes"
+        ],
+        "title": "HandshakeResult",
         "type": "object"
       },
       "HealthCheck": {
@@ -1180,6 +1664,346 @@
         "title": "LinkStatus",
         "type": "object"
       },
+      "MigrationAssessment": {
+        "additionalProperties": false,
+        "properties": {
+          "additional_handshake_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Additional Handshake Bytes"
+          },
+          "additional_handshake_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Additional Handshake Ms"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "outcome": {
+            "enum": [
+              "informational",
+              "within_threshold",
+              "exceeds_threshold"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "relative_handshake_bytes_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relative Handshake Bytes Percent"
+          },
+          "relative_handshake_latency_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relative Handshake Latency Percent"
+          },
+          "thresholds": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Thresholds",
+            "type": "object"
+          }
+        },
+        "required": [
+          "outcome",
+          "additional_handshake_ms",
+          "additional_handshake_bytes",
+          "relative_handshake_latency_percent",
+          "relative_handshake_bytes_percent",
+          "thresholds",
+          "notes"
+        ],
+        "title": "MigrationAssessment",
+        "type": "object"
+      },
+      "NetworkResult": {
+        "additionalProperties": false,
+        "properties": {
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Assumptions",
+            "type": "array"
+          },
+          "handshake_bytes": {
+            "title": "Handshake Bytes",
+            "type": "integer"
+          },
+          "modeled_handshake_latency_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modeled Handshake Latency Ms"
+          },
+          "packet_loss_modeled": {
+            "default": false,
+            "title": "Packet Loss Modeled",
+            "type": "boolean"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/ProfileKind"
+          },
+          "scenario": {
+            "title": "Scenario",
+            "type": "string"
+          },
+          "sequential_round_trips": {
+            "title": "Sequential Round Trips",
+            "type": "integer"
+          },
+          "transmission_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transmission Ms"
+          }
+        },
+        "required": [
+          "scenario",
+          "profile",
+          "transmission_ms",
+          "modeled_handshake_latency_ms",
+          "handshake_bytes",
+          "sequential_round_trips",
+          "assumptions"
+        ],
+        "title": "NetworkResult",
+        "type": "object"
+      },
+      "NetworkScenario": {
+        "additionalProperties": false,
+        "properties": {
+          "bandwidth_mbps": {
+            "exclusiveMinimum": 0.0,
+            "title": "Bandwidth Mbps",
+            "type": "number"
+          },
+          "description": {
+            "minLength": 1,
+            "title": "Description",
+            "type": "string"
+          },
+          "illustrative": {
+            "default": true,
+            "title": "Illustrative",
+            "type": "boolean"
+          },
+          "jitter_ms": {
+            "default": 0.0,
+            "minimum": 0.0,
+            "title": "Jitter Ms",
+            "type": "number"
+          },
+          "name": {
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "packet_loss_percent": {
+            "default": 0.0,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Packet Loss Percent",
+            "type": "number"
+          },
+          "round_trip_ms": {
+            "minimum": 0.0,
+            "title": "Round Trip Ms",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "bandwidth_mbps",
+          "round_trip_ms"
+        ],
+        "title": "NetworkScenario",
+        "type": "object"
+      },
+      "OperationStats": {
+        "additionalProperties": false,
+        "properties": {
+          "failed_samples": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Failed Samples",
+            "type": "integer"
+          },
+          "maximum": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maximum"
+          },
+          "mean": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean"
+          },
+          "median": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median"
+          },
+          "minimum": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum"
+          },
+          "p95": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P95"
+          },
+          "p99": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P99"
+          },
+          "sample_count": {
+            "minimum": 0.0,
+            "title": "Sample Count",
+            "type": "integer"
+          },
+          "samples": {
+            "minimum": 0.0,
+            "title": "Samples",
+            "type": "integer"
+          },
+          "samples_exported": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Samples Exported"
+          },
+          "standard_deviation": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Standard Deviation"
+          },
+          "unit": {
+            "const": "ms",
+            "default": "ms",
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "samples",
+          "sample_count"
+        ],
+        "title": "OperationStats",
+        "type": "object"
+      },
       "OverallStatus": {
         "enum": [
           "PASS",
@@ -1190,6 +2014,109 @@
         ],
         "title": "OverallStatus",
         "type": "string"
+      },
+      "PayloadComparison": {
+        "additionalProperties": false,
+        "properties": {
+          "ciphertext_size": {
+            "$ref": "#/components/schemas/ComparableMetric"
+          },
+          "decryption_throughput": {
+            "$ref": "#/components/schemas/ComparableMetric"
+          },
+          "decryption_time": {
+            "$ref": "#/components/schemas/ComparableMetric"
+          },
+          "encrypted_overhead": {
+            "$ref": "#/components/schemas/ComparableMetric"
+          },
+          "encryption_throughput": {
+            "$ref": "#/components/schemas/ComparableMetric"
+          },
+          "encryption_time": {
+            "$ref": "#/components/schemas/ComparableMetric"
+          },
+          "payload_size_bytes": {
+            "title": "Payload Size Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "payload_size_bytes",
+          "encryption_time",
+          "decryption_time",
+          "encryption_throughput",
+          "decryption_throughput",
+          "ciphertext_size",
+          "encrypted_overhead"
+        ],
+        "title": "PayloadComparison",
+        "type": "object"
+      },
+      "PayloadResult": {
+        "additionalProperties": false,
+        "properties": {
+          "authentication_tag_bytes": {
+            "minimum": 0.0,
+            "title": "Authentication Tag Bytes",
+            "type": "integer"
+          },
+          "ciphertext_size_bytes": {
+            "minimum": 1.0,
+            "title": "Ciphertext Size Bytes",
+            "type": "integer"
+          },
+          "decryption": {
+            "$ref": "#/components/schemas/OperationStats"
+          },
+          "decryption_throughput_mib_s": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decryption Throughput Mib S"
+          },
+          "encryption": {
+            "$ref": "#/components/schemas/OperationStats"
+          },
+          "encryption_throughput_mib_s": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Encryption Throughput Mib S"
+          },
+          "payload_size_bytes": {
+            "exclusiveMinimum": 0.0,
+            "title": "Payload Size Bytes",
+            "type": "integer"
+          },
+          "total_encrypted_overhead_bytes": {
+            "minimum": 0.0,
+            "title": "Total Encrypted Overhead Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "payload_size_bytes",
+          "encryption",
+          "decryption",
+          "ciphertext_size_bytes",
+          "authentication_tag_bytes",
+          "total_encrypted_overhead_bytes"
+        ],
+        "title": "PayloadResult",
+        "type": "object"
       },
       "PerformanceMetrics": {
         "additionalProperties": false,
@@ -1388,6 +2315,91 @@
           "added_total"
         ],
         "title": "PoolStats",
+        "type": "object"
+      },
+      "ProfileKind": {
+        "enum": [
+          "classical",
+          "pqc"
+        ],
+        "title": "ProfileKind",
+        "type": "string"
+      },
+      "ProfileResult": {
+        "additionalProperties": false,
+        "properties": {
+          "authentication": {
+            "title": "Authentication",
+            "type": "string"
+          },
+          "handshake": {
+            "$ref": "#/components/schemas/HandshakeResult"
+          },
+          "key_derivation": {
+            "title": "Key Derivation",
+            "type": "string"
+          },
+          "key_establishment": {
+            "title": "Key Establishment",
+            "type": "string"
+          },
+          "operations": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/OperationStats"
+            },
+            "title": "Operations",
+            "type": "object"
+          },
+          "payload_encryption": {
+            "title": "Payload Encryption",
+            "type": "string"
+          },
+          "payloads": {
+            "items": {
+              "$ref": "#/components/schemas/PayloadResult"
+            },
+            "title": "Payloads",
+            "type": "array"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/ProfileKind"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "resources": {
+            "$ref": "#/components/schemas/ResourceUsage"
+          },
+          "sizes": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Sizes",
+            "type": "object"
+          }
+        },
+        "required": [
+          "profile",
+          "key_establishment",
+          "authentication",
+          "key_derivation",
+          "payload_encryption",
+          "provider",
+          "operations",
+          "sizes",
+          "handshake",
+          "payloads",
+          "resources"
+        ],
+        "title": "ProfileResult",
         "type": "object"
       },
       "ProtectResponse": {
@@ -1853,6 +2865,44 @@
         "title": "ResourceStatus",
         "type": "string"
       },
+      "ResourceUsage": {
+        "additionalProperties": false,
+        "properties": {
+          "cpu_time_ms": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cpu Time Ms"
+          },
+          "measurement_scope": {
+            "title": "Measurement Scope",
+            "type": "string"
+          },
+          "peak_traced_memory_bytes": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peak Traced Memory Bytes"
+          }
+        },
+        "required": [
+          "measurement_scope"
+        ],
+        "title": "ResourceUsage",
+        "type": "object"
+      },
       "ResponseBrief": {
         "additionalProperties": false,
         "properties": {
@@ -2248,6 +3298,18 @@
       "SecurityReport": {
         "additionalProperties": false,
         "properties": {
+          "benchmark_evidence": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Benchmark Evidence"
+          },
           "cryptographic_configuration": {
             "$ref": "#/components/schemas/CryptographicConfiguration"
           },
@@ -4008,6 +5070,212 @@
         "summary": "Generate Response Brief",
         "tags": [
           "reports"
+        ]
+      }
+    },
+    "/api/security/benchmarks": {
+      "get": {
+        "operationId": "listCryptoBenchmarks",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BenchmarkList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Crypto Benchmarks",
+        "tags": [
+          "security-benchmark"
+        ]
+      },
+      "post": {
+        "operationId": "runCryptoBenchmark",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/BenchmarkConfig"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Config"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BenchmarkResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run Crypto Benchmark",
+        "tags": [
+          "security-benchmark"
+        ]
+      }
+    },
+    "/api/security/benchmarks/{benchmark_id}": {
+      "get": {
+        "operationId": "getCryptoBenchmark",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "benchmark_id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "Benchmark Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BenchmarkResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Crypto Benchmark",
+        "tags": [
+          "security-benchmark"
+        ]
+      }
+    },
+    "/api/security/benchmarks/{benchmark_id}/export/csv": {
+      "get": {
+        "operationId": "exportCryptoBenchmarkCsv",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "benchmark_id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "Benchmark Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export Crypto Benchmark Csv",
+        "tags": [
+          "security-benchmark"
+        ]
+      }
+    },
+    "/api/security/benchmarks/{benchmark_id}/export/json": {
+      "get": {
+        "operationId": "exportCryptoBenchmarkJson",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "benchmark_id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "Benchmark Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export Crypto Benchmark Json",
+        "tags": [
+          "security-benchmark"
         ]
       }
     },
