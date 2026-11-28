@@ -1,0 +1,2 @@
+# P3 -- Recovery optimizer (OR-Tools CP-SAT). Install on top of requirements.p1.txt.
+ortools==9.15.6755

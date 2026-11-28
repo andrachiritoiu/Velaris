@@ -1,0 +1,233 @@
+{
+  "benchmarks": {
+    "authenticated_handshake": {
+      "max": 4560700,
+      "mean": 1761066.0,
+      "median": 1602100.0,
+      "min": 1120200,
+      "p95": 2673900.0,
+      "samples": 100,
+      "unit": "ns"
+    },
+    "hkdf_sha256_derive": {
+      "max": 9200,
+      "mean": 8608.0,
+      "median": 8600.0,
+      "min": 8300,
+      "p95": 9000.0,
+      "samples": 100,
+      "unit": "ns"
+    },
+    "mldsa_65_keygen": {
+      "max": 368300,
+      "mean": 157663.0,
+      "median": 146100.0,
+      "min": 142400,
+      "p95": 199800.0,
+      "samples": 100,
+      "unit": "ns"
+    },
+    "mldsa_65_sign": {
+      "max": 1445800,
+      "mean": 372270.0,
+      "median": 299250.0,
+      "min": 165800,
+      "p95": 794400.0,
+      "samples": 100,
+      "unit": "ns"
+    },
+    "mldsa_65_verify": {
+      "max": 206900,
+      "mean": 96915.0,
+      "median": 93400.0,
+      "min": 92300,
+      "p95": 105500.0,
+      "samples": 100,
+      "unit": "ns"
+    },
+    "mlkem_768_decapsulation": {
+      "max": 102200,
+      "mean": 38537.0,
+      "median": 36500.0,
+      "min": 35700,
+      "p95": 41800.0,
+      "samples": 100,
+      "unit": "ns"
+    },
+    "mlkem_768_encapsulation": {
+      "max": 1802100,
+      "mean": 133615.0,
+      "median": 90050.0,
+      "min": 83900,
+      "p95": 200600.0,
+      "samples": 100,
+      "unit": "ns"
+    },
+    "mlkem_768_keygen": {
+      "max": 422900,
+      "mean": 99995.0,
+      "median": 89600.0,
+      "min": 80000,
+      "p95": 127100.0,
+      "samples": 100,
+      "unit": "ns"
+    },
+    "session_establishment": {
+      "max": 5119900,
+      "mean": 1813065.0,
+      "median": 1674100.0,
+      "min": 1307900,
+      "p95": 2325300.0,
+      "samples": 100,
+      "unit": "ns"
+    },
+    "session_rotation": {
+      "max": 4559200,
+      "mean": 1740651.0,
+      "median": 1621700.0,
+      "min": 1200600,
+      "p95": 2594600.0,
+      "samples": 100,
+      "unit": "ns"
+    }
+  },
+  "config": {
+    "link_id": "bench-link",
+    "measured_iterations": 100,
+    "qkd": "emulated BB84 by P5 (not physical QKD)",
+    "timer": "time.perf_counter_ns",
+    "transport": "in-process direct calls (no network)",
+    "warmup_iterations": 5
+  },
+  "environment": {
+    "cpu_count": 12,
+    "cryptography_version": "50.0.2",
+    "liboqs_python_version": "0.16.0.2",
+    "liboqs_version": "0.16.0",
+    "machine": "AMD64",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
+    "python_implementation": "CPython",
+    "python_version": "3.12.8",
+    "release": "11",
+    "system": "Windows"
+  },
+  "fallback": {
+    "key_source": "PQC",
+    "note": "Measured from QKD availability detection through P6 AES-GCM authentication and payload validation.",
+    "payload_verified": true,
+    "phases": {
+      "aes_gcm_delivery": {
+        "max": 490300,
+        "mean": 31508.0,
+        "median": 23200.0,
+        "min": 19300,
+        "p95": 40800.0,
+        "samples": 100,
+        "unit": "ns"
+      },
+      "fallback_key_issue": {
+        "max": 4029100,
+        "mean": 1913048.0,
+        "median": 1805800.0,
+        "min": 1221400,
+        "p95": 2887500.0,
+        "samples": 100,
+        "unit": "ns"
+      },
+      "peer_key_retrieval": {
+        "max": 265100,
+        "mean": 37554.0,
+        "median": 31650.0,
+        "min": 25400,
+        "p95": 51000.0,
+        "samples": 100,
+        "unit": "ns"
+      }
+    },
+    "qkd_state": "unavailable (empty emulated P5 pool)",
+    "recovery": {
+      "max": 4185600,
+      "mean": 1982110.0,
+      "median": 1860950.0,
+      "min": 1270000,
+      "p95": 2981600.0,
+      "samples": 100,
+      "unit": "ns"
+    }
+  },
+  "generated_at_utc": "2026-11-28T16:20:23.983092+00:00",
+  "notes": [
+    "All times are nanosecond wall-clock samples on one machine.",
+    "Crypto primitives are benchmarked separately from the full handshake; in-process transport overhead is Python dispatch.",
+    "QKD is emulated by P5; results are not operational satellite performance.",
+    "No key material, ciphertext, or secret is recorded."
+  ],
+  "object_sizes": {
+    "hkdf_sha256_output": {
+      "bytes": 32,
+      "expected": 32,
+      "unit": "bytes",
+      "verified": true
+    },
+    "hkdf_sha256_salt": {
+      "bytes": 32,
+      "expected": 32,
+      "unit": "bytes",
+      "verified": true
+    },
+    "mldsa_65_public_key": {
+      "bytes": 1952,
+      "expected": 1952,
+      "unit": "bytes",
+      "verified": true
+    },
+    "mldsa_65_secret_key": {
+      "bytes": 4032,
+      "expected": 4032,
+      "unit": "bytes",
+      "verified": true
+    },
+    "mldsa_65_signature": {
+      "bytes": 3309,
+      "expected": 3309,
+      "unit": "bytes",
+      "verified": true
+    },
+    "mlkem_768_ciphertext": {
+      "bytes": 1088,
+      "expected": 1088,
+      "unit": "bytes",
+      "verified": true
+    },
+    "mlkem_768_public_key": {
+      "bytes": 1184,
+      "expected": 1184,
+      "unit": "bytes",
+      "verified": true
+    },
+    "mlkem_768_secret_key": {
+      "bytes": 2400,
+      "expected": 2400,
+      "unit": "bytes",
+      "verified": true
+    },
+    "mlkem_768_shared_secret": {
+      "bytes": 32,
+      "expected": 32,
+      "unit": "bytes",
+      "verified": true
+    }
+  },
+  "schema_version": 1,
+  "transmission_sizes": {
+    "confirmation_mac": 32,
+    "offer_payload": 2805,
+    "offer_signature": 3309,
+    "response_payload": 2696,
+    "response_signature": 3309,
+    "total_handshake": 12151,
+    "transcript_hash": 32,
+    "unit": "bytes"
+  }
+}

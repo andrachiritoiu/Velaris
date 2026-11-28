@@ -1,12 +1,12 @@
 # P4 — Post-Quantum Cryptography (PQC)
 
-> **Status:** P4-01 through P4-04 and P4-06 through P4-11.1 are complete
+> **Status:** P4-01 through P4-04 and P4-06 through P4-12 are complete
 > on Windows. P4-05 was folded into P4-06 (`authentication.py`). P4-08
 > implements P5's real `KeyProvider` contract; P4-10 validates authorized
 > QKD-to-PQC fallback through P5's KeyManager/bridge and P6's real
 > AES-256-GCM; P4-11 adds security regression coverage; P4-11.1 binds
-> sessions/keys to `link_id` and corrects the P5 integration record.
-> Network transport remains out of scope for P4.
+> sessions/keys to `link_id`; P4-12 benchmarks the subsystem and finalizes
+> this documentation. Network transport remains out of scope for P4.
 
 ## 1. Purpose of the P4 module
 
@@ -31,7 +31,7 @@ provide physical quantum key distribution.
 
 ## 2. Current repository structure
 
-After P4-11:
+After P4-12:
 
 ```text
 fmi-space-project/
@@ -58,20 +58,19 @@ fmi-space-project/
 │       ├── test_handshake.py         # P4-06 handshake tests
 │       ├── test_session.py           # P4-07 session tests
 │       ├── test_pqc_provider.py      # P4-08 P5 integration tests
-│       ├── test_pqc_communication.py # P4-09 communication tests (P6 AAD/key)
+│       ├── test_pqc_communication.py # P4-09 communication tests
 │       ├── test_pqc_fallback.py      # P4-10 QKD-to-PQC fallback tests
-│       └── test_authentication.py    # P4-11 ML-DSA-65 security tests
+│       ├── test_authentication.py    # P4-11 ML-DSA-65 security tests
+│       └── test_pqc_benchmark.py     # P4-12 benchmark schema tests
+├── benchmarks/
+│   ├── pqc_benchmark.py              # reproducible benchmark harness
+│   └── results/
+│       └── pqc_benchmark.json        # machine-readable results
 ├── docs/
 │   └── PQC.md                        # this document
 └── scripts/
     ├── check_pqc_environment.py      # environment verification
     └── ml_kem_smoke_test.py          # provider-based demonstration
-```
-
-Planned for later P4 tasks (not created yet):
-
-```text
-benchmarks/pqc_benchmark.py              # later task
 ```
 
 No PQC implementation existed in the repository before P4-01. No team
@@ -1611,7 +1610,153 @@ real.
 - No production network transport, persistence, or remote session-close.
 - QKD remains emulated by P5; no physical QKD or certified hardware.
 
-## 25. Next task: P4-12
+## 25. P4-12 — Benchmark & Final Documentation
 
-P4-12 is not started. Link-bound PQC sessions and P5 integration are
-validated; production network/transport work remains out of scope.
+**Status: complete.** Harness at `benchmarks/pqc_benchmark.py`; results at
+`benchmarks/results/pqc_benchmark.json`; schema tests at
+`backend/tests/test_pqc_benchmark.py`.
+
+### 25.1 Reproduction
+
+```powershell
+.\.venv\Scripts\python.exe benchmarks\pqc_benchmark.py
+.\.venv\Scripts\python.exe -m pytest backend\tests\test_pqc_benchmark.py -v
+```
+
+Defaults: 5 warm-up iterations, 100 measured iterations, results written
+to `benchmarks/results/pqc_benchmark.json`. Options: `--iterations`,
+`--warmup`, `--output`.
+
+### 25.2 Measurements and method
+
+`time.perf_counter_ns`; statistics are median, mean, p95 (nearest-rank),
+minimum, maximum, sample count, unit `ns`. Object sizes are checked
+against standardized values and the run aborts on mismatch. No key,
+ciphertext, or secret is recorded. Crypto primitives are measured
+separately from the full handshake; handshake/session/fallback timings
+use direct in-process transport, so transport overhead is Python method
+dispatch, not simulated network latency.
+
+**Environment (this run):** Windows 11 build 10.0.26300; Intel64 Family 6
+Model 154 Stepping 4; 12 logical CPUs; Python 3.12.8; liboqs-python
+0.16.0.2; native liboqs 0.16.0; cryptography 50.0.2.
+
+### 25.3 Benchmark results
+
+100 samples each, nanoseconds (median / mean / p95 / min / max):
+
+| Operation | Median | Mean | p95 | Min | Max |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| ML-KEM-768 key generation | 89,600 | 99,995 | 127,100 | 80,000 | 422,900 |
+| ML-KEM-768 encapsulation | 90,050 | 133,615 | 200,600 | 83,900 | 1,802,100 |
+| ML-KEM-768 decapsulation | 36,500 | 38,537 | 41,800 | 35,700 | 102,200 |
+| ML-DSA-65 key generation | 146,100 | 157,663 | 199,800 | 142,400 | 368,300 |
+| ML-DSA-65 signing | 299,250 | 372,270 | 794,400 | 165,800 | 1,445,800 |
+| ML-DSA-65 verification | 93,400 | 96,915 | 105,500 | 92,300 | 206,900 |
+| HKDF-SHA256 derivation | 8,600 | 8,608 | 9,000 | 8,300 | 9,200 |
+| Complete authenticated handshake | 1,602,100 | 1,761,066 | 2,673,900 | 1,120,200 | 4,560,700 |
+| Session establishment | 1,674,100 | 1,813,065 | 2,325,300 | 1,307,900 | 5,119,900 |
+| Session rotation | 1,621,700 | 1,740,651 | 2,594,600 | 1,200,600 | 4,559,200 |
+| QKD-to-PQC fallback recovery | 1,860,950 | 1,982,110 | 2,981,600 | 1,270,000 | 4,185,600 |
+
+Fallback phases (median ns): key issue/decision 1,805,800; peer key
+retrieval 31,650; P6 AES-GCM delivery 23,200. Fallback is measured from
+QKD availability detection through P6 AES-GCM authentication and
+payload validation (100/100 verified). The emulated QKD pool was
+unavailable, so P5 selected authorized PQC fallback each time.
+
+### 25.4 Standardized object sizes (verified)
+
+| Object | Bytes |
+| --- | ---: |
+| ML-KEM-768 encapsulation (public) key | 1184 |
+| ML-KEM-768 decapsulation (private) key | 2400 |
+| ML-KEM-768 KEM ciphertext | 1088 |
+| ML-KEM-768 shared secret | 32 |
+| ML-DSA-65 public key | 1952 |
+| ML-DSA-65 private key | 4032 |
+| ML-DSA-65 signature | 3309 |
+| HKDF-SHA256 salt / output | 32 / 32 |
+
+### 25.5 Handshake transmission sizes (measured)
+
+| Component | Bytes |
+| --- | ---: |
+| Offer payload | 2805 |
+| Offer ML-DSA-65 signature | 3309 |
+| Response payload | 2696 |
+| Response ML-DSA-65 signature | 3309 |
+| Confirmation MAC | 32 |
+| Transcript hash | 32 |
+| **Total handshake bytes** | **12151** |
+
+Payload sizes depend on identifier/session lengths; the KEM public key
+(1184 B) and ciphertext (1088 B) are carried inside the offer/response.
+
+### 25.6 Architecture and API summary
+
+| Layer | Responsibility |
+| --- | --- |
+| `app.security.pqc` | `MLKEMProvider.metadata()`, `create_receiver()`, `encapsulate(pk)`; `MLKEMReceiver.generate_keypair()`, `public_key`, `decapsulate(ct)`, `close()` |
+| `app.security.authentication` | `MLDSASigningKey.generate()`, `public_key`, `sign(msg)`, `metadata()`; `verify_signature(pk, msg, sig)`; out-of-band `TrustStore` |
+| `app.security.key_derivation` | `SessionContext`; `derive_session_key`, `derive_directional_session_keys`, `derive_confirmation_key` |
+| `app.security.handshake` | `HandshakeEndpoint.create_offer(session_id, peer_id, link_id=None)`, `accept_offer`, `finalize_handshake`, `confirm_session`, `close` |
+| `app.security.session` | `SessionManager.establish(peer_id, link_id=...)`, `accept_offer`, `receive_confirmation`, `get_key`, `rotate`, `close`, `expire_sessions` |
+| `app.security.pqc_provider` | P5 `KeyProvider` (`source=PQC`, `get_key`, `get_key_by_id`, `is_available`) plus directional/rotate/invalidate extensions and link-bound sessions |
+| `app.security.communication_adapter` | Endpoint-local TX/RX key views for P6 |
+
+Setup/environment commands remain in sections 6–10. Integration contracts:
+P5 `security/pqc_bridge.py` routes a central `KeyManager` to endpoint-local
+providers; P6 consumes adapter keys through `security.encryption.Traffic`.
+All sessions/keys are bound to `link_id` (section 24).
+
+### 25.7 Security guarantees and honest distinctions
+
+- Genuine ML-KEM-768 (FIPS 203), ML-DSA-65 (FIPS 204), HKDF-SHA256
+  (RFC 5869), and P6 AES-256-GCM; no custom cryptography.
+- ML-DSA signatures, canonical transcript binding, HKDF salt = transcript
+  hash, and HMAC mutual confirmation precede key release.
+- Directional key separation and `link_id` binding prevent cross-direction
+  and cross-link reuse; duplicate/reversed endpoint pairs are link-bound.
+- Fail closed: invalid signatures/transcripts, wrong receiver/ciphertext,
+  bad AAD/keys, replay, expired/closed/unbound sessions, and unauthorized
+  fallback are rejected. No plaintext fallback.
+- **Real integration:** P5 KeyManager/bridge and P6 AES-GCM/replay for
+  fallback and post-fallback traffic. The P4-09 stub remains only in its
+  isolated historical tests.
+- **Emulated, not physical:** QKD is P5's BB84 emulator with synthetic
+  data; no photons, certified hardware, or physical QKD.
+- **Lab, not operational:** single Windows machine, in-process transport,
+  synthetic identities; timings are not satellite link latency.
+
+### 25.8 Known limitations
+
+- liboqs is not a FIPS-certified cryptographic module; this is a hackathon
+  proof of concept, not a production-certified system.
+- Python cannot guarantee zeroization of immutable secret bytes.
+- No production network transport, persistence, remote session-close,
+  nonce/AAD ownership in P4, or QKD key-pool policy.
+- Benchmark results are one machine/run; use them for relative laboratory
+  comparison, not operational SLAs.
+- pytest-cov is not installed, so coverage percentage is unavailable.
+- Not a formal cryptographic protocol proof.
+
+### 25.9 Validation summary
+
+- Benchmark: **100/100** fallback deliveries validated; JSON schema and
+  all standardized sizes verified.
+- Full P4 regression: **160 passed**.
+- Combined P4 + P5 security: **413 passed**, 0 skipped (1 Starlette
+  deprecation warning from FastAPI TestClient/httpx).
+- P5 bridge + integration + demo: **18 passed**.
+- P4↔P6 lab: **1 passed**.
+- P5 contract + KeyManager: **50 passed**.
+- Pyright 1.1.414 on benchmark/tests: **0 errors, 0 warnings**.
+- Environment: READY.
+
+## 26. Next task: P4-13
+
+P4-13 is not started. The PQC subsystem, integrations, security regression
+suite, benchmark, and documentation are complete for the current
+laboratory architecture; production network/transport work remains out of
+scope.
