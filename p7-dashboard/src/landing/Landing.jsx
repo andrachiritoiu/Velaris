@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Lenis from 'lenis'
 import { IslandScene, webglAvailable } from './islandScene'
+import { BrandLogo } from '../components/Brand'
 import './landing.css'
 
 const CONSOLE = '/console'
@@ -26,15 +27,6 @@ const RESULTS = [
   { name: 'Policy-blind failover', mbps: 50, clients: 2, violations: 1 },
   { name: 'Greedy, policy-aware', mbps: 30, clients: 1, violations: 0 },
 ]
-
-function ShieldMark() {
-  return (
-    <svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true">
-      <path d="M14 2.5 23.5 6v7.2c0 5.4-3.9 9.4-9.5 11.8C8.4 22.6 4.5 18.6 4.5 13.2V6L14 2.5Z" fill="none" stroke="currentColor" strokeWidth="1.8" />
-      <circle cx="14" cy="13" r="2.8" fill="currentColor" />
-    </svg>
-  )
-}
 
 function Arrow() {
   return (
@@ -170,7 +162,7 @@ export default function Landing() {
       {!staticMode && <canvas ref={canvasRef} className="ls-canvas" aria-hidden="true" />}
 
       <header className={`ls-nav ${scrolled ? 'is-scrolled' : ''}`}>
-        <a className="ls-brand" href="/" aria-label="VELARIS home"><ShieldMark /><span>VELARIS</span></a>
+        <a className="ls-brand" href="/" aria-label="VELARIS home"><BrandLogo size={28} /></a>
         <nav aria-label="Sections">
           <a href="#how" onClick={jump}>How it works</a>
           <a href="#security" onClick={jump}>Security</a>
