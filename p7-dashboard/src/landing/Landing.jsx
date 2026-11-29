@@ -175,7 +175,7 @@ export default function Landing() {
         <section className="ls-section ls-hero" data-stage="0" aria-labelledby="hero-title">
           <div className="ls-copy">
             <p className="ls-kicker">Turning signals into decisions</p>
-            <h1 id="hero-title">Satellite links that stay secure when the sky fails.</h1>
+            <h1 id="hero-title"><span className="ls-accent">Quantum</span> secure links that hold when the sky fails.</h1>
             <p className="ls-lede">
               VELARIS finds unprotected and falsely redundant links, keys them with quantum and post-quantum
               cryptography, and recovers service on its own when a satellite, gateway or key source goes down.
