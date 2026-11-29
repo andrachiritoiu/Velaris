@@ -7,7 +7,6 @@ import demoGeography from '../data/demoPositions.json'
 import { GlobeLegend, linkAppearance } from '../console/GlobeInspector'
 import { brokenNode, breakImpact, clientName, missionState, routeStates } from '../console/mission'
 import { DiagramLegend, NetworkDiagram, topologyNode } from '../console/NetworkDiagram'
-import { Stepper } from '../console/Stepper'
 import { ConnectionPanel } from './ConnectionPanel'
 import { EuSpaceData, GalileoDeviceSummary } from './EuSpaceData'
 import { ProgrammePanel } from './ProgrammePanel'
@@ -186,7 +185,6 @@ export function TopologyPage({ platform, navigate, euSpace }) {
   const [tab, setTab] = useState('connections')
   const [query, setQuery] = useState('')
   const [security, setSecurity] = useState('all')
-  const mission = missionState(session?.run)
   const states = useMemo(() => routeStates(session), [session])
   const broken = useMemo(() => brokenNode(session?.incident), [session?.incident])
 
@@ -334,8 +332,6 @@ export function TopologyPage({ platform, navigate, euSpace }) {
           <button type="button" className="btn" onClick={() => navigate('import')}>Import / replace</button>
         </div>
       </header>
-
-      <div className="panel overflow-hidden px-4 py-2"><Stepper index={mission.index} /></div>
 
       <div className="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[270px_minmax(0,1fr)_400px]">
         <aside className="panel p-4 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto" aria-label="Infrastructure and connections">
