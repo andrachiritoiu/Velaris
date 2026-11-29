@@ -214,6 +214,10 @@ html.landing-root.lenis body {
   font-weight: 700;
 }
 
+.ls-accent {
+  color: var(--ember);
+}
+
 .ls-hero {
   min-height: 100vh;
   align-items: flex-end;
