@@ -50,7 +50,7 @@ export function InfrastructurePage({ platform, navigate, selectDevice, euSpace }
     return (
       <EmptyState
         title="No infrastructure imported"
-        body="Import a topology to see its satellites, gateways, terminals and clients. Device editing is not exposed by the current backend; importing replaces the active topology."
+        body="Import a topology to see its satellites, gateways, terminals and clients. Importing replaces the active topology."
         action={<button type="button" className="btn btn--primary" onClick={() => navigate('import')}>Import Infrastructure</button>}
       />
     )
@@ -80,7 +80,7 @@ export function InfrastructurePage({ platform, navigate, selectDevice, euSpace }
       </header>
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <Section title="Device inventory" hint="Declared availability and derived security posture. Security is unknown until an assessment verifies it.">
+        <Section title="Device inventory" hint="Declared availability and derived security. Security is unknown until assessed.">
           <div className="mb-3 grid gap-2 sm:grid-cols-4">
             <SearchField value={query} onChange={setQuery} placeholder="Search id, name or status" label="Search devices" />
             <SelectField label="Device type" value={type} onChange={setType} options={[['all', 'All types'], ...TYPES]} />

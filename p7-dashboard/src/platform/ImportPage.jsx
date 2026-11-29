@@ -83,16 +83,15 @@ export function ImportPage({ platform, navigate }) {
       <header className="max-w-3xl">
         <h1 className="text-[30px] font-semibold leading-tight text-space-text">Import your satellite network</h1>
         <p className="mt-2 text-[14px] leading-relaxed text-space-muted">
-          The platform imports an infrastructure document using the existing P1 topology contract: satellites,
-          gateways, terminals, clients, routes, failure domains, key providers and security policies. Nothing is
-          assessed until you run a security assessment on the network topology.
+          Import a topology document (satellites, gateways, terminals, clients, routes, key providers and policies).
+          Nothing is assessed until you run an assessment.
         </p>
       </header>
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
         <Section
           title="Configuration source"
-          hint="Upload a JSON file, drop one here, or paste the document. The backend contract is validated before anything is stored."
+          hint="Upload, drop or paste a JSON topology. It's validated before anything is stored."
           actions={<button type="button" className="btn" onClick={downloadDemo}>Download example JSON</button>}
         >
           <div className="mb-4 inline-flex rounded-full border border-space-edge p-0.5" role="group" aria-label="Import method">
@@ -186,7 +185,7 @@ export function ImportPage({ platform, navigate }) {
         </Section>
 
         <div className="space-y-5">
-          <Section title="Contract" hint="The importer uses the backend's existing topology schema, not a new format.">
+          <Section title="Contract" hint="Uses the backend's existing topology schema, not a new format.">
             <div className="space-y-2 text-[12px] leading-relaxed text-space-muted">
               <p><b className="text-space-text">Required top-level keys</b></p>
               <p className="font-mono text-[11px] leading-5 text-space-dim">topology_version · satellites · gateways · terminals · clients · routes · failure_domains · key_providers · security_policies</p>
@@ -209,7 +208,7 @@ export function ImportPage({ platform, navigate }) {
                 {platform.isDemo ? 'Demo network' : 'Imported infrastructure'} · {platform.session.topology.satellites.length} satellites · {platform.session.topology.gateways.length} gateways · {platform.session.topology.routes.length} connections
               </p>
               <p className="mt-1 break-words font-mono text-[10px] text-space-dim">{platform.session.topology.topology_version}</p>
-              <p className="mt-2 text-[12px] leading-relaxed text-space-muted">Current stage: {platform.session.run.stage}. Importing a new document starts a new run; earlier assessments and sessions remain in the backend but are no longer on screen.</p>
+              <p className="mt-2 text-[12px] leading-relaxed text-space-muted">Current stage: {platform.session.run.stage}. A new import starts a new run; earlier runs stay in the backend but leave the screen.</p>
               <button type="button" className="btn mt-3" onClick={() => navigate('topology')}>Open current topology</button>
             </Section>
           ) : (

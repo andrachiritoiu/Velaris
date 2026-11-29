@@ -40,7 +40,7 @@ export function JobsPage({ platform, navigate, selectRoute }) {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-[28px] font-semibold leading-tight text-space-text">Assessment, remediation and recovery executions</h1>
-          <p className="mt-1 text-[13px] text-space-muted">Operations run synchronously on the existing backend. Each job below is a real request tracked by the platform; the backend does not expose a separate job queue.</p>
+          <p className="mt-1 text-[13px] text-space-muted">Each job is a real backend request tracked here — there is no separate job queue.</p>
         </div>
         <button type="button" className="btn" onClick={() => navigate('topology')}>Open topology</button>
       </header>
@@ -48,12 +48,12 @@ export function JobsPage({ platform, navigate, selectRoute }) {
       {!allJobs.length ? (
         <EmptyState
           title="No jobs yet"
-          body="Run an assessment, protection or recovery operation from the network topology. Each execution is tracked here with its real phases and status."
+          body="Run an assessment, protection or recovery from the network topology. Each one is tracked here with its real phases and status."
           action={<button type="button" className="btn btn--primary" onClick={() => navigate('topology')}>Open topology</button>}
         />
       ) : (
         <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_400px]">
-          <Section title="Execution history" hint="Browser-tracked history across imported runs. Backend evidence remains the source of truth.">
+          <Section title="Execution history" hint="Browser-tracked history; backend evidence is the source of truth.">
             <div className="mb-3 grid gap-2 sm:grid-cols-4">
               <div className="sm:col-span-2"><SearchField value={query} onChange={setQuery} placeholder="Search job, connection or run" label="Search jobs" /></div>
               <SelectField label="Job type" value={type} onChange={setType} options={[['all', 'All types'], ...Object.entries(TYPE_LABEL)]} />
@@ -95,7 +95,7 @@ export function JobsPage({ platform, navigate, selectRoute }) {
             {!selectedJob ? (
               <div>
                 <h2 className="text-[17px] font-semibold text-space-text">Select a job</h2>
-                <p className="mt-2 text-[13px] leading-relaxed text-space-muted">Inspect the phases that actually executed, the run it belongs to and any error returned by the backend.</p>
+                <p className="mt-2 text-[13px] leading-relaxed text-space-muted">The phases that ran, the run it belongs to and any backend error.</p>
               </div>
             ) : (
               <div className="space-y-3">
@@ -107,7 +107,7 @@ export function JobsPage({ platform, navigate, selectRoute }) {
                 {selectedJob.connectionId && selectedJob.runId === currentRun && (
                   <button type="button" className="btn w-full" onClick={() => selectRoute(selectedJob.connectionId)}>Open connection in topology</button>
                 )}
-                {selectedJob.runId !== currentRun && <p className="text-[11px] leading-relaxed text-space-dim">This job belongs to a run that is not loaded in the current session. Its summary is retained; the backend still holds the run evidence.</p>}
+                {selectedJob.runId !== currentRun && <p className="text-[11px] leading-relaxed text-space-dim">This job is from a run not loaded here. Its summary is kept; the backend still holds the evidence.</p>}
               </div>
             )}
           </aside>

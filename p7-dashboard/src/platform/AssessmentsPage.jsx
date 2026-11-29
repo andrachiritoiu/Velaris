@@ -27,7 +27,7 @@ export function AssessmentsPage({ platform, navigate, selectRoute }) {
     return (
       <EmptyState
         title="No assessments"
-        body="Import infrastructure first. Assessments are recorded against a run's real scan and retest observations."
+        body="Import infrastructure first. Assessments come from a run's real scan and retest observations."
         action={<button type="button" className="btn btn--primary" onClick={() => navigate('import')}>Import Infrastructure</button>}
       />
     )
@@ -49,7 +49,7 @@ export function AssessmentsPage({ platform, navigate, selectRoute }) {
       {job && <JobPanel job={job} />}
 
       {session.run.stage === 'imported' ? (
-        <Section title="Current run" hint="No security assessment has run. Declared encryption is not evidence.">
+        <Section title="Current run" hint="No assessment has run — declared encryption is not evidence.">
           <p className="text-[13px] leading-relaxed text-space-muted">
             Select a connection on the topology and run an assessment, or assess the whole live network here. The
             backend scans every live route once per run and records the findings against it.
@@ -68,7 +68,7 @@ export function AssessmentsPage({ platform, navigate, selectRoute }) {
           ]} />
 
           <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_420px]">
-            <Section title="Current findings" hint="Findings from the current run's scan. Historical findings do not enable remediation." actions={<SearchField value={query} onChange={setQuery} placeholder="Search route or finding" label="Search findings" />}>
+            <Section title="Current findings" hint="From the current run's scan; historical findings don't enable remediation." actions={<SearchField value={query} onChange={setQuery} placeholder="Search route or finding" label="Search findings" />}>
               {findings.length ? (
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[640px] border-collapse text-left text-[12px]">
@@ -168,7 +168,7 @@ export function AssessmentsPage({ platform, navigate, selectRoute }) {
         </>
       )}
 
-      <Section title="Assessment history" hint="Completed assessments recorded in this browser. Archived runs are shown as summaries; the backend keeps the run evidence.">
+      <Section title="Assessment history" hint="Recorded in this browser as summaries; the backend keeps the evidence.">
         {assessments.length ? (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[660px] border-collapse text-left text-[12px]">

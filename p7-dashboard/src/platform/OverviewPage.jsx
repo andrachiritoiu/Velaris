@@ -53,8 +53,7 @@ export function OverviewPage({ platform, navigate, selectRoute, euSpace }) {
         <section className="panel p-6 sm:p-8">
           <h1 className="max-w-2xl text-[32px] font-semibold leading-tight text-space-text">No infrastructure is connected.</h1>
           <p className="mt-3 max-w-2xl text-[14px] leading-relaxed text-space-muted">
-            Import a satellite network to discover its devices and communication links, assess them for readable
-            traffic, apply quantum-safe protection and keep the evidence of what was verified.
+            Import a satellite network, assess its links for readable traffic, apply quantum-safe protection, and keep the evidence.
           </p>
           <div className="mt-6 flex flex-wrap gap-2.5">
             <button type="button" className="btn btn--primary" onClick={() => navigate('import')}>Import Infrastructure</button>
@@ -62,7 +61,7 @@ export function OverviewPage({ platform, navigate, selectRoute, euSpace }) {
               Load Demo Infrastructure
             </button>
           </div>
-          <p className="mt-3 text-[11px] text-space-dim">The demo is a fictional CASSINI lab network. Nothing is assessed until you run a security assessment.</p>
+          <p className="mt-3 text-[11px] text-space-dim">Fictional CASSINI lab network. Nothing is assessed until you run an assessment.</p>
         </section>
 
         <div className="grid gap-5 lg:grid-cols-3">
@@ -85,8 +84,8 @@ export function OverviewPage({ platform, navigate, selectRoute, euSpace }) {
           </Section>
           <Section title="Evidence, not decoration" hint="Every status comes from a backend observation.">
             <p className="text-[13px] leading-relaxed text-space-muted">
-              A connection is never marked secured because a job completed. It is secured only when a retest or
-              recovery validation observes protected delivery and confirms the payload at the receiver.
+              A connection is secured only when a retest or recovery validation observes protected delivery and
+              confirms the payload — never just because a job finished.
             </p>
             <button type="button" className="btn mt-4" onClick={() => navigate('benchmarks')}>See measured benchmarks</button>
           </Section>
