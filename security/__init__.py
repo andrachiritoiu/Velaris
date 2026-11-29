@@ -1,1 +1,1 @@
-"""Shared cryptography and key management for Velaris."""
+"""Shared cryptography and key management for VELARIS."""

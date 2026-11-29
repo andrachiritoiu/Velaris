@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Velaris P5 terminal demo: emulated QKD (BB84-lite) and key management.
+"""VELARIS P5 terminal demo: emulated QKD (BB84-lite) and key management.
 
 QKD here is EMULATED (pseudo-random simulation), not real quantum hardware.
 Usage: python scripts/qkd_demo.py [--seed N] [--no-color]
@@ -236,13 +236,13 @@ def step_sat_pass(o: Out, pqc: KeyProvider) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Velaris P5 QKD terminal demo (EMULATED QKD)")
+    ap = argparse.ArgumentParser(description="VELARIS P5 QKD terminal demo (EMULATED QKD)")
     ap.add_argument("--seed", type=int, default=7, help="seed for the standalone BB84 rounds")
     ap.add_argument("--no-color", action="store_true", help="disable ANSI colours")
     args = ap.parse_args(argv)
     o = Out(color=not args.no_color and sys.stdout.isatty())
 
-    o.line(o.paint("Velaris P5: QKD key management demo", "b"))
+    o.line(o.paint("VELARIS P5: QKD key management demo", "b"))
     o.line(o.paint("QKD is EMULATED (pseudo-random simulation), not real quantum hardware.", "y"))
     clock = _make_clock()
     real = find_real_pqc_provider(clock)

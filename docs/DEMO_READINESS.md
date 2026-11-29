@@ -1,4 +1,4 @@
-# Demo Readiness — Velaris
+# Demo Readiness — VELARIS
 
 **Audit date:** 2026-11-28  
 **Audited commit:** `48d6cbd` (latest `origin/master` at audit time)  

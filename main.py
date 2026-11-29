@@ -1,4 +1,4 @@
-"""P1 FastAPI entry point for the fictional Velaris lab."""
+"""P1 FastAPI entry point for the fictional VELARIS lab."""
 
 from collections.abc import AsyncIterator
 from contextlib import ExitStack, asynccontextmanager
@@ -255,7 +255,7 @@ def create_app(
             )
             yield
 
-    application = FastAPI(title="Velaris", version="0.1.0", lifespan=lifespan)
+    application = FastAPI(title="VELARIS", version="0.1.0", lifespan=lifespan)
 
     @application.get("/health", response_model=HealthCheck, operation_id="getHealth", tags=["system"])
     async def health() -> HealthCheck:

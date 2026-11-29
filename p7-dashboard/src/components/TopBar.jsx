@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { ArrowUpRight, OrbitMark, RotateIcon, AlertIcon, SignalIcon } from './Icons'
+import { ArrowUpRight, RotateIcon, AlertIcon, SignalIcon } from './Icons'
+import { BrandMark } from './Brand'
 
 function MissionClock() {
   const [now, setNow] = useState(() => new Date())
@@ -20,12 +21,10 @@ export function TopBar({ busy, run, modeControls, connection, scenario, onScenar
   return (
     <header className="relative z-20 flex flex-col gap-4 border-b border-space-line/80 bg-space-void/60 px-5 py-4 backdrop-blur-sm sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-10">
       <div className="flex items-center gap-4">
-        <span className="text-space-teal">
-          <OrbitMark />
-        </span>
+        <BrandMark size={28} />
         <div>
           <div className="font-display text-[14px] font-semibold tracking-[0.02em] text-space-text">
-            Orbital<span className="text-space-teal">Shield</span>
+            VELARIS
           </div>
           <div className="mt-0.5 font-mono text-[10px] tracking-[0.14em] text-space-dim">SECURE LINK CONSOLE</div>
         </div>

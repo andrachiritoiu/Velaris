@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { usePlatform } from './platform/usePlatform'
 import { useEuSpaceData } from './platform/useEuSpaceData'
 import { ErrorBoundary } from './platform/ui'
+import { BrandLogo } from './components/Brand'
 import { OverviewPage } from './platform/OverviewPage'
 import { InfrastructurePage } from './platform/InfrastructurePage'
 import { TopologyPage } from './platform/TopologyPage'
@@ -26,15 +27,6 @@ const PAGES = [
 ]
 const PAGE_IDS = new Set([...PAGES.map(([id]) => id), 'import'])
 const PAGE_ALIASES = {}
-
-function Mark() {
-  return (
-    <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
-      <circle cx="13" cy="13" r="11" fill="none" stroke="#FFC85C" strokeWidth="1.6" />
-      <circle cx="13" cy="13" r="4" fill="#FF653F" />
-    </svg>
-  )
-}
 
 function readPage() {
   const raw = window.location.hash.replace(/^#\/?/, '')
@@ -89,7 +81,7 @@ export default function App() {
       <header className="sticky top-0 z-20 border-b border-space-line bg-space-abyss">
         <div className="mx-auto flex max-w-[1480px] flex-wrap items-center gap-x-5 gap-y-2 px-5 py-2.5 sm:px-8">
           <a href="/" className="flex shrink-0 items-center gap-2.5 text-[15px] font-semibold text-space-text">
-            <Mark />Velaris<span className="font-normal text-space-dim">Operations</span>
+            <BrandLogo size={26} /><span className="font-normal text-space-dim">Operations</span>
           </a>
           <nav className="order-3 min-w-0 w-full overflow-x-auto lg:order-none lg:w-auto" aria-label="Primary">
             <ul className="flex items-center gap-1 whitespace-nowrap">
@@ -143,7 +135,7 @@ export default function App() {
 
       <footer className="mx-auto max-w-[1480px] px-5 pb-8 sm:px-8">
         <p className="border-t border-space-line pt-4 text-[11px] leading-relaxed text-space-dim">
-          Velaris lab · simulations are explicitly labeled. QKD is emulated in software; PQC uses ML-KEM-768 in the
+          VELARIS lab · simulations are explicitly labeled. QKD is emulated in software; PQC uses ML-KEM-768 in the
           backend. Security states are shown only from backend evidence.
         </p>
       </footer>

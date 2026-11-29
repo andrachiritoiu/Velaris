@@ -24,24 +24,6 @@ export function AlertIcon({ size = 15 }) {
   )
 }
 
-// Velaris mark: a shield cut with an orbital ring and a guarded core.
-export function OrbitMark({ size = 28 }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 28 28" fill="none" aria-hidden="true">
-      <path
-        d="M14 2.5 23.5 6v7.2c0 5.4-3.9 9.4-9.5 11.8C8.4 22.6 4.5 18.6 4.5 13.2V6L14 2.5Z"
-        stroke="currentColor"
-        strokeWidth="1.3"
-        strokeLinejoin="round"
-        opacity="0.9"
-      />
-      <ellipse cx="14" cy="13" rx="7.4" ry="3.1" stroke="currentColor" strokeWidth="1" opacity="0.5" transform="rotate(-22 14 13)" />
-      <circle cx="14" cy="13" r="2.4" fill="currentColor" />
-      <circle cx="20.4" cy="8.3" r="1" fill="currentColor" opacity="0.8" />
-    </svg>
-  )
-}
-
 export function SignalIcon({ size = 14 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true">

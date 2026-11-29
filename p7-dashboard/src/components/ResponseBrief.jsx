@@ -21,7 +21,7 @@ function saveBrief(brief) {
   const safeLine = (value) => value.replace(/[\r\n\t]+/g, ' ')
   const source = (item) => item.evidence_ref ? ` [evidence ${item.evidence_ref}]` : ''
   const lines = [
-    'Velaris SOC and incident response brief',
+    'VELARIS SOC and incident response brief',
     `Run ${brief.run_id} | revision ${brief.source_revision} | ${brief.generated_at}`,
     analysisLabels[brief.analysis], brief.summary, '',
     'FINDINGS', ...brief.facts.map((item) => `${item.observed_at || 'Time not recorded'} — ${item.description}${source(item)}`), '',

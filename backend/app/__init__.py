@@ -1,1 +1,1 @@
-"""Velaris backend application package."""
+"""VELARIS backend application package."""

@@ -1,4 +1,4 @@
-# Velaris: Research Evidence Base
+# VELARIS: Research Evidence Base
 
 Owner: P8 · Branch: `feature/reporting-qa` · Checked: Sat 28 Nov 2026
 

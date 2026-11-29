@@ -1,4 +1,4 @@
-# P7 master brief — Velaris space console
+# P7 master brief — VELARIS space console
 
 ## Role
 

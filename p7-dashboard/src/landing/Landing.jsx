@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Lenis from 'lenis'
 import { IslandScene, webglAvailable } from './islandScene'
+import { BrandLogo } from '../components/Brand'
 import './landing.css'
 
 const CONSOLE = '/console'
@@ -22,19 +23,10 @@ const STEPS = [
 ]
 
 const RESULTS = [
-  { name: 'Velaris optimizer', mbps: 75, clients: 3, violations: 0, lead: true },
+  { name: 'VELARIS optimizer', mbps: 75, clients: 3, violations: 0, lead: true },
   { name: 'Policy-blind failover', mbps: 50, clients: 2, violations: 1 },
   { name: 'Greedy, policy-aware', mbps: 30, clients: 1, violations: 0 },
 ]
-
-function ShieldMark() {
-  return (
-    <svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true">
-      <path d="M14 2.5 23.5 6v7.2c0 5.4-3.9 9.4-9.5 11.8C8.4 22.6 4.5 18.6 4.5 13.2V6L14 2.5Z" fill="none" stroke="currentColor" strokeWidth="1.8" />
-      <circle cx="14" cy="13" r="2.8" fill="currentColor" />
-    </svg>
-  )
-}
 
 function Arrow() {
   return (
@@ -68,7 +60,7 @@ export default function Landing() {
   const captureId = useMemo(() => (import.meta.env.DEV ? new URLSearchParams(window.location.search).get('capture') : null), [])
 
   useEffect(() => {
-    document.title = 'Velaris · Satellite links that stay secure when the sky fails'
+    document.title = 'VELARIS · Satellite links that stay secure when the sky fails'
     document.documentElement.classList.add('landing-root')
     return () => document.documentElement.classList.remove('landing-root')
   }, [])
@@ -170,7 +162,7 @@ export default function Landing() {
       {!staticMode && <canvas ref={canvasRef} className="ls-canvas" aria-hidden="true" />}
 
       <header className={`ls-nav ${scrolled ? 'is-scrolled' : ''}`}>
-        <a className="ls-brand" href="/" aria-label="Velaris home"><ShieldMark /><span>Velaris</span></a>
+        <a className="ls-brand" href="/" aria-label="VELARIS home"><BrandLogo size={28} /></a>
         <nav aria-label="Sections">
           <a href="#how" onClick={jump}>How it works</a>
           <a href="#security" onClick={jump}>Security</a>
@@ -185,7 +177,7 @@ export default function Landing() {
             <p className="ls-kicker">Turning signals into decisions</p>
             <h1 id="hero-title">Satellite links that stay secure when the sky fails.</h1>
             <p className="ls-lede">
-              Velaris finds unprotected and falsely redundant links, keys them with quantum and post-quantum
+              VELARIS finds unprotected and falsely redundant links, keys them with quantum and post-quantum
               cryptography, and recovers service on its own when a satellite, gateway or key source goes down.
             </p>
             <div className="ls-actions">
@@ -305,7 +297,7 @@ export default function Landing() {
       {!staticMode && readoutPanel}
 
       <footer className="ls-footer">
-        <p>Velaris · CASSINI hackathon project. QKD is emulated and the network is synthetic.</p>
+        <p>VELARIS · CASSINI hackathon project. QKD is emulated and the network is synthetic.</p>
         <a href={CONSOLE}>Console</a>
       </footer>
     </div>
