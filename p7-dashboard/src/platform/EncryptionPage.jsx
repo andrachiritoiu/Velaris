@@ -159,12 +159,15 @@ export function EncryptionPage({ platform, navigate, selectRoute }) {
         </div>
       </div>
 
-      <div className="panel p-4 text-[11px] leading-relaxed text-space-dim">
-        There is no standalone server-side session list in the current backend. The sessions above are derived from
-        the real retest and recovery observations; declared <code className="text-space-muted">encryption</code> and
-        <code className="ml-1 text-space-muted">key_source</code> values in the topology are shown as declared only.
-        Status badges on individual connections still apply.
-      </div>
+      <details className="panel p-4 text-[11px] leading-relaxed text-space-dim">
+        <summary className="cursor-pointer text-space-muted">How this session list is derived</summary>
+        <p className="mt-2">
+          There is no standalone server-side session list in the current backend. The sessions above are derived from
+          the real retest and recovery observations; declared <code className="text-space-muted">encryption</code> and
+          <code className="ml-1 text-space-muted">key_source</code> values in the topology are shown as declared only.
+          Status badges on individual connections still apply.
+        </p>
+      </details>
     </div>
   )
 }

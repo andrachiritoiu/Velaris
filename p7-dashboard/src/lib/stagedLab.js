@@ -176,7 +176,9 @@ export function useStagedLab(active) {
         }
         current = { ...changed, run: await api.run(current.run.run_id) }
         saveRun(current)
-        onStep?.(step.id, current)
+        // Awaited so the platform can pace the visible phase transition before
+        // the next backend step is issued (lets the operator follow each subtask).
+        await onStep?.(step.id, current)
         if (index + 1 < steps) setSession(current)
       }
       const final = { ...current, path: await verifiedPath(current) }
