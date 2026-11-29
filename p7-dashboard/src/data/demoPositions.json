@@ -1,0 +1,32 @@
+{
+  "topology_version": "p2-civilian-be2cbfd835badea24522723b14dfae02744de2938d78f3c8226ea145c356209a",
+  "positions": {
+    "gateway:GW-BUC": {
+      "lat": 44.43,
+      "lon": 26.1
+    },
+    "gateway:GW-FRA": {
+      "lat": 50.11,
+      "lon": 8.68
+    },
+    "gateway:GW-BTZ": {
+      "lat": 49.69,
+      "lon": 6.33
+    },
+    "satellite:SAT-A": {
+      "lat": 0,
+      "lon": 19.2,
+      "orbit": "GEO"
+    },
+    "satellite:SAT-B": {
+      "lat": 0,
+      "lon": 28.2,
+      "orbit": "GEO"
+    },
+    "satellite:SAT-C": {
+      "lat": 0,
+      "lon": 23.5,
+      "orbit": "GEO"
+    }
+  }
+}

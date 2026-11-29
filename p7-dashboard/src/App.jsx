@@ -84,7 +84,6 @@ export default function App() {
 
   return (
     <div className="relative min-h-screen text-space-text">
-      <div className="app-bg" aria-hidden="true" />
       <header className="sticky top-0 z-20 border-b border-space-line bg-space-abyss">
         <div className="mx-auto flex max-w-[1480px] flex-wrap items-center gap-x-5 gap-y-2 px-5 py-2.5 sm:px-8">
           <a href="/" className="flex shrink-0 items-center gap-2.5 text-[15px] font-semibold text-space-text">

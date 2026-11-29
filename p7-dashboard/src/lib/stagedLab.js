@@ -77,6 +77,7 @@ async function advanceRun(session, step, target) {
 export function useStagedLab(active) {
   const [connection, setConnection] = useState('idle')
   const [busy, setBusy] = useState(false)
+  const [pendingStep, setPendingStep] = useState(null)
   const [session, setSession] = useState(null)
   const [error, setError] = useState('')
   const pending = useRef(false)
@@ -93,6 +94,7 @@ export function useStagedLab(active) {
       setError(problem.message)
     } finally {
       pending.current = false
+      setPendingStep(null)
       setBusy(false)
     }
   }, [])
@@ -131,6 +133,7 @@ export function useStagedLab(active) {
     setSession(imported)
     saveRun(imported)
     if (scanTraffic) {
+      setPendingStep('scan')
       const { findings } = await api.scan(run)
       const scanned = { ...imported, findings, run: await api.run(run.run_id) }
       saveRun(scanned)
@@ -141,7 +144,7 @@ export function useStagedLab(active) {
   })
 
   return {
-    session, error, connection, busy, next, connect,
+    session, error, connection, busy, pendingStep, next, connect,
     newRun: () => importRun(exampleTopology),
     customRun: (topology) => importRun(topology, true),
     // Import without starting an assessment, so the platform can show the
@@ -161,6 +164,7 @@ export function useStagedLab(active) {
       for (let index = 0; index < steps; index += 1) {
         const step = NEXT_STEP[current?.run.stage]
         if (!step || (step.id === 'incident' && !target)) break
+        setPendingStep(step.id)
         let changed
         try {
           changed = { ...current, ...await advanceRun(current, step.id, target) }
@@ -173,6 +177,7 @@ export function useStagedLab(active) {
         current = { ...changed, run: await api.run(current.run.run_id) }
         saveRun(current)
         onStep?.(step.id, current)
+        if (index + 1 < steps) setSession(current)
       }
       const final = { ...current, path: await verifiedPath(current) }
       setSession(final)

@@ -1,0 +1,8 @@
+Earth imagery by Reto Stöckli, NASA Earth Observatory (NASA/GSFC).
+Blue Marble: Next Generation with topography and bathymetry, May 2004.
+Distributed through NASA WorldWind as BMNG_world.topo.bathy.200405.3.2048x1024.jpg.
+The local 2048 × 1024 JPEG uses reduced saturation for readability.
+
+Dataset: https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry/
+Source: https://github.com/NASAWorldWind/WebWorldWind/blob/develop/images/BMNG_world.topo.bathy.200405.3.2048x1024.jpg
+NASA media usage guidance: https://www.nasa.gov/nasa-brand-center/images-and-media/

@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { clientName } from './mission'
+import { segmentKey } from '../lib/topologyLayout'
 
 // Flat, sky-to-ground view of the topology: satellites, gateways, terminals, clients.
 // Layout is deterministic from the topology, so a custom network draws the same way.
@@ -51,7 +52,7 @@ export function edges(topology, states, brokenId) {
   for (const route of topology.routes) {
     const path = routeNodes(route)
     for (let i = 0; i < 3; i += 1) {
-      const key = `${path[i]}>${path[i + 1]}`
+      const key = segmentKey(path[i], path[i + 1])
       const touchesBroken = path[i] === brokenId || path[i + 1] === brokenId
       const state = touchesBroken ? 'down' : states.get(route.id) || 'idle'
       const current = map.get(key)

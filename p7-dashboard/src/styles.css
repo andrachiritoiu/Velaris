@@ -96,14 +96,6 @@ button:disabled {
 }
 
 @layer components {
-  /* The console sits on plain night: no grid, no glow field. */
-  .app-bg {
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    background: #16115e;
-  }
-
   .kicker {
     display: none;
   }

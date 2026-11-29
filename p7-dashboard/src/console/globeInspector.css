@@ -1,0 +1,13 @@
+.globe-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .3rem 1rem;
+  color: #dad6ed;
+  font-size: .78rem;
+}
+.globe-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+}
+.globe-key i { width: 1.15rem; border-top-width: 2px; }

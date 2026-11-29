@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { SpaceMap } from '../components/SpaceMap'
-import { buildScene } from '../lib/topologyLayout'
+import { buildScene, routePath, segmentKey } from '../lib/topologyLayout'
+import { buildGlobeEvidence } from '../lib/globeEvidence'
+import demoGeography from '../data/demoPositions.json'
+import { GlobeLegend, linkAppearance } from '../console/GlobeInspector'
 import { brokenNode, breakImpact, clientName, missionState, routeStates } from '../console/mission'
-import { DiagramLegend, edges, NetworkDiagram, STROKE, topologyNode } from '../console/NetworkDiagram'
+import { DiagramLegend, NetworkDiagram, topologyNode } from '../console/NetworkDiagram'
 import { Stepper } from '../console/Stepper'
 import { ConnectionPanel } from './ConnectionPanel'
 import {
@@ -28,7 +31,7 @@ function deviceEntries(session) {
   ]
 }
 
-function DevicePanel({ session, platform, node, navigate, onClose }) {
+function DevicePanel({ session, platform, node, modelPosition, navigate, onClose }) {
   const status = deviceStatus(session, node.kind, node.ref, platform.activeJob)
   const routes = deviceRoutes(session, node.kind, node.ref)
   const policy = node.kind === 'client' ? policyForClient(session.topology, node.ref) : null
@@ -43,9 +46,17 @@ function DevicePanel({ session, platform, node, navigate, onClose }) {
           </div>
           <Badge status={status} />
         </div>
+        {node.kind === 'satellite' && (
+          <figure className="mt-4">
+            <img className="block aspect-[2/1] w-full rounded-lg border border-space-line bg-[#080d17] object-contain"
+              src="/satellite-relay.webp" width={768} height={384} alt="Schematic spacecraft with a silver chassis, antenna and two solar panel wings" />
+            <figcaption className="mt-1.5 text-[11px] text-space-dim">Satellite model illustration</figcaption>
+          </figure>
+        )}
         <div className="mt-3">
           <KeyValue rows={[
             ['Type', TYPE_LABEL[node.kind]],
+            ['P2 model position', modelPosition?.orbit ? `${modelPosition.orbit} · ${Math.abs(modelPosition.lon)}°${modelPosition.lon < 0 ? 'W' : 'E'}` : null],
             ['Declared availability', item.status || 'unknown'],
             ['Capacity', item.capacity_mbps != null ? `${item.capacity_mbps} Mbps` : null],
             ['Priority', item.priority],
@@ -92,7 +103,7 @@ function DevicePanel({ session, platform, node, navigate, onClose }) {
   )
 }
 
-function EdgePanel({ session, platform, edge }) {
+function EdgePanel({ session, platform, edge, evidence }) {
   const from = topologyNode(session.topology, edge.from)
   const to = topologyNode(session.topology, edge.to)
   const routes = edge.routes.map((id) => session.topology.routes.find((route) => route.id === id)).filter(Boolean)
@@ -108,12 +119,13 @@ function EdgePanel({ session, platform, edge }) {
         </p>
         <div className="mt-3">
           <KeyValue rows={[
-            ['Segment state', edge.state],
+            ['Segment state', evidence?.label || edge.state],
             ['Routes sharing it', routes.length],
             ['From', edge.from],
             ['To', edge.to],
           ]} />
         </div>
+        {evidence && <p className="mt-2 text-[12px] leading-relaxed text-space-muted">{evidence.detail}</p>}
       </div>
       <Section title="Connections on this segment" hint="Selecting a route opens its assessment and remediation workspace.">
         <ul className="space-y-2">
@@ -163,13 +175,16 @@ function ContextEmpty({ session }) {
 
 export function TopologyPage({ platform, navigate }) {
   const { session, activeJob, selection } = platform
-  const [view, setView] = useState(() => (window.localStorage.getItem('orbitalshield.view') === 'globe' ? 'globe' : 'graph'))
+  const [view, setView] = useState(() => {
+    try { return window.localStorage.getItem('orbitalshield.view') === 'graph' ? 'graph' : 'globe' }
+    catch { return 'globe' }
+  })
   const [tab, setTab] = useState('connections')
   const [query, setQuery] = useState('')
   const [security, setSecurity] = useState('all')
   const mission = missionState(session?.run)
   const states = useMemo(() => routeStates(session), [session])
-  const broken = brokenNode(session?.incident)
+  const broken = useMemo(() => brokenNode(session?.incident), [session?.incident])
 
   const chooseView = (next) => {
     setView(next)
@@ -189,16 +204,18 @@ export function TopologyPage({ platform, navigate }) {
     const served = new Set(session.plan.allocations.map((allocation) => allocation.client_id))
     return new Set(session.topology.clients.filter((client) => !served.has(client.id)).map((client) => client.id))
   }, [session])
+  const topology = session?.topology
+  const modelPositions = topology?.topology_version === demoGeography.topology_version ? demoGeography.positions : null
   const globe = useMemo(() => {
-    if (!session) return null
-    const scene = buildScene(session.topology, session.incident)
-    const brokenId = broken ? `${broken.kind}:${broken.id}` : null
-    const linkTones = new Map(edges(session.topology, states, brokenId).map((edge) => {
-      const style = STROKE[edge.state] || STROKE.idle
-      return [`${edge.from}|${edge.to}`, { color: edge.state === 'idle' ? '#A59CFF' : style.stroke, opacity: edge.state === 'idle' ? 0.35 : edge.state === 'down' ? 0.25 : 0.95 }]
-    }))
-    return { ...scene, linkTones }
-  }, [session, states, broken])
+    if (!topology || view !== 'globe') return null
+    const scene = buildScene(topology)
+    if (modelPositions) scene.nodes = scene.nodes.map((node) => ({ ...node, modelPosition: modelPositions[node.id] }))
+    return scene
+  }, [topology, modelPositions, view])
+  const evidence = useMemo(() => buildGlobeEvidence(session, { pendingStep: platform.pendingStep }),
+    [session, platform.pendingStep])
+  const nodeDetails = useMemo(() => new Map([...evidence.devices].map(([id, node]) =>
+    [id, { type: node.role, status: node.status, security: node.label }])), [evidence.devices])
 
   const devices = useMemo(() => deviceEntries(session).map((entry) => ({
     ...entry,
@@ -223,7 +240,13 @@ export function TopologyPage({ platform, navigate }) {
   const route = selection?.kind === 'route' ? session?.topology.routes.find((item) => item.id === selection.id) : null
   const device = selection?.kind === 'device' ? (session ? topologyNode(session.topology, selection.id) : null) : null
   const edge = selection?.kind === 'edge' ? selection : null
-  const deviceId = device?.id || (route ? `satellite:${route.satellite_id}` : null)
+  const deviceId = device?.id || null
+  const selectedLink = selection?.from && selection?.to ? segmentKey(selection.from, selection.to) : null
+  const routeSegmentKeys = route ? evidence.routes.get(route.id)?.segmentKeys : null
+  const linkTones = useMemo(() => new Map([...evidence.segments].map(([key, segment]) => [
+    key,
+    { ...linkAppearance(segment), related: Boolean(routeSegmentKeys?.includes(key)) },
+  ])), [evidence.segments, routeSegmentKeys])
 
   useEffect(() => {
     if (!session || !selection) return
@@ -241,15 +264,25 @@ export function TopologyPage({ platform, navigate }) {
         title="No network to display"
         body="Import infrastructure or load the demo network first. The topology workspace needs a run with devices and routes."
         action={<button type="button" className="btn btn--primary" onClick={() => navigate('import')}>Import Infrastructure</button>}
-        secondary={<button type="button" className="btn" onClick={async () => { const imported = await platform.loadDemo(); if (imported) navigate('topology') }}>Load Demo Infrastructure</button>}
+        secondary={<button type="button" className="btn" disabled={platform.busy || platform.connection !== 'online'}
+          onClick={async () => { const imported = await platform.loadDemo(); if (imported) navigate('topology') }}>Load Demo Infrastructure</button>}
       />
     )
   }
 
   const selectRoute = (id) => platform.setSelection({ kind: 'route', id })
   const onSelectEdge = (item) => {
-    if (item.routes.length === 1) selectRoute(item.routes[0])
+    setTab('connections')
+    if (item.routes.length === 1) platform.setSelection({ kind: 'route', id: item.routes[0], from: item.from, to: item.to })
     else platform.setSelection({ kind: 'edge', key: item.key, routes: item.routes, from: item.from, to: item.to, state: item.state })
+  }
+  const selectGlobeLink = (key) => {
+    const segment = evidence.segments.get(key)
+    if (segment) onSelectEdge({ ...segment, routes: segment.routeIds })
+  }
+  const selectGlobeDevice = (id) => {
+    setTab('devices')
+    platform.setSelection({ kind: 'device', id })
   }
 
   return (
@@ -263,7 +296,7 @@ export function TopologyPage({ platform, navigate }) {
             </div>
           )}
           <h1 className="mt-2 text-[27px] font-semibold leading-tight text-space-text">Select, assess and protect a connection</h1>
-          <p className="mt-1 text-[12px] text-space-dim">{session.topology.topology_version} · {session.run.run_id} · {session.topology.routes.length} connections</p>
+          <p className="mt-1 break-all text-[12px] text-space-dim">{session.topology.topology_version} · {session.run.run_id} · {session.topology.routes.length} connections</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" className="btn" onClick={() => navigate('assessments')}>Assessments</button>
@@ -348,7 +381,7 @@ export function TopologyPage({ platform, navigate }) {
               ))}
             </div>
             <p className="text-[11px] text-space-dim">
-              {view === 'globe' ? 'Globe selects devices; switch to Graph to select a link segment.' : 'Click a device or link segment to inspect it.'}
+              {view === 'globe' ? 'Drag to rotate. Select a device or link to inspect it.' : 'Click a device or link segment to inspect it.'}
             </p>
           </div>
 
@@ -357,21 +390,31 @@ export function TopologyPage({ platform, navigate }) {
               <NetworkDiagram topology={session.topology} states={states} broken={broken}
                 lostClients={lostClients} unservedClients={unservedClients}
                 highlight={route ? new Set([route.id]) : null}
-                selectedId={deviceId} selectedEdge={selection?.kind === 'edge' ? selection.key : null}
+                selectedId={deviceId || (route ? routePath(route)[0] : null)} selectedEdge={selectedLink}
                 targets={false}
                 onSelect={(node) => platform.setSelection({ kind: 'device', id: node.id })}
                 onSelectEdge={onSelectEdge} />
             ) : globe ? (
-              <div className="relative h-[480px] overflow-hidden rounded-xl">
-                <SpaceMap nodes={globe.nodes} links={globe.links} path={session.path} linkTones={globe.linkTones}
-                  selectedId={deviceId} affectedId={globe.affected?.id}
-                  onSelect={(id) => platform.setSelection({ kind: 'device', id })} />
-              </div>
+              <>
+                <div className="relative h-[clamp(340px,55vh,600px)] overflow-hidden rounded-xl">
+                  <SpaceMap nodes={globe.nodes} links={globe.links} path={session.path} linkTones={linkTones}
+                    selectedId={deviceId} selectedLink={selectedLink || routeSegmentKeys?.[0]} nodeDetails={nodeDetails}
+                    affectedId={broken ? `${broken.kind}:${broken.id}` : null}
+                    onSelect={selectGlobeDevice} onSelectLink={selectGlobeLink} />
+                </div>
+                <div className="mt-3 space-y-2">
+                  <GlobeLegend segments={evidence.segments} selected={Boolean(deviceId || selectedLink || route)} />
+                  <p className="text-[11px] leading-relaxed text-space-dim">
+                    {modelPositions ? 'Gateway sites and GEO slots come from the P2 simulation. Other placements and sizes are schematic.' : 'Device positions, orbits and sizes are schematic.'}{' '}
+                    <a href="/earth/CREDITS.txt" target="_blank" rel="noreferrer" className="underline">Earth imagery · NASA</a>
+                  </p>
+                </div>
+              </>
             ) : null}
-            <div className="mt-3 space-y-2 border-t border-space-line pt-3">
+            {view === 'graph' && <div className="mt-3 space-y-2 border-t border-space-line pt-3">
               <DiagramLegend states={states} />
               <StatusLegend />
-            </div>
+            </div>}
           </div>
 
           <div className="panel p-4">
@@ -389,9 +432,10 @@ export function TopologyPage({ platform, navigate }) {
           {route ? (
             <ConnectionPanel platform={platform} route={route} navigate={navigate} onClose={() => platform.clearSelection()} />
           ) : device ? (
-            <DevicePanel session={session} platform={platform} node={device} navigate={navigate} onClose={() => platform.clearSelection()} />
+            <DevicePanel session={session} platform={platform} node={device} modelPosition={modelPositions?.[device.id]}
+              navigate={navigate} onClose={() => platform.clearSelection()} />
           ) : edge ? (
-            <EdgePanel session={session} platform={platform} edge={edge} />
+            <EdgePanel session={session} platform={platform} edge={edge} evidence={evidence.segments.get(selectedLink)} />
           ) : (
             <ContextEmpty session={session} />
           )}

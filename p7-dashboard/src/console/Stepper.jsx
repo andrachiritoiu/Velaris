@@ -3,7 +3,7 @@ import { STAGES } from './mission'
 // Six-stage progress rail. Done stages are gold, the current one is ringed, later ones are quiet.
 export function Stepper({ index }) {
   return (
-    <ol className="flex min-w-0 items-center gap-1 overflow-x-auto py-1" aria-label="Mission progress">
+    <ol className="relative flex min-w-0 items-center gap-1 overflow-x-auto py-1" aria-label="Mission progress">
       {STAGES.map((stage, i) => {
         const state = index < 0 ? 'todo' : i < index ? 'done' : i === index ? 'current' : 'todo'
         return (
