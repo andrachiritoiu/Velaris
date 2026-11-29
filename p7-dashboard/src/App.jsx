@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { usePlatform } from './platform/usePlatform'
+import { useEuSpaceData } from './platform/useEuSpaceData'
 import { ErrorBoundary } from './platform/ui'
 import { OverviewPage } from './platform/OverviewPage'
 import { InfrastructurePage } from './platform/InfrastructurePage'
@@ -42,6 +43,7 @@ function readPage() {
 
 export default function App() {
   const platform = usePlatform()
+  const euSpace = useEuSpaceData()
   const [page, setPage] = useState(readPage)
 
   useEffect(() => {
@@ -126,16 +128,16 @@ export default function App() {
 
       <main className="mx-auto max-w-[1480px] px-5 py-6 sm:px-8">
         <ErrorBoundary key={page}>
-          {page === 'overview' && <OverviewPage platform={platform} navigate={navigate} selectRoute={selectRoute} />}
+          {page === 'overview' && <OverviewPage platform={platform} navigate={navigate} selectRoute={selectRoute} euSpace={euSpace} />}
           {page === 'import' && <ImportPage platform={platform} navigate={navigate} />}
-          {page === 'infrastructure' && <InfrastructurePage platform={platform} navigate={navigate} selectDevice={selectDevice} />}
-          {page === 'topology' && <TopologyPage platform={platform} navigate={navigate} />}
+          {page === 'infrastructure' && <InfrastructurePage platform={platform} navigate={navigate} selectDevice={selectDevice} euSpace={euSpace} />}
+          {page === 'topology' && <TopologyPage platform={platform} navigate={navigate} euSpace={euSpace} />}
           {page === 'assessments' && <AssessmentsPage platform={platform} navigate={navigate} selectRoute={selectRoute} />}
           {page === 'encryption' && <EncryptionPage platform={platform} navigate={navigate} selectRoute={selectRoute} />}
           {page === 'jobs' && <JobsPage platform={platform} navigate={navigate} selectRoute={selectRoute} />}
           {page === 'monitoring' && <MonitoringPage platform={platform} navigate={navigate} selectRoute={selectRoute} />}
           {page === 'benchmarks' && <BenchmarksPage />}
-          {page === 'reports' && <ReportsPage platform={platform} navigate={navigate} />}
+          {page === 'reports' && <ReportsPage platform={platform} navigate={navigate} euSpace={euSpace} />}
         </ErrorBoundary>
       </main>
 

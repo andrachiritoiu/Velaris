@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { GalileoDeviceSummary } from './EuSpaceData'
 import { deviceRoutes, deviceStatus, policyForClient, routeLabel, routeRetest } from './status'
 import { Badge, EmptyState, EndpointChain, KeyValue, SearchField, Section, SelectField } from './ui'
 
@@ -18,7 +19,7 @@ function deviceList(topology) {
   ]
 }
 
-export function InfrastructurePage({ platform, navigate, selectDevice }) {
+export function InfrastructurePage({ platform, navigate, selectDevice, euSpace }) {
   const { session, activeJob } = platform
   const [query, setQuery] = useState('')
   const [type, setType] = useState('all')
@@ -152,6 +153,7 @@ export function InfrastructurePage({ platform, navigate, selectDevice }) {
                   ['Failure domains', (selectedEntry.item.failure_domains || []).join(', ') || 'None declared'],
                 ]} />
               </div>
+              <GalileoDeviceSummary galileo={euSpace?.galileo} deviceId={selectedEntry.item.id} kind={selectedEntry.kind} />
               {policy && (
                 <div className="mt-3 rounded-lg border border-space-line bg-space-panel px-3 py-2.5">
                   <p className="text-[11px] uppercase tracking-[0.1em] text-space-dim">Security policy · {policy.id}</p>

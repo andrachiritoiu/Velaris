@@ -14,6 +14,7 @@ from models.operations import RunStage, RunStatus
 from models.topology import Topology
 from orchestration.storage import StateStore
 from orchestration.workflow import RunRecord
+from space.provenance import data_provenance
 
 from .exporters import PdfExportError, export_json, export_pdf
 from .integrity import compute_digest, verify_digest, with_digest
@@ -275,6 +276,7 @@ class SecurityEvidenceService:
                     for item in (plan or {}).get("allocations", [])
                     if isinstance(item, dict)
                 ],
+                "data_provenance": data_provenance(),
             },
         )
         report = with_digest(report)

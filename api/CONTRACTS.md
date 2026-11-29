@@ -40,6 +40,8 @@ Use [openapi.json](openapi.json) for client generation and request/response fiel
 | `GET /api/security/reports/{report_id}/export/json` | Report ID | JSON attachment |
 | `GET /api/security/reports/{report_id}/export/pdf` | Report ID | PDF attachment |
 | `GET /api/simulations/{simulation_id}/security-report` | Simulation/run ID | Latest report, or a report generated from the persisted run |
+| `GET /api/space/galileo` | — | Real cached Galileo timing provenance, constellation health and per-site assessment |
+| `GET /api/space/copernicus` | Optional `refresh` query | Live Copernicus Sentinel-2 L2A metadata context |
 | `POST /api/security/benchmarks` | Optional `BenchmarkConfig` body | `201 BenchmarkResult`, synchronously executed and persisted |
 | `GET /api/security/benchmarks` | Optional `limit` query, 1–100 | Newest-first benchmark summaries |
 | `GET /api/security/benchmarks/{benchmark_id}` | Benchmark ID | Full benchmark result |
@@ -49,6 +51,8 @@ Use [openapi.json](openapi.json) for client generation and request/response fiel
 `RunReference` contains `run_id` and `topology_version`. The backend starts a new run at stage `imported` with status `pending`. The workflow stages progress through `detected`, `protected`, `retested`, `incident`, `planned`, `recovered`, `validated` and `reported`.
 
 `POST /api/security/benchmarks` executes both cryptographic profiles synchronously and stores one result. A second concurrent run returns `409`; an unavailable native PQC provider returns `503`. The result is independent of a simulation run and contains only timings, sizes, outcomes, provider metadata, configuration, and limitations.
+
+The EU space endpoints return HTTP 200 with an explicit `status` of `connected` or `unavailable`. Galileo is classified `REAL_RECORDED` and is used as a timing input to the P2 gateway assessment; Copernicus is classified `METADATA_ONLY` and never enters route eligibility or cryptographic assessment. A source failure is reported in the payload and is not replaced with fabricated data. See [EU space data](../docs/eu-space-data.md).
 
 Health, topology, run status, incident declarations, and persisted result and report reads use the P1 backend. Calls awaiting an integration return `503` when requested at the correct stage. Run-scoped mutations check the version and predecessor stage before invoking an adapter. An empty results or reports list means no records have been saved for the requested scope. See [Workflow and integration](WORKFLOW.md).
 

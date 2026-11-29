@@ -9,13 +9,17 @@ const layerOptions = [
 ]
 
 export function SpaceMap(props) {
-  const { nodes = [], selectedId, selectedLink } = props
+  const { nodes = [], selectedId, selectedLink, selectedProgramme } = props
   const surface = useRef(null)
   const labelLayer = useRef(null)
   const engine = useRef(null)
   const [failed, setFailed] = useState(false)
-  const [layers, setLayers] = useState({ orbits: true, labels: true, grid: false, modelSlots: false })
+  const [layers, setLayers] = useState({ orbits: true, labels: true, grid: false, modelSlots: false, galileo: true, copernicus: true })
   const modelSlots = nodes.some((node) => node.modelPosition?.orbit === 'GEO')
+  const euLayers = [
+    ...(props.overlays?.galileo?.length ? [['galileo', 'Galileo', 'Show Galileo timing sites: green verified, amber degraded, red unknown']] : []),
+    ...(props.overlays?.copernicus ? [['copernicus', 'Copernicus', 'Show Copernicus scene footprint (violet)']] : []),
+  ]
 
   useEffect(() => {
     let globe
@@ -55,10 +59,22 @@ export function SpaceMap(props) {
             <button type="button" aria-label="Zoom in" title="Zoom in" onClick={() => engine.current?.zoom(0.85)}>+</button>
             <button type="button" aria-label="Zoom out" title="Zoom out" onClick={() => engine.current?.zoom(1.17)}>−</button>
             <button type="button" aria-label="Reset globe view" title="Reset globe view" onClick={() => engine.current?.reset()}>Reset</button>
-            <button type="button" aria-label="Focus selection" title="Focus selection" disabled={!selectedId && !selectedLink} onClick={() => engine.current?.focus()}>Focus</button>
+            <button type="button" aria-label="Focus selection" title="Focus selection" disabled={!selectedId && !selectedLink && !selectedProgramme} onClick={() => engine.current?.focus()}>Focus</button>
           </div>
           <div className="globe-control-group" role="group" aria-label="Globe layers">
             {layerOptions.map(([value, text, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={layers[value]}
+                aria-label={label}
+                title={label}
+                onClick={() => setLayers((current) => ({ ...current, [value]: !current[value] }))}
+              >
+                {text}
+              </button>
+            ))}
+            {euLayers.map(([value, text, label]) => (
               <button
                 key={value}
                 type="button"

@@ -5,7 +5,9 @@ import { LineMaterial } from 'three/addons/lines/LineMaterial.js'
 import { latLonToVector3 } from '../data/geoSites.js'
 import { segmentKey } from '../lib/topologyLayout.js'
 import { createEarth } from './earth.js'
+import { createEuSpaceOverlay } from './euSpace.js'
 import { createModels } from './models.js'
+import { createProgrammeSatellites } from './programmeSatellites.js'
 import { disposeLinks, drawOrbits, layOutNetwork, makeLinks, styleLinks } from './network.js'
 import { createLabels, pickNetwork, projectVisible } from './overlay.js'
 
@@ -47,6 +49,8 @@ export function createGlobe(surface, labelLayer) {
   }
   const earth = createEarth(scene, renderer.capabilities.getMaxAnisotropy(), requestDraw)
   const models = createModels(scene)
+  const euSpace = createEuSpaceOverlay(scene)
+  const programmes = createProgrammeSatellites(scene)
   const labels = createLabels(labelLayer)
   const orbitMaterial = new THREE.LineBasicMaterial({ color: '#687e9d', transparent: true, opacity: 0.22, depthWrite: false })
   const outlineMaterial = new LineMaterial({ color: '#529dff', linewidth: 5.2, transparent: true, opacity: 0.76, depthWrite: false, alphaToCoverage: true })
@@ -78,6 +82,7 @@ export function createGlobe(surface, labelLayer) {
   let animated = []
   let projectedNodes = new Map()
   let projectedEdges = new Map()
+  let projectedProgrammes = new Map()
   let hovered = null
   let pointer = null
   let drag = null
@@ -138,6 +143,12 @@ export function createGlobe(surface, labelLayer) {
   }
 
   function focus() {
+    const programme = programmes.items.get(options.selectedProgramme)
+    if (programme) {
+      targetDirection.copy(programme.definition.position).normalize()
+      moveCamera(targetDirection, Math.min(camera.position.length(), defaultDistance * 0.87))
+      return
+    }
     const link = edges.get(options.selectedLink)
     const node = records.get(options.selectedId)
     if (link) link.curve.getPoint(0.5, targetDirection)
@@ -203,6 +214,7 @@ export function createGlobe(surface, labelLayer) {
   function update(next) {
     const previous = options
     options = next
+    if (previous.overlays !== next.overlays) euSpace.update(next.overlays)
     const nodes = options.nodes || EMPTY
     const links = options.links || EMPTY
     path = options.path || EMPTY
@@ -219,6 +231,10 @@ export function createGlobe(surface, labelLayer) {
     if (networkChanged || previous.selectedId !== next.selectedId || previous.selectedLink !== next.selectedLink
       || previous.affectedId !== next.affectedId || previous.linkTones !== next.linkTones || previous.path !== next.path) style()
     if (previous.nodeDetails !== next.nodeDetails) labelsDirty = true
+    if (previous.selectedProgramme !== next.selectedProgramme) {
+      projectionDirty = true
+      labelsDirty = true
+    }
     if (Boolean(previous.onSelectLink) !== Boolean(next.onSelectLink)) projectionDirty = true
     requestDraw()
   }
@@ -232,8 +248,19 @@ export function createGlobe(surface, labelLayer) {
     }
     earth.grid.visible = toggles.grid
     orbits.visible = toggles.orbits
+    programmes.setOrbitsVisible(toggles.orbits !== false)
+    euSpace.setVisible(toggles.galileo !== false, toggles.copernicus !== false)
     labelsDirty = true
     requestDraw()
+  }
+
+  function pickProgramme(x, y) {
+    let best = null
+    for (const [id, point] of projectedProgrammes) {
+      const distance = Math.hypot(point.x - x, point.y - y)
+      if (distance <= point.radius && (!best || distance < best.distance)) best = { id, distance }
+    }
+    return best?.id || null
   }
 
   function updateProjection(scale) {
@@ -246,9 +273,15 @@ export function createGlobe(surface, labelLayer) {
       projectedNodes.set(id, { ...point, radius: THREE.MathUtils.clamp(apparent + 4, 11, 28) })
     }
     projectedEdges = new Map()
-    if (!options.onSelectLink) return
-    for (const edge of edges.values()) {
-      projectedEdges.set(edge.key, { priority: edge.priority, points: edge.points.map((point) => projectVisible(point, camera, width, height)) })
+    if (options.onSelectLink) {
+      for (const edge of edges.values()) {
+        projectedEdges.set(edge.key, { priority: edge.priority, points: edge.points.map((point) => projectVisible(point, camera, width, height)) })
+      }
+    }
+    projectedProgrammes = new Map()
+    for (const [id, { definition }] of programmes.items) {
+      const point = projectVisible(definition.position, camera, width, height)
+      if (point) projectedProgrammes.set(id, { ...point, radius: 26 })
     }
   }
 
@@ -278,6 +311,14 @@ export function createGlobe(surface, labelLayer) {
         ? [display, [asText(details?.type || node.role || kind), asText(details?.status || node.status)].filter(Boolean).join(' · '), asText(details?.security)].filter(Boolean).join('\n')
         : display
       shown.push({ id, point, text, priority, hover: isHovered, emphasis: isHovered || selected || endpoint, alert: affected, offset: Math.max(point.radius, 12) })
+    }
+    for (const [id, point] of projectedProgrammes) {
+      const item = programmes.items.get(id)
+      const selected = options.selectedProgramme === id
+      shown.push({
+        id: `programme:${id}`, point, text: `${item.definition.name} · ${item.definition.badge}`,
+        priority: selected ? 13 : 8, emphasis: selected, accent: item.definition.accent, offset: 22,
+      })
     }
     shown.sort((a, b) => b.priority - a.priority)
     labels.update(shown.slice(0, width < 460 ? 6 : 10), [...projectedNodes.values()], width, height)
@@ -326,12 +367,21 @@ export function createGlobe(surface, labelLayer) {
       models.update(scale, options.selectedId, options.affectedId, related, camera.position, scale === modelScale)
       modelScale = scale
     }
+    programmes.update(camera, options.selectedProgramme)
     if (moved || projectionDirty) {
       updateProjection(scale)
       labelsDirty = true
       projectionDirty = false
     }
-    if (pointer && !drag) updateHover(pickNetwork(pointer.x, pointer.y, projectedNodes, projectedEdges))
+    if (pointer && !drag) {
+      const programme = pickProgramme(pointer.x, pointer.y)
+      if (programme) {
+        if (hovered) updateHover(null)
+        canvas.style.cursor = 'pointer'
+      } else {
+        updateHover(pickNetwork(pointer.x, pointer.y, projectedNodes, projectedEdges))
+      }
+    }
     if (labelsDirty) {
       updateLabels()
       updateRings()
@@ -378,6 +428,11 @@ export function createGlobe(surface, labelLayer) {
     const click = Math.hypot(point.x - drag.x, point.y - drag.y) < 6
     drag = null
     if (!click) return
+    const programme = pickProgramme(point.x, point.y)
+    if (programme) {
+      options.onSelectProgramme?.(programme)
+      return
+    }
     const item = pickNetwork(point.x, point.y, projectedNodes, projectedEdges)
     if (item?.kind === 'node') options.onSelect?.(item.id)
     else if (item?.kind === 'link') options.onSelectLink?.(item.id)
@@ -466,6 +521,8 @@ export function createGlobe(surface, labelLayer) {
       labels.clear()
       earth.dispose()
       models.dispose()
+      euSpace.dispose()
+      programmes.dispose()
       disposeLinks(edges)
       removeOrbits()
       orbitMaterial.dispose()

@@ -16,6 +16,7 @@ from api.contracts import (
     IncidentRequest, KeysStatusResponse, ProtectResponse, RecoveryExecuteRequest,
     ReportsResponse, ResultsResponse, TopologyRisksResponse,
 )
+from api.space import space_router
 from models.operations import (
     Finding, Incident, IncidentType, RecoveryPlan, RecoveryReceipt, Report, RunReference, RunState, TestResult,
 )
@@ -268,6 +269,7 @@ def create_app(
         return JSONResponse(body.model_dump(mode="json"), status_code=422)
 
     application.include_router(router)
+    application.include_router(space_router)
     if enable_qkd:
         from security.qkd_api import create_qkd_router
 

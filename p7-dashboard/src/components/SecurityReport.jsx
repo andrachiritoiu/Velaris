@@ -171,6 +171,29 @@ export function SecurityReport({ runId, refreshKey }) {
           </ul>
         </section>
 
+        {Array.isArray(report.simulation_context?.data_provenance) && report.simulation_context.data_provenance.length > 0 && (
+          <section className="mt-6" aria-label="EU space data provenance">
+            <h3 className="font-display text-sm text-space-text">Data provenance</h3>
+            <p className="mt-1 text-xs text-space-muted">Each source is classified by how it was used. Only sources marked USED can influence a finding.</p>
+            <ul className="mt-2 space-y-2">
+              {report.simulation_context.data_provenance.map((item) => (
+                <li key={item.source} className="border-b border-space-line/60 pb-2 text-xs last:border-0">
+                  <div className="flex flex-wrap justify-between gap-2">
+                    <span className="text-space-text">{item.source}</span>
+                    <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-space-muted">{item.classification} · {item.used_in_assessment ? 'USED' : 'NOT USED'}</span>
+                  </div>
+                  {item.dataset && <p className="mt-0.5 text-space-muted">{item.dataset}</p>}
+                  {item.derivation && <p className="mt-0.5 text-space-muted">{item.derivation}</p>}
+                  <p className="mt-0.5 text-[10px] text-space-dim">Simulated: {item.simulated ? 'yes' : 'no'}</p>
+                  {item.sha256 && <p className="mt-0.5 break-all font-mono text-[10px] text-space-dim">SHA-256: {item.sha256}</p>}
+                  {item.impact && <p className="mt-0.5 text-space-muted">{item.impact}</p>}
+                  {item.reason && <p className="mt-0.5 text-space-gold">{item.reason}</p>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-space-line/60 pt-4">
           <div className="text-xs leading-5 text-space-muted">
             <p><span className="text-space-dim">SHA-256 digest:</span> <code className="break-all font-mono text-[10px]">{report.digest || '—'}</code></p>

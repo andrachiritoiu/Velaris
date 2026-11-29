@@ -86,6 +86,11 @@ def test_successful_report_is_persisted_exported_and_digest_verified(tmp_path: P
     assert len(report.validation_checks) == 6
     assert report.performance.total_validation_ms is not None
     assert report.digest and len(report.digest) == 64
+    provenance = {item["source"]: item for item in report.simulation_context["data_provenance"]}
+    assert provenance["Galileo"]["classification"] == "REAL_RECORDED"
+    assert provenance["Galileo"]["used_in_assessment"] is True
+    assert provenance["Copernicus"]["classification"] == "METADATA_ONLY"
+    assert provenance["Copernicus"]["used_in_assessment"] is False
     assert verify_digest(report)
     assert service.get(report.metadata.report_id).metadata.report_id == report.metadata.report_id
     assert service.get_for_simulation(run_id).metadata.report_id == report.metadata.report_id

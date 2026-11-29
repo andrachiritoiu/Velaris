@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { SpaceMap } from '../components/SpaceMap'
+import { PROGRAMME_SATELLITES } from '../globe/programmeSatellites'
 import { buildScene, routePath, segmentKey } from '../lib/topologyLayout'
 import { buildGlobeEvidence } from '../lib/globeEvidence'
 import demoGeography from '../data/demoPositions.json'
@@ -8,6 +9,8 @@ import { brokenNode, breakImpact, clientName, missionState, routeStates } from '
 import { DiagramLegend, NetworkDiagram, topologyNode } from '../console/NetworkDiagram'
 import { Stepper } from '../console/Stepper'
 import { ConnectionPanel } from './ConnectionPanel'
+import { EuSpaceData, GalileoDeviceSummary } from './EuSpaceData'
+import { ProgrammePanel } from './ProgrammePanel'
 import {
   connectionStatus, deviceRoutes, deviceStatus, policyForClient, routeFindings, routeRetest, TONE_DOT,
 } from './status'
@@ -31,7 +34,7 @@ function deviceEntries(session) {
   ]
 }
 
-function DevicePanel({ session, platform, node, modelPosition, navigate, onClose }) {
+function DevicePanel({ session, platform, node, modelPosition, navigate, onClose, euSpace }) {
   const status = deviceStatus(session, node.kind, node.ref, platform.activeJob)
   const routes = deviceRoutes(session, node.kind, node.ref)
   const policy = node.kind === 'client' ? policyForClient(session.topology, node.ref) : null
@@ -65,6 +68,7 @@ function DevicePanel({ session, platform, node, modelPosition, navigate, onClose
             ['Connections', routes.length],
           ]} />
         </div>
+        <GalileoDeviceSummary galileo={euSpace?.galileo} deviceId={item.id} kind={node.kind} />
         {policy && (
           <div className="mt-3 rounded-lg border border-space-line bg-space-panel px-3 py-2.5 text-[12px] leading-relaxed text-space-muted">
             <p className="text-[11px] uppercase tracking-[0.1em] text-space-dim">Policy {policy.id}</p>
@@ -173,7 +177,7 @@ function ContextEmpty({ session }) {
   )
 }
 
-export function TopologyPage({ platform, navigate }) {
+export function TopologyPage({ platform, navigate, euSpace }) {
   const { session, activeJob, selection } = platform
   const [view, setView] = useState(() => {
     try { return window.localStorage.getItem('orbitalshield.view') === 'graph' ? 'graph' : 'globe' }
@@ -216,6 +220,22 @@ export function TopologyPage({ platform, navigate }) {
     [session, platform.pendingStep])
   const nodeDetails = useMemo(() => new Map([...evidence.devices].map(([id, node]) =>
     [id, { type: node.role, status: node.status, security: node.label }])), [evidence.devices])
+  const galileoSource = euSpace?.galileo
+  const copernicusSource = euSpace?.copernicus
+  const globeOverlays = useMemo(() => ({
+    copernicus: copernicusSource?.scene?.footprint
+      ? {
+        footprint: copernicusSource.scene.footprint,
+        bbox: copernicusSource.scene.bbox,
+        label: copernicusSource.scene.id,
+      }
+      : null,
+    galileo: galileoSource?.status === 'connected'
+      ? (galileoSource.sites || []).map((site) => ({
+        id: site.id, lat: site.latitude, lon: site.longitude, status: site.status, usableSvs: site.usable_svs,
+      }))
+      : null,
+  }), [galileoSource, copernicusSource])
 
   const devices = useMemo(() => deviceEntries(session).map((entry) => ({
     ...entry,
@@ -240,6 +260,8 @@ export function TopologyPage({ platform, navigate }) {
   const route = selection?.kind === 'route' ? session?.topology.routes.find((item) => item.id === selection.id) : null
   const device = selection?.kind === 'device' ? (session ? topologyNode(session.topology, selection.id) : null) : null
   const edge = selection?.kind === 'edge' ? selection : null
+  const programme = selection?.kind === 'programme' ? PROGRAMME_SATELLITES.find((item) => item.id === selection.id) : null
+  const gatewayId = euSpace?.galileo?.gateways?.find((gateway) => (session?.topology?.gateways || []).some((item) => item.id === gateway.id))?.id || null
   const deviceId = device?.id || null
   const selectedLink = selection?.from && selection?.to ? segmentKey(selection.from, selection.to) : null
   const routeSegmentKeys = route ? evidence.routes.get(route.id)?.segmentKeys : null
@@ -254,7 +276,8 @@ export function TopologyPage({ platform, navigate }) {
       ? session.topology.routes.some((item) => item.id === selection.id)
       : selection.kind === 'device' ? Boolean(topologyNode(session.topology, selection.id))
         : selection.kind === 'edge' ? (selection.routes || []).some((id) => session.topology.routes.some((item) => item.id === id))
-          : false
+          : selection.kind === 'programme' ? PROGRAMME_SATELLITES.some((item) => item.id === selection.id)
+            : false
     if (!valid) platform.clearSelection()
   }, [session, selection, platform])
 
@@ -283,6 +306,14 @@ export function TopologyPage({ platform, navigate }) {
   const selectGlobeDevice = (id) => {
     setTab('devices')
     platform.setSelection({ kind: 'device', id })
+  }
+  const selectProgramme = (id) => {
+    chooseView('globe')
+    platform.setSelection({ kind: 'programme', id })
+  }
+  const selectGateway = (id) => {
+    setTab('devices')
+    platform.setSelection({ kind: 'device', id: `gateway:${id}` })
   }
 
   return (
@@ -398,7 +429,9 @@ export function TopologyPage({ platform, navigate }) {
               <>
                 <div className="relative h-[clamp(340px,55vh,600px)] overflow-hidden rounded-xl">
                   <SpaceMap nodes={globe.nodes} links={globe.links} path={session.path} linkTones={linkTones}
+                    overlays={globeOverlays}
                     selectedId={deviceId} selectedLink={selectedLink || routeSegmentKeys?.[0]} nodeDetails={nodeDetails}
+                    selectedProgramme={programme?.id || null} onSelectProgramme={selectProgramme}
                     affectedId={broken ? `${broken.kind}:${broken.id}` : null}
                     onSelect={selectGlobeDevice} onSelectLink={selectGlobeLink} />
                 </div>
@@ -408,6 +441,17 @@ export function TopologyPage({ platform, navigate }) {
                     {modelPositions ? 'Gateway sites and GEO slots come from the P2 simulation. Other placements and sizes are schematic.' : 'Device positions, orbits and sizes are schematic.'}{' '}
                     <a href="/earth/CREDITS.txt" target="_blank" rel="noreferrer" className="underline">Earth imagery · NASA</a>
                   </p>
+                  <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                    <span className="text-space-dim">Representative EU assets:</span>
+                    {PROGRAMME_SATELLITES.map((item) => (
+                      <button key={item.id} type="button" aria-pressed={programme?.id === item.id} onClick={() => selectProgramme(item.id)}
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 transition-colors ${programme?.id === item.id ? 'border-space-sky bg-space-sky/10 text-space-text' : 'border-space-edge text-space-muted hover:text-space-text'}`}>
+                        <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full" style={{ background: item.accent }} />
+                        {item.name} · {item.badge}
+                      </button>
+                    ))}
+                    <span className="text-space-dim">illustrative orbits</span>
+                  </div>
                 </div>
               </>
             ) : null}
@@ -417,9 +461,11 @@ export function TopologyPage({ platform, navigate }) {
             </div>}
           </div>
 
+          <EuSpaceData euSpace={euSpace} compact />
+
           <div className="panel p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-[12px] text-space-muted">Selected: {route ? route.id : device ? device.item.name || device.ref : edge ? `${edge.from} → ${edge.to}` : 'none'}</p>
+              <p className="text-[12px] text-space-muted">Selected: {programme ? `${programme.name} · ${programme.subtitle}` : route ? route.id : device ? device.item.name || device.ref : edge ? `${edge.from} → ${edge.to}` : 'none'}</p>
               <div className="flex flex-wrap gap-2">
                 <button type="button" className="btn" disabled={!selection} onClick={() => platform.clearSelection()}>Clear selection</button>
                 <button type="button" className="btn" onClick={() => navigate('monitoring')}>Simulation controls</button>
@@ -429,11 +475,14 @@ export function TopologyPage({ platform, navigate }) {
         </section>
 
         <aside className="min-w-0 space-y-4 xl:sticky xl:top-4 xl:max-h-[calc(100vh-2rem)] xl:overflow-y-auto" aria-label="Contextual details">
-          {route ? (
-            <ConnectionPanel platform={platform} route={route} navigate={navigate} onClose={() => platform.clearSelection()} />
+          {programme ? (
+            <ProgrammePanel programme={programme} euSpace={euSpace} navigate={navigate} gatewayId={gatewayId}
+              onSelectGateway={selectGateway} onClose={() => platform.clearSelection()} />
+          ) : route ? (
+            <ConnectionPanel platform={platform} route={route} navigate={navigate} euSpace={euSpace} onClose={() => platform.clearSelection()} />
           ) : device ? (
             <DevicePanel session={session} platform={platform} node={device} modelPosition={modelPositions?.[device.id]}
-              navigate={navigate} onClose={() => platform.clearSelection()} />
+              euSpace={euSpace} navigate={navigate} onClose={() => platform.clearSelection()} />
           ) : edge ? (
             <EdgePanel session={session} platform={platform} edge={edge} evidence={evidence.segments.get(selectedLink)} />
           ) : (
