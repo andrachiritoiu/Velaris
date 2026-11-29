@@ -24,7 +24,7 @@ export function AlertIcon({ size = 15 }) {
   )
 }
 
-// OrbitalShield mark: a shield cut with an orbital ring and a guarded core.
+// Velaris mark: a shield cut with an orbital ring and a guarded core.
 export function OrbitMark({ size = 28 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 28 28" fill="none" aria-hidden="true">

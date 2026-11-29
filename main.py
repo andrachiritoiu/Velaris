@@ -1,4 +1,4 @@
-"""P1 FastAPI entry point for the fictional OrbitalShield lab."""
+"""P1 FastAPI entry point for the fictional Velaris lab."""
 
 from collections.abc import AsyncIterator
 from contextlib import ExitStack, asynccontextmanager
@@ -62,6 +62,11 @@ router = APIRouter(
         503: {"model": ErrorResponse, "description": "Integration unavailable"},
     },
 )
+
+
+def _env(name: str, default: str) -> str:
+    """Read VELARIS_* settings; the previous ORBITALSHIELD_* names still work as a fallback."""
+    return os.environ.get(name) or os.environ.get(name.replace("VELARIS_", "ORBITALSHIELD_", 1), default)
 
 
 @router.get("/topology", response_model=Topology, operation_id="getTopology", tags=["topology"])
@@ -200,7 +205,7 @@ def create_app(
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         path = database_path
         if path is None:
-            path = Path(os.environ.get("ORBITALSHIELD_DB", ".orbitalshield/backend.sqlite3"))
+            path = Path(_env("VELARIS_DB", ".velaris/backend.sqlite3"))
         store = StateStore(path)
         evidence = SecurityEvidenceService(store, simulation_mode=lab_mode)
         application.state.security_evidence = evidence
@@ -250,7 +255,7 @@ def create_app(
             )
             yield
 
-    application = FastAPI(title="OrbitalShield C3-ORBIT", version="0.1.0", lifespan=lifespan)
+    application = FastAPI(title="Velaris", version="0.1.0", lifespan=lifespan)
 
     @application.get("/health", response_model=HealthCheck, operation_id="getHealth", tags=["system"])
     async def health() -> HealthCheck:
@@ -299,4 +304,4 @@ def create_app(
     return application
 
 
-app = create_app(lab_mode=os.environ.get("ORBITALSHIELD_LAB_MODE", "p6"))
+app = create_app(lab_mode=_env("VELARIS_LAB_MODE", "p6"))

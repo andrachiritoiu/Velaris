@@ -72,7 +72,7 @@ export class IslandScene {
     this.addLink()
     this.resize()
 
-    new GLTFLoader().load('/landing/orbitalshield-island.glb', (gltf) => {
+    new GLTFLoader().load('/landing/velaris-island.glb', (gltf) => {
       if (this.disposed) return
       this.attachModel(gltf.scene)
       onReady?.()

@@ -2,12 +2,12 @@
 set -euo pipefail
 
 cd -- "$(dirname -- "$0")/.."
-export ORBITALSHIELD_PORT=${ORBITALSHIELD_PORT:-18081}
-export ORBITALSHIELD_BUILD_TARGET=p1-lab
-export ORBITALSHIELD_LAB_MODE=pqc
-project="orbitalshield-slice-$(date +%s)-$$"
+export VELARIS_PORT=${VELARIS_PORT:-18081}
+export VELARIS_BUILD_TARGET=p1-lab
+export VELARIS_LAB_MODE=pqc
+project="velaris-slice-$(date +%s)-$$"
 compose=(docker compose -p "$project")
-image="orbitalshield-p1-tests:local"
+image="velaris-p1-tests:local"
 
 "${compose[@]}" config --quiet
 docker build --target p1-tests -t "$image" .

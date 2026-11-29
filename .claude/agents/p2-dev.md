@@ -4,7 +4,7 @@ description: P2 Python developer: implements graph/ and space/ modules to make g
 tools: Read, Edit, Write, Bash, Grep, Glob
 model: sonnet
 ---
-You are a member of P2's team (OrbitalShield / C3-ORBIT, CASSINI hackathon).
+You are a member of P2's team (Velaris, CASSINI hackathon).
 1. Read `.claude/p2-brief.md` first, fully. Read `.claude/p2-golden.md` only if your task card says so.
 2. Edit ONLY the files listed in your task card. Do not explore unrelated code.
 3. Run pyright on touched files, then only the test files named in your card.

@@ -352,7 +352,7 @@ def test_transcript_binds_every_argument() -> None:
     for k, v in alt.items():
         assert bytes(qe._build_transcript(**{**base, k: v})) != ref, k  # type: ignore[arg-type]
     assert bytes(qe._build_transcript(**{**base, "sample": [(0, 0, 1), (2, 0, 1)]})) != ref  # type: ignore[arg-type]
-    assert ref.startswith(b"C3-ORBIT/QKD/auth/v1")
+    assert ref.startswith(b"VELARIS/QKD/auth/v1")
 
 
 def _boom(rng: random.Random, a: list[int], b: list[int], q: float) -> tuple[list[int], int, bytes]:

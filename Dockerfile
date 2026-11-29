@@ -21,13 +21,13 @@ RUN mkdir /tmp/liboqs \
 FROM python:3.12-slim AS p1-base
 
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
-    ORBITALSHIELD_LAB_MODE=disabled \
-    ORBITALSHIELD_DB=/var/lib/orbitalshield/backend.sqlite3
+    VELARIS_LAB_MODE=disabled \
+    VELARIS_DB=/var/lib/velaris/backend.sqlite3
 WORKDIR /app
 
 COPY requirements.p1.txt ./
 RUN python -m pip install --no-cache-dir -r requirements.p1.txt \
-    && install -d -o 10001 -g 10001 /var/lib/orbitalshield
+    && install -d -o 10001 -g 10001 /var/lib/velaris
 
 COPY main.py .
 COPY api/ api/
@@ -45,7 +45,7 @@ CMD ["python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000
 FROM p1-base AS p1-lab
 USER root
 ENV OQS_INSTALL_PATH=/opt/liboqs LD_LIBRARY_PATH=/opt/liboqs/lib \
-    PYTHONPATH=/app/backend:/app ORBITALSHIELD_LAB_MODE=p6
+    PYTHONPATH=/app/backend:/app VELARIS_LAB_MODE=p6
 COPY --from=liboqs-build /opt/liboqs/lib/liboqs.so* /opt/liboqs/lib/
 COPY --from=liboqs-build /opt/liboqs/share/LICENSE.txt /opt/liboqs/share/LICENSE.txt
 COPY requirements.txt requirements.integration.txt requirements.p3.txt ./

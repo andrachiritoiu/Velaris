@@ -1,4 +1,4 @@
-# C3-ORBIT P4 and P6 Encrypted Lab Integration
+# Velaris P4 and P6 Encrypted Lab Integration
 
 `bogdii` includes the 79 commits in `master` through `f08ec94`, plus the P6 simulation lab. The P4-backed demo completed authenticated PQC key establishment and delivered a fresh AES-256-GCM payload to the emergency client over the backup route. The QKD-only command client remained blocked after emulated QKD exhaustion.
 

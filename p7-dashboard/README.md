@@ -1,6 +1,6 @@
-# OrbitalShield React console
+# Velaris React console
 
-Start the [OrbitalShield backend](../api/CONTRACTS.md#development-and-deployment) on `127.0.0.1:8000`. From `p7-dashboard`, install the pinned dependencies and start Vite.
+Start the [Velaris backend](../api/CONTRACTS.md#development-and-deployment) on `127.0.0.1:8000`. From `p7-dashboard`, install the pinned dependencies and start Vite.
 
 ```bash
 npm ci

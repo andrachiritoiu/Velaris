@@ -69,7 +69,7 @@ from app.security.pqc import (
     PQCError,
 )
 
-PROTOCOL_NAME = "C3-ORBIT-HANDSHAKE"
+PROTOCOL_NAME = "VELARIS-HANDSHAKE"
 PROTOCOL_VERSION = "v1"
 
 ALGORITHM_SUITE: Dict[str, str] = {

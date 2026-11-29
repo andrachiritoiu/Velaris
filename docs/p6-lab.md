@@ -1,4 +1,4 @@
-# C3-ORBIT P6 simulation lab
+# Velaris P6 simulation lab
 
 The Python engine models a satellite-to-client path through a gateway and terminal. Each run has its own topology, session state, QKD inventory and event journal. The transport forwards laboratory frame bytes in-process. It models path availability and capacity allocations. It measures local event times through a monotonic clock, with a replaceable clock for tests.
 

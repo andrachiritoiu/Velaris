@@ -1,4 +1,4 @@
-"""Reusable HKDF-SHA256 session key derivation for OrbitalShield.
+"""Reusable HKDF-SHA256 session key derivation for Velaris.
 
 Transforms the 32-byte ML-KEM-768 shared secret into 32-byte AES-256-GCM
 session keys bound to an agreed session context and communication
@@ -42,7 +42,7 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 from app.security.pqc import MLKEM768_SHARED_SECRET_BYTES, PQCError, SharedSecret
 
-APPLICATION_ID = "C3-ORBIT"
+APPLICATION_ID = "VELARIS"
 PROTOCOL_VERSION = "v1"
 KEM_ALGORITHM = "ML-KEM-768"
 KDF_ALGORITHM = "HKDF-SHA256"
@@ -245,7 +245,7 @@ def build_domain_separation_label(
 ) -> str:
     """Build the documented domain-separation label for one purpose.
 
-    Example: ``C3-ORBIT/v1/aes-256-gcm/initiator-to-responder``.
+    Example: ``VELARIS/v1/aes-256-gcm/initiator-to-responder``.
     """
     return (
         f"{APPLICATION_ID}/{PROTOCOL_VERSION}/{purpose}/{direction.value}"

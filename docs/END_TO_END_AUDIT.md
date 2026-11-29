@@ -1,4 +1,4 @@
-# End-to-End System Audit — OrbitalShield C3-ORBIT
+# End-to-End System Audit — Velaris
 
 **Audit date:** 2026-11-28  
 **Repository state:** `audit/end-to-end` based on `origin/master` at `48d6cbd` (latest fetched merge; includes README PR #50 and QKD/P7 follow-ups)  
@@ -44,7 +44,7 @@ flowchart LR
 
 The diagram reflects implemented code paths, not the intended org chart. Important distinctions:
 
-- `main:app` defaults to `ORBITALSHIELD_LAB_MODE=p6`. In this mode `LabAdapters` binds P2 graph risks, P3 optimize, P6 scan/protect/retest/execute/validate, and P8 report generation.
+- `main:app` defaults to `VELARIS_LAB_MODE=p6`. In this mode `LabAdapters` binds P2 graph risks, P3 optimize, P6 scan/protect/retest/execute/validate, and P8 report generation.
 - `pqc` and `qkd_emulated` are civilian slices that stop at Retest. They use the P2 fixture and the P6/P4/P5 path but do not run recovery or reporting.
 - `POST /api/lab/demo` is a shortcut that imports the built-in two-client topology and runs all nine stages. It is not the same as importing the P2 civilian fixture and stepping manually.
 - The P6 lab is an in-process simulation. Its AES-GCM, ML-KEM, ML-DSA, and HKDF operations are real library operations, but the network, clients, timing, and QKD pool are synthetic.
@@ -167,7 +167,7 @@ All commands were run from the repository root on Windows 11 build 10.0.26300, C
 | P3 benchmark | `.venv/Scripts/python.exe -m optimizer.benchmark` | **PASS** — optimizer restores 3/5 clients, priority 12, 75/110 Mbps, 0 violations in the representative scenario |
 | P6 lab demo | `.venv/Scripts/python.exe -m lab.demo --summary` | **PASS** — 1 verified recovery; 15-16 ms local event time |
 | PQC civilian demo | `.venv/Scripts/python.exe -m orchestration.demo --mode pqc` | **PASS** — stage `retested`/`completed`, source `pqc`, receiver `ACCEPTED`, `AES-256-GCM` |
-| Uvicorn startup | `.venv/Scripts/python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000` with `ORBITALSHIELD_LAB_MODE=p6` | **PASS after installing missing pinned `uvicorn==0.55.0`**; health returned `{"status":"ok"}` |
+| Uvicorn startup | `.venv/Scripts/python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000` with `VELARIS_LAB_MODE=p6` | **PASS after installing missing pinned `uvicorn==0.55.0`**; health returned `{"status":"ok"}` |
 | Live API demo | `POST /api/lab/demo?incident_type=gateway_quarantined` | **PASS** — HTTP 201, stage `reported`/`completed`, 5 results, 2 report rows |
 | Evidence API | `GET /api/runs/{run_id}/evidence/{evidence_ref}` | **PASS** — HTTP 200, `passed: true` |
 | Run-scoped P1 keys | `GET /api/keys/status?run_id=...` | **PASS** — run-specific `qkd:gw-primary` / `pqc:lab` statuses |

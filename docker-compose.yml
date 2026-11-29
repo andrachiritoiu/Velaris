@@ -2,14 +2,14 @@ services:
   backend:
     build:
       context: .
-      target: ${ORBITALSHIELD_BUILD_TARGET:-p1-lab}
+      target: ${VELARIS_BUILD_TARGET:-${ORBITALSHIELD_BUILD_TARGET:-p1-lab}}
     environment:
-      ORBITALSHIELD_LAB_MODE: ${ORBITALSHIELD_LAB_MODE:-p6}
-      ORBITALSHIELD_DB: /var/lib/orbitalshield/backend.sqlite3
+      VELARIS_LAB_MODE: ${VELARIS_LAB_MODE:-${ORBITALSHIELD_LAB_MODE:-p6}}
+      VELARIS_DB: /var/lib/velaris/backend.sqlite3
     ports:
-      - "127.0.0.1:${ORBITALSHIELD_PORT:-8000}:8000"
+      - "127.0.0.1:${VELARIS_PORT:-${ORBITALSHIELD_PORT:-8000}}:8000"
     volumes:
-      - backend-state:/var/lib/orbitalshield
+      - backend-state:/var/lib/velaris
     healthcheck:
       test:
         - CMD

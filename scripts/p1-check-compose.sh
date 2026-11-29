@@ -2,13 +2,13 @@
 set -euo pipefail
 
 cd -- "$(dirname -- "$0")/.."
-export ORBITALSHIELD_PORT=${ORBITALSHIELD_PORT:-18080}
-export ORBITALSHIELD_BUILD_TARGET=p1-base
-export ORBITALSHIELD_LAB_MODE=disabled
-[[ $ORBITALSHIELD_PORT =~ ^[0-9]{1,5}$ ]]
-project="orbitalshield-p1-check-$(date +%s)-$$"
+export VELARIS_PORT=${VELARIS_PORT:-18080}
+export VELARIS_BUILD_TARGET=p1-base
+export VELARIS_LAB_MODE=disabled
+[[ $VELARIS_PORT =~ ^[0-9]{1,5}$ ]]
+project="velaris-p1-check-$(date +%s)-$$"
 compose=(docker compose -p "$project")
-base_url="http://127.0.0.1:$ORBITALSHIELD_PORT"
+base_url="http://127.0.0.1:$VELARIS_PORT"
 
 "${compose[@]}" config --quiet
 cleanup() {

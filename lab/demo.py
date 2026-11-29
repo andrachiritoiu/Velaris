@@ -156,7 +156,7 @@ def _run_demo(topology: Topology, pqc_exchange: PqcTrafficProvider | None = None
     recovered_deliveries = []
     emergency = recovery.allocations[0]
     if emergency.session_id is not None:
-        payload = b"C3-ORBIT synthetic post-recovery telemetry"
+        payload = b"Velaris synthetic post-recovery telemetry"
         route = next(route for route in topology.routes if route.id == emergency.route_id)
         frame = lab.prepare_probe(route.id, payload, probe_id="pqc-recovery")
         verdict = lab.deliver(frame)
@@ -186,7 +186,7 @@ def _run_demo(topology: Topology, pqc_exchange: PqcTrafficProvider | None = None
 
 
 def _format_summary(run: dict[str, Any]) -> str:
-    lines = [f"C3-ORBIT lab run {run['run_id']}", "", "Configured machine routes"]
+    lines = [f"Velaris lab run {run['run_id']}", "", "Configured machine routes"]
     for route in run["topology"]["routes"]:
         path = (route["satellite_id"], route["gateway_id"], route["terminal_id"], f"client:{route['client_id']}")
         lines.append(f"  {route['id']} | {' -> '.join(path)}")

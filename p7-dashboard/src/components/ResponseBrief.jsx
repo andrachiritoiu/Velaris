@@ -21,7 +21,7 @@ function saveBrief(brief) {
   const safeLine = (value) => value.replace(/[\r\n\t]+/g, ' ')
   const source = (item) => item.evidence_ref ? ` [evidence ${item.evidence_ref}]` : ''
   const lines = [
-    'OrbitalShield SOC and incident response brief',
+    'Velaris SOC and incident response brief',
     `Run ${brief.run_id} | revision ${brief.source_revision} | ${brief.generated_at}`,
     analysisLabels[brief.analysis], brief.summary, '',
     'FINDINGS', ...brief.facts.map((item) => `${item.observed_at || 'Time not recorded'} — ${item.description}${source(item)}`), '',
@@ -33,7 +33,7 @@ function saveBrief(brief) {
   const url = URL.createObjectURL(new Blob([lines.map(safeLine).join('\n')], { type: 'text/plain;charset=utf-8' }))
   const anchor = document.createElement('a')
   anchor.href = url
-  anchor.download = `orbitalshield-soc-brief-${brief.run_id}.txt`
+  anchor.download = `velaris-soc-brief-${brief.run_id}.txt`
   anchor.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }

@@ -1,4 +1,4 @@
-# OrbitalShield (C3-ORBIT): Research Evidence Base
+# Velaris: Research Evidence Base
 
 Owner: P8 · Branch: `feature/reporting-qa` · Checked: Sat 28 Nov 2026
 

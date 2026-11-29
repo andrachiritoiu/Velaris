@@ -24,7 +24,7 @@ def main(year: int, doy: int) -> None:
     url = ARCHIVE.format(y=year, d=doy)
     name = url.rsplit("/", 1)[1]
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    req = urllib.request.Request(url, headers={"User-Agent": "c3-orbit-hackathon/0.1"})
+    req = urllib.request.Request(url, headers={"User-Agent": "velaris-hackathon/0.1"})
     with urllib.request.urlopen(req, timeout=60) as resp:
         data = resp.read()
     (OUT_DIR / name).write_bytes(data)

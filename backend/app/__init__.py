@@ -1,1 +1,1 @@
-"""OrbitalShield backend application package."""
+"""Velaris backend application package."""

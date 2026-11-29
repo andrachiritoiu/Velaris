@@ -12,9 +12,18 @@ Primary: security and operations teams at satellite operators and at EU critical
 
 Secondary: CASSINI hackathon judges, who score originality, technical depth and real-world relevance from a short visit and a live demo.
 
+## Identity
+
+Velaris: *Turning signals into decisions.*
+
+- **Mission:** To protect critical infrastructure through intelligent security assessment, threat awareness and guided response.
+- **Vision:** A world where every critical connection is visible, understood and resilient.
+- **Purpose:** Turning complex threats into clear decisions and effective action.
+- **Loop:** Detect: See what's exposed before anyone else does. Protect: Quantum-safe, before quantum arrives. Recover: Reroute in seconds, not days. Validate: Proof, not promises.
+
 ## Product Purpose
 
-OrbitalShield (C3-ORBIT) is a lab that runs the full security and recovery loop for satellite links: detect plaintext and false redundancy, protect links with emulated-QKD or post-quantum keys, inject an incident, compute an optimal recovery plan, execute it and prove delivery with captured evidence. Success is a visitor who understands the loop in seconds and opens the live console.
+Velaris is a lab that runs the full security and recovery loop for satellite links: detect plaintext and false redundancy, protect links with emulated-QKD or post-quantum keys, inject an incident, compute an optimal recovery plan, execute it and prove delivery with captured evidence. Success is a visitor who understands the loop in seconds and opens the live console.
 
 ## Positioning
 
@@ -34,7 +43,7 @@ Hackathon demo: a FastAPI backend in lab mode and the React console (P7) on a la
 
 ## Brand Commitments
 
-- Name: OrbitalShield. Font: Made Tommy (MadeType, personal-use licence; commercial use needs a paid licence).
+- Name: Velaris. Font: Made Tommy (MadeType, personal-use licence; commercial use needs a paid licence).
 - Palette for marketing surfaces: `ui-docs/color_palette.txt` (#16115E, #3730AA, #FF653F, #FFC85C).
 - Landing-page reference supplied by the user: Alethia's 3D scroll landing page (floating object over a deep single-colour ground).
 

@@ -1,4 +1,4 @@
-# EU space data in OrbitalShield
+# EU space data in Velaris
 
 This note records what the console actually uses from Copernicus and Galileo, how it is labelled, and what it does **not** do. It complements [Galileo navigation data: provenance and use](galileo_provenance.md), which documents the RINEX parsing and visibility algorithm.
 
@@ -99,7 +99,7 @@ Copernicus (metadata) → environmental context + globe footprint
   — not an assessment input
 ```
 
-OrbitalShield contributes the network simulator/digital twin, scan and retest evidence, PQC/QKD protection and recovery validation. Copernicus and Galileo do not determine encryption; encryption findings come from the network/security assessment.
+Velaris contributes the network simulator/digital twin, scan and retest evidence, PQC/QKD protection and recovery validation. Copernicus and Galileo do not determine encryption; encryption findings come from the network/security assessment.
 
 ## Limitations
 

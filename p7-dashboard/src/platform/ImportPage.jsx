@@ -8,7 +8,7 @@ function downloadDemo() {
   const url = URL.createObjectURL(blob)
   const anchor = document.createElement('a')
   anchor.href = url
-  anchor.download = 'orbitalshield-demo-topology.json'
+  anchor.download = 'velaris-demo-topology.json'
   anchor.click()
   URL.revokeObjectURL(url)
 }

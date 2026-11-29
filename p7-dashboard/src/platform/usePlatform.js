@@ -4,9 +4,9 @@ import { useStagedLab } from '../lib/stagedLab'
 import { assessmentSummary, buildEvents } from './status'
 import demoTopology from '../../../fixtures/topology_p1_demo.json'
 
-const JOBS_KEY = 'orbitalshield.platform.jobs'
-const HISTORY_KEY = 'orbitalshield.platform.assessments'
-const SELECTION_KEY = 'orbitalshield.platform.selection'
+const JOBS_KEY = 'velaris.platform.jobs'
+const HISTORY_KEY = 'velaris.platform.assessments'
+const SELECTION_KEY = 'velaris.platform.selection'
 export const DEMO_VERSION = demoTopology.topology_version
 
 const uid = () => (globalThis.crypto?.randomUUID?.() || `job-${Date.now()}-${Math.random().toString(36).slice(2)}`)

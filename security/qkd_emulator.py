@@ -1,4 +1,4 @@
-"""BB84-lite QKD EMULATOR (C3-ORBIT, fictional isolated lab).
+"""BB84-lite QKD EMULATOR (Velaris, fictional isolated lab).
 
 This is an EMULATION: a classical pseudo-random simulation of BB84 statistics.
 There is no physics and no real security. Simplifications: no photon loss or
@@ -55,10 +55,10 @@ EC_EFFICIENCY = 1.16  # analytic lite reference; no longer used by EC (real Casc
 CASCADE_PASSES = 4
 CASCADE_QBER_FLOOR = 0.005
 EC_VERIFY_BITS = 64
-EC_VERIFY_DOMAIN = b"C3-ORBIT/QKD-lite/EC-verify/v1"
+EC_VERIFY_DOMAIN = b"VELARIS/QKD-lite/EC-verify/v1"
 PA_SECURITY_MARGIN_BITS = 64
 AUTH_KEY_BYTES = 32
-PA_DOMAIN = b"C3-ORBIT/QKD-lite/PA/v1"  # public, unused: Toeplitz PA needs no domain
+PA_DOMAIN = b"VELARIS/QKD-lite/PA/v1"  # public, unused: Toeplitz PA needs no domain
 
 State = Optional[tuple[int, int]]
 
@@ -273,7 +273,7 @@ def _cascade(
     n = len(a)
     b = list(b_kept)
     leak = 0
-    dig = hashlib.sha3_256(b"C3-ORBIT/QKD/cascade-parities/v1")
+    dig = hashlib.sha3_256(b"VELARIS/QKD/cascade-parities/v1")
     if n == 0:
         return b, 0, dig.digest()
     k1 = min(n, max(4, round(0.73 / max(qber, CASCADE_QBER_FLOOR))))
@@ -453,7 +453,7 @@ def _authenticate_classical(
         raise QKDAuthError("classical channel authentication failed")
 
 
-TRANSCRIPT_DOMAIN = b"C3-ORBIT/QKD/auth/v1"
+TRANSCRIPT_DOMAIN = b"VELARIS/QKD/auth/v1"
 
 
 def _build_transcript(
