@@ -156,7 +156,7 @@ function EdgePanel({ session, platform, edge, evidence }) {
 function ContextEmpty({ session }) {
   const mission = missionState(session.run)
   return (
-    <Section title="Select a connection" hint="The workspace keeps the selected connection in place while an assessment or remediation runs.">
+    <Section title="Select a connection" hint="Keeps the selected connection in place while a job runs.">
       <p className="text-[13px] leading-relaxed text-space-muted">
         Pick a multi-hop connection from the list or click a link segment on the graph. You can then inspect its
         declared configuration, run a security assessment and, only if a current finding is actionable, apply

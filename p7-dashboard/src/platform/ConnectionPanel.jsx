@@ -59,7 +59,7 @@ function FindingList({ session, route, runId }) {
             <span className="rounded-full border border-space-gold/60 px-2 py-0.5 text-[10px] uppercase tracking-[0.08em] text-space-gold">{risk.severity || 'warning'}</span>
           </div>
           <p className="mt-1 text-[12px] leading-relaxed text-space-muted">{risk.message}</p>
-          <p className="mt-1 text-[11px] text-space-dim">Affected routes: {(risk.route_ids || []).join(', ') || 'client routes'}. Resilience remediation is a network-design change; the current backend does not apply it automatically.</p>
+          <p className="mt-1 text-[11px] text-space-dim">Affected routes: {(risk.route_ids || []).join(', ') || 'client routes'}. A resilience fix is a network-design change; the backend doesn't apply it automatically.</p>
         </article>
       ))}
     </div>
@@ -74,7 +74,7 @@ function DataSources({ session, route, euSpace, summary }) {
   const scene = copernicus?.scene
   const policy = policyForClient(session.topology, route.client_id)
   return (
-    <Section title="Assessment inputs & data sources" hint="Expand to see which inputs exist, what they influence and what they cannot determine.">
+    <Section title="Assessment inputs & data sources" hint="What each input influences — and what it can't determine.">
       <details>
         <summary className="cursor-pointer text-[12px] text-space-muted">
           Galileo {galileo?.status === 'connected' ? 'timing' : 'unavailable'} · Copernicus {scene ? 'metadata' : 'unavailable'} · network configuration · simulated traffic
@@ -92,7 +92,7 @@ function DataSources({ session, route, euSpace, summary }) {
             ) : (
               <p className="mt-1 text-space-gold">Galileo data is unavailable ({galileo?.error || euSpace?.errors?.galileo || 'no verified cache'}); no timing claim is made.</p>
             )}
-            <p className="mt-1 text-[11px] text-space-dim">Influences gateway availability and route eligibility. It does not determine whether this channel is encrypted.</p>
+            <p className="mt-1 text-[11px] text-space-dim">Affects gateway availability and route eligibility, not whether this channel is encrypted.</p>
           </div>
           <div className="border-b border-space-line/60 pb-3">
             <p className="font-medium text-space-text">Copernicus environmental context</p>
@@ -104,13 +104,12 @@ function DataSources({ session, route, euSpace, summary }) {
           </div>
           <div className="border-b border-space-line/60 pb-3">
             <p className="font-medium text-space-text">Network and simulated traffic</p>
-            <p className="mt-1">Route configuration and capacities come from the imported topology. The plaintext canary and test messages are simulated P6 traffic; {summary?.findings ?? 0} finding(s) and {summary?.retests ?? 0} retest(s) are recorded for this connection.</p>
+            <p className="mt-1">Route config comes from the imported topology. The plaintext canary and test messages are simulated P6 traffic; {summary?.findings ?? 0} finding(s) and {summary?.retests ?? 0} retest(s) recorded here.</p>
           </div>
           <div>
             <p className="font-medium text-space-text">Cryptographic configuration and checks</p>
-            <p className="mt-1">Declared {fmtCipher(route.encryption)} · policy {policy ? policy.allowedLabels.join(', ') : 'none'}. Readable-traffic, protection and receiver-verification results come from the scan and retest evidence above, not from Copernicus or Galileo.</p>
+            <p className="mt-1">Declared {fmtCipher(route.encryption)} · policy {policy ? policy.allowedLabels.join(', ') : 'none'}. Readable-traffic and verification results come from the scan and retest evidence above — not from Copernicus or Galileo.</p>
           </div>
-          <p className="text-[11px] text-space-dim">Copernicus and Galileo do not determine encryption. Cryptographic findings are produced by the network/security assessment.</p>
         </div>
       </details>
     </Section>
@@ -123,7 +122,7 @@ function AssessmentBlock({ platform, session, route, onAssess, disabled }) {
   const assessmentJob = job?.type === 'assessment' ? job : null
   const scanned = session.run.stage !== 'imported'
   return (
-    <Section title="Security assessment" hint="The lab scans every live route in the run; this panel filters the observed results to this connection.">
+    <Section title="Security assessment" hint="Scan results for the run, filtered to this connection.">
       {assessmentJob && <JobPanel job={assessmentJob} className="mb-4" />}
       {!scanned && !assessmentJob && (
         <div className="space-y-3">
@@ -213,7 +212,7 @@ function RemediationBlock({ platform, session, route, disabled, navigate }) {
   if (verified && (status.code === 'secured' || status.code === 'degraded')) {
     const warnings = routeRisks(session, route).length
     return (
-      <Section title="Quantum-safe remediation" hint="Verified evidence from the retest observer. Job completion alone is not security.">
+      <Section title="Quantum-safe remediation" hint="Verified by the retest observer — job completion alone isn't security.">
         <div className="flex flex-wrap items-center gap-2">
           <Badge status={status} />
           <span className="text-[12px] text-space-muted">
@@ -333,7 +332,7 @@ function RecoveryBlock({ platform, session, route, disabled }) {
   const rejected = (plan?.rejected_routes || []).find((item) => item.route_id === route.id)
   const recoveryJob = job && ['recovery', 'incident', 'validation'].includes(job.type) ? job : null
   return (
-    <Section title="Resilience and recovery" hint="Incidents and recovery are run-level operations in the current backend. This connection's outcome is filtered from the run.">
+    <Section title="Resilience and recovery" hint="Incidents and recovery are run-level; this shows the outcome for this connection.">
       {incident && (
         <div className="rounded-lg border border-space-coral/50 bg-space-coral/5 px-3.5 py-3">
           <p className="text-[12px] font-medium text-space-coral">{incident.type.replaceAll('_', ' ')} · {incident.target_id}</p>
@@ -465,7 +464,7 @@ export function ConnectionPanel({ platform, route, onClose, navigate, euSpace })
 
       <RecoveryBlock platform={platform} session={session} route={route} disabled={disabled} />
 
-      <Section title="Connection summary" hint="The same status is used by the topology, assessments, encryption and jobs pages.">
+      <Section title="Connection summary" hint="Same status across topology, assessments, encryption and jobs.">
         <div className="flex flex-wrap items-center gap-2">
           <Badge status={status} />
           <span className="text-[12px] text-space-dim">{route.status === 'available' ? 'Available' : route.status} · {summary ? `${summary.findings} finding(s)` : 'no assessment'}</span>

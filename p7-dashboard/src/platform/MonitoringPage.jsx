@@ -73,7 +73,7 @@ export function MonitoringPage({ platform, navigate, selectRoute }) {
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_420px]">
         <div className="space-y-4">
-          <Section title="Event timeline" hint="Events are derived from backend observations, the QKD audit chain and tracked operations. Nothing is simulated in this list.">
+          <Section title="Event timeline" hint="From backend observations, the QKD audit chain and tracked operations — nothing simulated.">
             <EventFeed events={events} limit={40} empty="No events recorded yet." />
           </Section>
 
@@ -112,7 +112,7 @@ export function MonitoringPage({ platform, navigate, selectRoute }) {
           </Section>
 
           {incident && (
-            <Section title="Incident and recovery" hint="Recovery is planned, executed and validated by the backend; it is not a UI toggle.">
+            <Section title="Incident and recovery" hint="Recovery is planned, executed and validated by the backend — not a UI toggle.">
               <div className="rounded-lg border border-space-coral/50 bg-space-coral/5 px-3.5 py-3">
                 <p className="text-[13px] font-medium text-space-coral">{incident.type.replaceAll('_', ' ')} · {incident.target_id}</p>
                 <p className="mt-1 text-[11px] text-space-dim">Declared {fmtTime(incident.timestamp)}. Run stage: {session.run.stage}.</p>
@@ -154,7 +154,7 @@ export function MonitoringPage({ platform, navigate, selectRoute }) {
         </div>
 
         <div className="space-y-4">
-          <Section title="Simulation controls" hint="Separate from real infrastructure management. The lab simulates incidents; it does not control a real satellite.">
+          <Section title="Simulation controls" hint="The lab simulates incidents; it doesn't control a real satellite.">
             <div className="space-y-3">
               <div className="rounded-lg border border-space-line bg-space-panel px-3 py-3">
                 <div className="flex items-center justify-between gap-2">
@@ -200,20 +200,19 @@ export function MonitoringPage({ platform, navigate, selectRoute }) {
                 {!qkdProviders.length && <p className="mt-1 text-[10px] text-space-dim">No emulated QKD provider is declared in this topology.</p>}
               </div>
               <p className="text-[11px] leading-relaxed text-space-dim">
-                Incident declaration requires the run to be at the <code>retested</code> stage. Existing valid sessions are
-                not automatically compromised by a provider outage; recovery re-establishes sessions only when the plan requires it.
+                Requires the <code>retested</code> stage. A provider outage doesn't auto-compromise valid sessions;
+                recovery re-establishes only what the plan requires.
               </p>
             </div>
           </Section>
 
-          <Section title="Environment reset" hint="The backend exposes no restore endpoint. A new run is the supported reset.">
+          <Section title="Environment reset" hint="No restore endpoint; a new run is the supported reset.">
             <p className="text-[12px] leading-relaxed text-space-muted">
               {platform.isDemo
-                ? 'Reset the demo by re-importing the demo topology as a new run. The current run and its evidence remain in the backend.'
-                : 'Start a new run from the current topology. The current run and its evidence remain in the backend.'}
+                ? 'Re-import the demo topology as a new run. The current run and its evidence stay in the backend.'
+                : 'Start a new run from the current topology. The current run and its evidence stay in the backend.'}
             </p>
             <button type="button" className="btn mt-3" disabled={platform.busy} onClick={reset}>{platform.isDemo ? 'Reset demo environment' : 'Start new run'}</button>
-            <p className="mt-2 text-[10px] text-space-dim">QKD restore and satellite restore are not exposed by the current backend; a new run is the only supported reset.</p>
           </Section>
 
           {activeJob && <JobPanel job={activeJob} />}

@@ -22,7 +22,7 @@ export function EncryptionPage({ platform, navigate, selectRoute }) {
     return (
       <EmptyState
         title="No cryptographic sessions"
-        body="Import infrastructure and protect an assessed connection. Sessions are reported from retest and recovery evidence, never from a promise."
+        body="Import infrastructure and protect an assessed connection. Sessions come from retest and recovery evidence, never from a promise."
         action={<button type="button" className="btn btn--primary" onClick={() => navigate('import')}>Import Infrastructure</button>}
       />
     )
@@ -39,7 +39,7 @@ export function EncryptionPage({ platform, navigate, selectRoute }) {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-[28px] font-semibold leading-tight text-space-text">Sessions and key providers</h1>
-          <p className="mt-1 text-[13px] text-space-muted">Observed cryptographic state for run {session.run.run_id}. Declared keys are configuration; only verified sessions are listed as active.</p>
+          <p className="mt-1 text-[13px] text-space-muted">Run {session.run.run_id} · only verified sessions are active; declared keys are configuration.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" className="btn" onClick={() => platform.refreshProviders()}>Refresh providers</button>
@@ -56,7 +56,7 @@ export function EncryptionPage({ platform, navigate, selectRoute }) {
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_420px]">
         <div className="space-y-4">
-          <Section title="Observed sessions" hint="No private keys, raw QKD key material or shared secrets are exposed. Only algorithm names and evidence identifiers are shown.">
+          <Section title="Observed sessions" hint="No keys or secrets are shown — only algorithm names and evidence IDs.">
             {verifiedSessions.length ? (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[680px] border-collapse text-left text-[12px]">
@@ -97,13 +97,13 @@ export function EncryptionPage({ platform, navigate, selectRoute }) {
             )}
           </Section>
 
-          <Section title="QKD provider detail" hint="Emulated BB84 key distribution. This is a software lab, not physical quantum hardware.">
+          <Section title="QKD provider detail" hint="Emulated BB84 — software lab, not physical quantum hardware.">
             <QkdPanel refreshKey={session.run.stage} />
           </Section>
         </div>
 
         <div className="space-y-4">
-          <Section title="Key providers" hint="Declared in the topology; availability comes from the live provider status when reachable.">
+          <Section title="Key providers" hint="Declared in the topology; availability from live provider status.">
             <ul className="space-y-2">
               {[...(providers || session.topology.key_providers || [])].map((provider) => (
                 <li key={provider.id} className="rounded-lg border border-space-line bg-space-panel px-3 py-2">
