@@ -17,8 +17,8 @@ export function SpaceMap(props) {
   const [layers, setLayers] = useState({ orbits: true, labels: true, grid: false, modelSlots: false, galileo: true, copernicus: true })
   const modelSlots = nodes.some((node) => node.modelPosition?.orbit === 'GEO')
   const euLayers = [
-    ...(props.overlays?.galileo?.length ? [['galileo', 'Galileo', 'Show Galileo timing sites']] : []),
-    ...(props.overlays?.copernicus ? [['copernicus', 'Copernicus', 'Show Copernicus scene footprint']] : []),
+    ...(props.overlays?.galileo?.length ? [['galileo', 'Galileo', 'Show Galileo timing sites: green verified, amber degraded, red unknown']] : []),
+    ...(props.overlays?.copernicus ? [['copernicus', 'Copernicus', 'Show Copernicus scene footprint (violet)']] : []),
   ]
 
   useEffect(() => {

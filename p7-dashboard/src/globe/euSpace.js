@@ -11,7 +11,7 @@ const GALILEO_COLORS = {
   DEGRADED: '#F3BC68',
   UNKNOWN: '#FA817D',
 }
-const COPERNICUS_COLOR = '#83BCFF'
+const COPERNICUS_COLOR = '#B8A6FF'
 
 function disposeObjects(group) {
   for (const object of [...group.children]) {

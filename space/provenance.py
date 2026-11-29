@@ -87,7 +87,7 @@ def copernicus_provenance() -> dict[str, object]:
         "source_url": "https://dataspace.copernicus.eu/",
         "parameters": "scene identifier, collection, acquisition time, footprint, cloud cover, thumbnail",
         "processing": "STAC catalogue search via /api/space/copernicus; no imagery or environmental variable is consumed",
-        "modules": ["api/space.py", "p7-dashboard EU Space Data panel", "globe coverage footprint"],
+        "modules": ["api/space.py", "p7-dashboard EU Space Data panel", "p7-dashboard/src/globe/euSpace.js"],
         "impact": "Environmental context only. No effect on route eligibility or cryptographic assessment.",
     }
 
