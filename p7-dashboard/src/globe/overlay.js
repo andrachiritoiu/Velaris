@@ -67,6 +67,7 @@ export function createLabels(overlay) {
           labels.set(item.id, label)
         }
         label.className = `globe-label${item.emphasis ? ' globe-label--focus' : ''}${item.alert ? ' globe-label--alert' : ''}${item.hover ? ' globe-label--hover' : ''}`
+        label.style.boxShadow = item.accent ? `inset 2px 0 0 ${item.accent}` : ''
         if (label.textContent !== item.text) label.textContent = item.text
         label.hidden = false
         const { x, y } = item.point

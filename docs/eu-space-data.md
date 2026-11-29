@@ -84,6 +84,7 @@ Galileo is served from the local verified cache; it performs no network request.
 
 - **Overview**: EU space data panel below the run summary (and on the onboarding state). Shows each source's actual status, active scene or dataset, parameters, last update, use classification and limitations.
 - **Network topology**: the same panel, plus globe layer buttons. `Galileo` draws rings at the two declared timing sites (green for `VERIFIED`, amber for `DEGRADED`, red for `UNKNOWN`); `Copernicus` draws the real footprint outline and a violet locator ring at the bbox centre using `src/globe/euSpace.js`. No raster imagery is loaded.
+- **Representative programme satellites**: the globe renders one low-poly Copernicus Earth-observation satellite and one Galileo navigation satellite in clearly illustrative orbits (`src/globe/programmeSatellites.js`). They are labelled on the globe and selectable; selecting one opens a details panel that states it is a representative satellite with an illustrative orbit, shows the live/cached integration status, and lists the actual data usage. Positions are not official Copernicus or Galileo telemetry.
 - **Device details**: for gateways mapped in the P2 sidecar, a Galileo timing reference shows site, status, usable SVs, signal health, timing reference, timing-derived gateway state, declared coordinates, evaluation epoch, dataset SHA-256 and explicitly unavailable fields (OSNMA, altitude/accuracy).
 - **Connection details**: an expandable **Assessment inputs & data sources** section lists Galileo timing, Copernicus metadata, imported network configuration, simulated P6 traffic and cryptographic checks, and states that the two EU sources do not determine encryption.
 - **Reports**: the operational reports page renders the EU space data panel. The security validation report JSON and PDF include `simulation_context.data_provenance`; the UI renders a **Data provenance** section with each source's classification, whether it was used, `simulated: false`, and a `derivation` note (the Galileo timing assessment is derived from real recorded navigation data; Copernicus has no derived security value).
@@ -105,6 +106,7 @@ OrbitalShield contributes the network simulator/digital twin, scan and retest ev
 - Galileo is a cached, fixed-epoch broadcast navigation dataset, not a live receiver or NAGU feed.
 - No Galileo PVT position, altitude or accuracy is computed. Site coordinates are demo assumptions.
 - Galileo OSNMA authentication is not implemented.
+- The Copernicus and Galileo satellites shown on the globe are representative programme assets with illustrative orbits, not live telemetry.
 - Copernicus is scene metadata only; no imagery or environmental variable is consumed.
 - The external browse thumbnail is not embedded in the application.
 - Timing status can degrade a gateway and affect route eligibility, but it does not prove or disprove encryption.

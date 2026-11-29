@@ -9,7 +9,7 @@ const layerOptions = [
 ]
 
 export function SpaceMap(props) {
-  const { nodes = [], selectedId, selectedLink } = props
+  const { nodes = [], selectedId, selectedLink, selectedProgramme } = props
   const surface = useRef(null)
   const labelLayer = useRef(null)
   const engine = useRef(null)
@@ -59,7 +59,7 @@ export function SpaceMap(props) {
             <button type="button" aria-label="Zoom in" title="Zoom in" onClick={() => engine.current?.zoom(0.85)}>+</button>
             <button type="button" aria-label="Zoom out" title="Zoom out" onClick={() => engine.current?.zoom(1.17)}>−</button>
             <button type="button" aria-label="Reset globe view" title="Reset globe view" onClick={() => engine.current?.reset()}>Reset</button>
-            <button type="button" aria-label="Focus selection" title="Focus selection" disabled={!selectedId && !selectedLink} onClick={() => engine.current?.focus()}>Focus</button>
+            <button type="button" aria-label="Focus selection" title="Focus selection" disabled={!selectedId && !selectedLink && !selectedProgramme} onClick={() => engine.current?.focus()}>Focus</button>
           </div>
           <div className="globe-control-group" role="group" aria-label="Globe layers">
             {layerOptions.map(([value, text, label]) => (
