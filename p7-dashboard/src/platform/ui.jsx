@@ -177,6 +177,10 @@ const PHASE_LABELS = {
 export function JobPanel({ job, className = '' }) {
   const elapsed = useElapsed(job?.startedAt, job?.status === 'running')
   if (!job) return null
+  const phases = job.phases || []
+  const runningIndex = phases.findIndex((phase) => phase.status === 'running')
+  const completedCount = phases.filter((phase) => phase.status === 'completed').length
+  const currentPhase = runningIndex >= 0 ? phases[runningIndex] : null
   return (
     <div className={`rounded-xl border border-space-line bg-space-panel px-4 py-4 ${className}`} aria-live="polite">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -194,9 +198,18 @@ export function JobPanel({ job, className = '' }) {
         {job.connectionId && <div className="col-span-2"><dt className="inline">Connection </dt><dd className="inline font-mono text-space-muted">{job.connectionId}</dd></div>}
       </dl>
       {job.status === 'running' && (
-        <div className="mt-3 h-1 overflow-hidden rounded-full bg-space-line" role="progressbar" aria-label="Operation in progress" aria-valuetext="indeterminate">
-          <div className="h-full w-1/3 animate-pulse rounded-full bg-space-sky motion-reduce:animate-none" />
-        </div>
+        <>
+          {currentPhase && phases.length > 0 && (
+            <p className="mt-3 text-[12px] text-space-muted">
+              <span className="text-space-dim">Current step </span>
+              <span className="text-space-text">{PHASE_LABELS[currentPhase.id] || currentPhase.id}</span>
+              <span className="text-space-dim"> · {completedCount} of {phases.length} done</span>
+            </p>
+          )}
+          <div className="mt-2 h-1 overflow-hidden rounded-full bg-space-line" role="progressbar" aria-label="Operation in progress" aria-valuetext="indeterminate">
+            <div className="h-full w-1/3 animate-pulse rounded-full bg-space-sky motion-reduce:animate-none" />
+          </div>
+        </>
       )}
       {job.phases?.length > 0 && (
         <ol className="mt-3 space-y-1.5" aria-label="Operation phases">

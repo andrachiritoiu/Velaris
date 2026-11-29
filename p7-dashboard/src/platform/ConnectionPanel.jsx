@@ -221,13 +221,20 @@ function RemediationBlock({ platform, session, route, disabled, navigate }) {
           </span>
         </div>
         <p className="mt-2 text-[12px] leading-relaxed text-space-muted">
-          {verified.integrity ? 'The receiver verified message integrity.' : 'Message integrity was not verified.'}
-          {verified.plaintext === false ? ' The plaintext canary was not seen.' : verified.plaintext ? ' The plaintext canary was still observed.' : ''}
-          {findings.length > 0 ? ` ${findings.length} encryption finding${findings.length === 1 ? '' : 's'} resolved by this retest.` : ''}
-          {warnings > 0 ? ` ${warnings} resilience warning${warnings === 1 ? '' : 's'} remain; this is not a fully risk-free connection.` : ''}
+          {verified.integrity ? 'Receiver verified message integrity.' : 'Message integrity was not verified.'}
+          {findings.length > 0 ? ` ${findings.length} encryption finding${findings.length === 1 ? '' : 's'} resolved.` : ''}
         </p>
-        {status.code === 'degraded' && <p className="mt-2 text-[12px] text-space-gold">The connection is degraded despite this observation; check availability and recovery before treating it as secure.</p>}
-        <p className="mt-2 text-[11px] text-space-dim">The before/after comparison and evidence actions are in the section above.</p>
+        {status.code === 'degraded' && <p className="mt-2 text-[12px] text-space-gold">Connection is degraded; check availability and recovery before treating it as secure.</p>}
+        {(verified.plaintext != null || warnings > 0) && (
+          <details className="mt-2">
+            <summary className="cursor-pointer text-[11px] text-space-dim hover:text-space-muted">More detail</summary>
+            <p className="mt-1.5 text-[11px] leading-relaxed text-space-dim">
+              {verified.plaintext === false ? 'The plaintext canary was not seen. ' : verified.plaintext ? 'The plaintext canary was still observed. ' : ''}
+              {warnings > 0 ? `${warnings} resilience warning${warnings === 1 ? '' : 's'} remain; this is not a fully risk-free connection. ` : ''}
+              The before/after comparison and evidence actions are in the section above.
+            </p>
+          </details>
+        )}
       </Section>
     )
   }
@@ -271,8 +278,7 @@ function RemediationBlock({ platform, session, route, disabled, navigate }) {
       {!configuring ? (
         <div className="space-y-3">
           <p className="text-[13px] leading-relaxed text-space-muted">
-            The assessment found readable traffic on this connection. Applying protection will establish an encrypted
-            session for the run and automatically re-test protected delivery.
+            Readable traffic was found. Protection establishes an encrypted session and re-tests delivery.
           </p>
           <button type="button" className="btn btn--primary" disabled={disabled} onClick={() => setConfiguring(true)}>Encrypt connection</button>
         </div>
@@ -298,11 +304,14 @@ function RemediationBlock({ platform, session, route, disabled, navigate }) {
               <CapabilityRow label="AES-256-GCM authenticated payload encryption" available
                 detail="Symmetric authenticated encryption; ML-KEM only establishes key material." />
             </div>
-            <p className="mt-2 text-[11px] leading-relaxed text-space-dim">
-              The current backend applies the policy-selected mechanism automatically; it does not expose a parameter to
-              force QKD or PQC for one route. The outcome is reported after the retest. Endpoint authentication is a
-              separate requirement and is not implied by key establishment alone.
-            </p>
+            <details className="mt-2">
+              <summary className="cursor-pointer text-[11px] text-space-dim hover:text-space-muted">Why can't I choose QKD or PQC here?</summary>
+              <p className="mt-1.5 text-[11px] leading-relaxed text-space-dim">
+                The backend applies the policy-selected mechanism automatically and exposes no per-route override; the
+                outcome is reported after the retest. Endpoint authentication is separate and is not implied by key
+                establishment alone.
+              </p>
+            </details>
           </div>
           <div className="flex flex-wrap gap-2">
             <button type="button" className="btn btn--primary" disabled={disabled} onClick={() => { setConfiguring(false); platform.protect(route) }}>Apply protection</button>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../lib/api'
 import { useStagedLab } from '../lib/stagedLab'
 import { assessmentSummary, buildEvents } from './status'
@@ -45,6 +45,32 @@ export function usePlatform() {
   const [qkd, setQkd] = useState({ status: null, metrics: null, audit: null })
   const [securityReport, setSecurityReport] = useState(null)
   const [operationError, setOperationError] = useState('')
+
+  // Visible pacing between real job subtasks so the operator can follow each
+  // phase transition instead of it flashing past. This is UI cadence only — it
+  // never fabricates progress, percentages or durations; the phases and their
+  // outcomes still come from the real backend steps.
+  const STEP_DWELL_MS = 700
+  const mounted = useRef(true)
+  const paceTimers = useRef(new Set())
+  useEffect(() => {
+    mounted.current = true
+    // Clear any outstanding pacing timers on unmount (or StrictMode re-run) so
+    // nothing leaks or fires after the component is gone.
+    return () => {
+      mounted.current = false
+      for (const id of paceTimers.current) window.clearTimeout(id)
+      paceTimers.current.clear()
+    }
+  }, [])
+  const pace = useCallback((ms = STEP_DWELL_MS) => new Promise((resolve) => {
+    if (!mounted.current) { resolve(); return }
+    const id = window.setTimeout(() => {
+      paceTimers.current.delete(id)
+      resolve()
+    }, ms)
+    paceTimers.current.add(id)
+  }), [])
 
   const jobs = useMemo(() => jobsByRun[runId] || [], [jobsByRun, runId])
   const allJobs = useMemo(() => Object.entries(jobsByRun)
@@ -150,7 +176,11 @@ export function usePlatform() {
     let activeStep = steps[0]
     patchJobs((list) => [job, ...list].slice(0, 60))
 
-    const markStep = (stepId) => {
+    const markStep = async (stepId) => {
+      // Hold the just-finished subtask in its visible "running" state for a beat
+      // before advancing, so each step is perceptible even when the backend
+      // responds instantly.
+      await pace()
       patchJobs((list) => list.map((item) => {
         if (item.id !== job.id) return item
         const index = item.phases.findIndex((phase) => phase.id === stepId)
@@ -200,7 +230,7 @@ export function usePlatform() {
     finish({ status: 'completed', phases: steps.map((id) => ({ id, status: 'completed' })) })
     if (type === 'assessment') recordAssessment(final)
     return final
-  }, [runId, workflow, activeJob, patchJobs, refreshProviders, recordAssessment])
+  }, [runId, workflow, activeJob, patchJobs, refreshProviders, recordAssessment, pace])
 
   const loadDemo = useCallback(async () => {
     setOperationError('')
