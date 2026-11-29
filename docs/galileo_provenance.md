@@ -2,7 +2,7 @@
 
 This note documents the one real Galileo input used by the P2 timing check (`space/galileo*.py`, `space/geometry.py`). Values come from `data/galileo/provenance.json` and the golden spec.
 
-See [EU space data in OrbitalShield](eu-space-data.md) for the API/UI provenance surface and the Copernicus metadata integration.
+See [EU space data in Velaris](eu-space-data.md) for the API/UI provenance surface and the Copernicus metadata integration.
 
 ## 1. What data
 

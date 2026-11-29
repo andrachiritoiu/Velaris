@@ -1,4 +1,4 @@
-# P7 master brief — C3-ORBIT space console
+# P7 master brief — Velaris space console
 
 ## Role
 

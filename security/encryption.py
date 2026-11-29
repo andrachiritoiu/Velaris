@@ -22,7 +22,7 @@ QKD_AUTHENTICATION = "Lab KMS peer provisioning and mutual HMAC-SHA-256 confirma
 PQC_ESTABLISHMENT = "ML-KEM-768"
 PQC_AUTHENTICATION = "Pinned ML-DSA-65 identities and mutual HMAC-SHA-256 confirmation"
 
-_PROTOCOL = "orbitalshield-lab/v1"
+_PROTOCOL = "velaris-lab/v1"
 _MAX_SEQUENCE = (1 << 32) - 1
 _REPLAY_WINDOW = 64
 _REPLAY_MASK = (1 << _REPLAY_WINDOW) - 1

@@ -179,7 +179,7 @@ function ContextEmpty({ session }) {
 export function TopologyPage({ platform, navigate, euSpace }) {
   const { session, activeJob, selection } = platform
   const [view, setView] = useState(() => {
-    try { return window.localStorage.getItem('orbitalshield.view') === 'graph' ? 'graph' : 'globe' }
+    try { return window.localStorage.getItem('velaris.view') === 'graph' ? 'graph' : 'globe' }
     catch { return 'globe' }
   })
   const [tab, setTab] = useState('connections')
@@ -190,7 +190,7 @@ export function TopologyPage({ platform, navigate, euSpace }) {
 
   const chooseView = (next) => {
     setView(next)
-    try { window.localStorage.setItem('orbitalshield.view', next) } catch { /* optional */ }
+    try { window.localStorage.setItem('velaris.view', next) } catch { /* optional */ }
   }
 
   const lostClients = useMemo(() => {

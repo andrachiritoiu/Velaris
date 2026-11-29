@@ -29,7 +29,7 @@ from .models import (
 )
 
 
-PLAINTEXT_CANARY = b"C3-ORBIT synthetic plaintext test message"
+PLAINTEXT_CANARY = b"Velaris synthetic plaintext test message"
 _MAX_PAYLOAD_BYTES = 65536
 
 

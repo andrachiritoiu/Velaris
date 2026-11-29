@@ -185,7 +185,7 @@ async def build_response_brief(workflow: Workflow, run_id: str, *, use_model: bo
     phases = {phase: index for index, phase in enumerate(("Triage", "Containment", "Mitigation", "Recovery", "Validation and handoff"))}
     actions.sort(key=lambda item: phases[item.phase])
     analysis = "playbook"
-    model = os.environ.get("ORBITALSHIELD_SOC_MODEL", "").strip()
+    model = (os.environ.get("VELARIS_SOC_MODEL") or os.environ.get("ORBITALSHIELD_SOC_MODEL", "")).strip()
     if use_model and model:
         review = {
             "incident_type": run.incident.type.value if run.incident else None,

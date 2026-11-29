@@ -15,14 +15,14 @@ const READOUT = [
 ]
 
 const STEPS = [
-  { name: 'Detect', text: 'Probes every route for plaintext and maps hidden shared failure points, like three “redundant” routes that all depend on one timing site.' },
-  { name: 'Protect', text: 'Opens AES-256-GCM sessions keyed by emulated quantum key distribution, or by ML-KEM-768 where a client’s policy allows it.' },
-  { name: 'Recover', text: 'When a satellite drops, a CP-SAT optimizer re-plans every client at once: highest priority first, capacity respected, key policy never broken.' },
-  { name: 'Validate', text: 'Sends real frames over the new routes and records what the receiver saw, hop by hop, as evidence you can open.' },
+  { name: 'Detect', slogan: 'See what’s exposed before anyone else does.', text: 'Probes every route for plaintext and maps hidden shared failure points, like three “redundant” routes that all depend on one timing site.' },
+  { name: 'Protect', slogan: 'Quantum-safe, before quantum arrives.', text: 'Opens AES-256-GCM sessions keyed by emulated quantum key distribution, or by ML-KEM-768 where a client’s policy allows it.' },
+  { name: 'Recover', slogan: 'Reroute in seconds, not days.', text: 'When a satellite drops, a CP-SAT optimizer re-plans every client at once: highest priority first, capacity respected, key policy never broken.' },
+  { name: 'Validate', slogan: 'Proof, not promises.', text: 'Sends real frames over the new routes and records what the receiver saw, hop by hop, as evidence you can open.' },
 ]
 
 const RESULTS = [
-  { name: 'OrbitalShield optimizer', mbps: 75, clients: 3, violations: 0, lead: true },
+  { name: 'Velaris optimizer', mbps: 75, clients: 3, violations: 0, lead: true },
   { name: 'Policy-blind failover', mbps: 50, clients: 2, violations: 1 },
   { name: 'Greedy, policy-aware', mbps: 30, clients: 1, violations: 0 },
 ]
@@ -68,7 +68,7 @@ export default function Landing() {
   const captureId = useMemo(() => (import.meta.env.DEV ? new URLSearchParams(window.location.search).get('capture') : null), [])
 
   useEffect(() => {
-    document.title = 'OrbitalShield · Satellite links that stay secure when the sky fails'
+    document.title = 'Velaris · Satellite links that stay secure when the sky fails'
     document.documentElement.classList.add('landing-root')
     return () => document.documentElement.classList.remove('landing-root')
   }, [])
@@ -170,7 +170,7 @@ export default function Landing() {
       {!staticMode && <canvas ref={canvasRef} className="ls-canvas" aria-hidden="true" />}
 
       <header className={`ls-nav ${scrolled ? 'is-scrolled' : ''}`}>
-        <a className="ls-brand" href="/" aria-label="OrbitalShield home"><ShieldMark /><span>OrbitalShield</span></a>
+        <a className="ls-brand" href="/" aria-label="Velaris home"><ShieldMark /><span>Velaris</span></a>
         <nav aria-label="Sections">
           <a href="#how" onClick={jump}>How it works</a>
           <a href="#security" onClick={jump}>Security</a>
@@ -182,9 +182,10 @@ export default function Landing() {
       <main>
         <section className="ls-section ls-hero" data-stage="0" aria-labelledby="hero-title">
           <div className="ls-copy">
+            <p className="ls-kicker">Turning signals into decisions</p>
             <h1 id="hero-title">Satellite links that stay secure when the sky fails.</h1>
             <p className="ls-lede">
-              OrbitalShield finds unprotected and falsely redundant links, keys them with quantum and post-quantum
+              Velaris finds unprotected and falsely redundant links, keys them with quantum and post-quantum
               cryptography, and recovers service on its own when a satellite, gateway or key source goes down.
             </p>
             <div className="ls-actions">
@@ -233,6 +234,7 @@ export default function Landing() {
               {STEPS.map((step, index) => (
                 <li key={step.name} className={index <= activeStep ? 'is-lit' : ''} aria-current={index === activeStep ? 'step' : undefined}>
                   <h3>{step.name}</h3>
+                  <p className="ls-step-slogan">{step.slogan}</p>
                   <p>{step.text}</p>
                 </li>
               ))}
@@ -303,7 +305,7 @@ export default function Landing() {
       {!staticMode && readoutPanel}
 
       <footer className="ls-footer">
-        <p>OrbitalShield · CASSINI hackathon project. QKD is emulated and the network is synthetic.</p>
+        <p>Velaris · CASSINI hackathon project. QKD is emulated and the network is synthetic.</p>
         <a href={CONSOLE}>Console</a>
       </footer>
     </div>

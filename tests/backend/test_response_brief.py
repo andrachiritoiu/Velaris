@@ -41,7 +41,7 @@ def test_brief_cites_receiver_evidence_and_keeps_qkd_only_service_blocked(tmp_pa
 
 @pytest.mark.parametrize(("model_facts", "expected_analysis"), [([1], "local_model_assisted"), ([999], "model_unavailable")])
 def test_brief_preserves_scan_only_scope_and_validates_local_model(tmp_path, monkeypatch, model_facts, expected_analysis):
-    monkeypatch.setenv("ORBITALSHIELD_SOC_MODEL", "test-local-model")
+    monkeypatch.setenv("VELARIS_SOC_MODEL", "test-local-model")
     app = create_app(tmp_path / "scan.sqlite3", lab_mode="p6", enable_qkd=False)
 
     async def check():

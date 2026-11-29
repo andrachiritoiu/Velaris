@@ -1,4 +1,4 @@
-"""Security assurance report schema for OrbitalShield.
+"""Security assurance report schema for Velaris.
 
 The schema is deliberately evidence-first: every validation status is produced
 by the runner from an actual operation, and no secret material is represented.

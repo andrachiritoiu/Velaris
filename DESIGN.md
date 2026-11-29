@@ -1,5 +1,5 @@
 ---
-name: OrbitalShield
+name: Velaris
 description: Satellite links that stay secure when the sky fails.
 colors:
   night: "#16115E"
@@ -101,7 +101,7 @@ components:
     height: "10px"
 ---
 
-# Design System: OrbitalShield
+# Design System: Velaris
 
 ## Overview
 
@@ -184,7 +184,7 @@ Licence: Made Tommy is a personal-use licence (`p7-dashboard/public/fonts/LICENS
 
 Depth belongs to the 3D scene. The 2D layer is flat: panels separate by a 1px rule border on night, not by shadow.
 
-**The 3D world.** Source `design/landing/orbitalshield-island.blend`, baked textures in `design/landing/textures/` (albedo, AO, normal). Runtime asset `p7-dashboard/public/landing/orbitalshield-island.glb` (about 2 MB; budget under 3 MB). The static fallback `p7-dashboard/public/landing/island-still.png` is a Blender EEVEE render of the same scene.
+**The 3D world.** Source `design/landing/velaris-island.blend`, baked textures in `design/landing/textures/` (albedo, AO, normal). Runtime asset `p7-dashboard/public/landing/velaris-island.glb` (about 2 MB; budget under 3 MB). The static fallback `p7-dashboard/public/landing/island-still.png` is a Blender EEVEE render of the same scene.
 
 **Lighting.** The rock albedo is baked neutral grey-violet; all of its colour comes from the lights. An ember key (intensity 4.6) sits on one diagonal, an indigo fill (#4a42d6, 2.8) on the opposite one, so every camera stop sees a warm flank and a cool flank. A faint gold rim (0.9) and an indigo-over-night hemisphere sky (0.35) complete it. Renderer: AgX tone mapping at exposure 1.15, sRGB output.
 
@@ -215,7 +215,7 @@ Rounded and soft, echoing the typeface. Actions are full pills (999px). The read
 - **Quiet link:** paper text with a 2px gold underline at 6px offset, turning gold on hover. Used once, for "See how it works".
 
 ### Navigation
-Fixed thin bar: shield mark in gold and "OrbitalShield" (19px, 700) left, three section links (How it works, Security, Proof; 15px, paper soft, paper on hover) and the small console pill right. Transparent at the top; after 24px of scroll it fills with night at 0.92 and gains a rule border. Links scroll smoothly through Lenis.
+Fixed thin bar: shield mark in gold and "Velaris" (19px, 700) left, three section links (How it works, Security, Proof; 15px, paper soft, paper on hover) and the small console pill right. Transparent at the top; after 24px of scroll it fills with night at 0.92 and gains a rule border. Links scroll smoothly through Lenis.
 
 ### Live Link Readout (signature)
 A small panel showing route, cipher, key source and state, labelled "Lab simulation" on every state. States change in lockstep with the scroll story:
@@ -230,7 +230,7 @@ By mode: on desktop it is fixed bottom-left at the gutter, 380px wide; from the 
 How it works: four steps (Detect, Protect, Recover, Validate) divided by rules, each with a ring marker. Steps light up as the recovery plays in 3D: the ring fills gold with a halo and the text moves from paper faint to paper soft, title to paper.
 
 ### Proof Bar Table
-A real `<table>`, not stat cards: strategy, restored bandwidth bar, clients, policy violations. Bars scale to the 110 Mbps demand (`width = mbps / 110`). The OrbitalShield row leads in paper bold with a gold bar; the other rows use paper-faint bars. A non-zero violation count is ember bold. Tabular numerals throughout. Under 760px each row restacks into a grid.
+A real `<table>`, not stat cards: strategy, restored bandwidth bar, clients, policy violations. Bars scale to the 110 Mbps demand (`width = mbps / 110`). The Velaris row leads in paper bold with a gold bar; the other rows use paper-faint bars. A non-zero violation count is ember bold. Tabular numerals throughout. Under 760px each row restacks into a grid.
 
 ### Fact List
 Problem section: a rule-divided list of sourced facts with gold `<strong>` figures, followed by a 14px paper-faint sources line.
@@ -245,7 +245,7 @@ Problem section: a rule-divided list of sourced facts with gold `<strong>` figur
 - **Do** show comparisons as a rule-divided bar table scaled to the real demand (110 Mbps).
 - **Do** separate floating UI with a 1px rule border on night.
 - **Do** fall back to the static still and an in-flow readout for phones under 760px, reduced motion and no WebGL.
-- **Do** keep the GLB under 3 MB and rebake it from `design/landing/orbitalshield-island.blend`.
+- **Do** keep the GLB under 3 MB and rebake it from `design/landing/velaris-island.blend`.
 
 ### Don't:
 - **Don't** apply this palette to the `/console` lab console; it keeps its existing look by the user's choice.

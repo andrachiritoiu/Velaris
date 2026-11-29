@@ -1,4 +1,4 @@
-/* OrbitalShield landing page: dusk palette from ui-docs/color_palette.txt */
+/* Velaris landing page: dusk palette from ui-docs/color_palette.txt */
 .landing {
   --night: #16115e;
   --indigo: #3730aa;
@@ -222,6 +222,14 @@ html.landing-root.lenis body {
 .ls-hero .ls-copy {
   width: min(100%, 700px);
 }
+.ls-kicker {
+  margin-bottom: 18px !important;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
 .ls-lede {
   margin-top: 28px !important;
   font-size: clamp(18px, 1.35vw, 21px);
@@ -296,6 +304,14 @@ html.landing-root.lenis body {
   margin-bottom: 6px;
   color: var(--paper-soft);
   transition: color 0.6s var(--ease);
+}
+.ls-steps li .ls-step-slogan {
+  margin-bottom: 6px;
+  font-style: italic;
+  color: var(--paper-faint);
+}
+.ls-steps li.is-lit .ls-step-slogan {
+  color: var(--gold);
 }
 .ls-steps li.is-lit {
   color: var(--paper-soft);

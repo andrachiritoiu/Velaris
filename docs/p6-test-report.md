@@ -1,4 +1,4 @@
-# C3-ORBIT P6 Test Report
+# Velaris P6 Test Report
 
 **All 23 tests passed** on the Windows lab machine on 28 November 2026 at 15:14:52 UTC. Pytest completed in **0.40 seconds** and returned exit code **0**. The run used repository-root discovery without a test filter and collected 21 engine cases and 2 demo cases. [Full pytest output](../artifacts/p6-pytest-output.txt)
 

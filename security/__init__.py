@@ -1,1 +1,1 @@
-"""Shared cryptography and key management for C3-ORBIT."""
+"""Shared cryptography and key management for Velaris."""

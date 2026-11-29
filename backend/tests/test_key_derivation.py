@@ -37,7 +37,7 @@ IKM = bytes(range(32))
 OTHER_IKM = bytes(range(1, 33))
 
 TRANSCRIPT = (
-    b'{"protocol":"C3-ORBIT","version":"v1","session_id":"session-001"}'
+    b'{"protocol":"VELARIS","version":"v1","session_id":"session-001"}'
 )
 SALT = hashlib.sha256(TRANSCRIPT).digest()
 OTHER_SALT = hashlib.sha256(b"other synthetic session transcript").digest()
@@ -143,7 +143,7 @@ def test_tc09_context_serialization() -> None:
     assert CONTEXT.serialize() == same_context.serialize()
     assert isinstance(CONTEXT.serialize(), bytes)
     assert json.loads(CONTEXT.serialize()) == CONTEXT.as_dict()
-    assert b'"application_id":"C3-ORBIT"' in CONTEXT.serialize()
+    assert b'"application_id":"VELARIS"' in CONTEXT.serialize()
 
     # Values that collide under naive concatenation serialize differently.
     first_split = SessionContext("ab", "c", "d")

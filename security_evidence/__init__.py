@@ -1,4 +1,4 @@
-"""Evidence-backed security validation reports for OrbitalShield."""
+"""Evidence-backed security validation reports for Velaris."""
 
 from .models import (
     CheckStatus,

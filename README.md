@@ -1,15 +1,26 @@
-# OrbitalShield C3-ORBIT
+# Velaris
 
-**A quantum-safe satellite continuity and cyber-recovery laboratory for the ground segment.**
+**Turning signals into decisions.**
 
-OrbitalShield C3-ORBIT is a hackathon prototype built for the 12th CASSINI Hackathon. It models a fictional satellite service end to end: detect insecure traffic, protect it with post-quantum or emulated QKD key material, inject a ground-segment incident, restore service under capacity and policy constraints, verify delivery at the receiver, and preserve evidence for a continuity report.
+A quantum-safe satellite continuity and cyber-recovery laboratory for the ground segment.
+
+Velaris is a hackathon prototype built for the 12th CASSINI Hackathon. It models a fictional satellite service end to end: detect insecure traffic, protect it with post-quantum or emulated QKD key material, inject a ground-segment incident, restore service under capacity and policy constraints, verify delivery at the receiver, and preserve evidence for a continuity report.
 
 The project is deliberately a **laboratory**, not an operational satellite system. It does not control satellites, radios, or live networks. QKD is emulated in software. The cryptographic algorithms are real, but the deployment, credentials, topology, and clients are synthetic.
 
 > **Status:** All eight workstreams are present. The default `p6` lab mode runs the full Import -> Detect -> Protect -> Retest -> Incident -> Optimize -> Execute -> Validate -> Report workflow against a built-in synthetic topology. The civilian `pqc` and `qkd_emulated` modes run through Retest. See [Implemented and integrated status](#implemented-and-integrated-status).
 
+## Mission, Vision, Purpose
+
+| | |
+| --- | --- |
+| **Mission** | To protect critical infrastructure through intelligent security assessment, threat awareness and guided response. |
+| **Vision** | A world where every critical connection is visible, understood and resilient. |
+| **Purpose** | Turning complex threats into clear decisions and effective action. |
+
 ## Contents
 
+- [Mission, Vision, Purpose](#mission-vision-purpose)
 - [Challenge alignment](#cassini-hackathon-alignment)
 - [Problem](#problem)
 - [Solution](#proposed-solution)
@@ -33,7 +44,7 @@ The project is deliberately a **laboratory**, not an operational satellite syste
 
 ## CASSINI Hackathon alignment
 
-The 12th CASSINI Hackathon, **EU Space for Peace and Resilience**, takes place on 27-29 November 2026. This project targets challenge **#1, Cybersecurity for Space-Based Strategic Enablers**. The challenge calls for a space-based contingency drill and a cyber recovery and response plan. C3-ORBIT addresses that with an isolated, repeatable exercise: a synthetic space segment, a documented incident, a policy-constrained recovery, and receiver-observed evidence.
+The 12th CASSINI Hackathon, **EU Space for Peace and Resilience**, takes place on 27-29 November 2026. This project targets challenge **#1, Cybersecurity for Space-Based Strategic Enablers**. The challenge calls for a space-based contingency drill and a cyber recovery and response plan. Velaris addresses that with an isolated, repeatable exercise: a synthetic space segment, a documented incident, a policy-constrained recovery, and receiver-observed evidence.
 
 Galileo is used as an input to a decision, not as decoration. The repository contains a cached, checksum-verified Galileo broadcast navigation file. P2 decodes satellite health and geometry, assesses two fictional timing sites, and uses the result to identify a false-redundancy risk: two routes that look independent share the same timing dependency.
 
@@ -54,7 +65,7 @@ Operators and responders need a safe way to rehearse the questions that matter d
 
 ## Proposed solution
 
-C3-ORBIT combines eight workstreams into a single exercise:
+Velaris combines eight workstreams into a single exercise:
 
 | Capability | Implementation |
 | --- | --- |
@@ -91,6 +102,11 @@ C3-ORBIT combines eight workstreams into a single exercise:
 ## Detect, Protect, Recover, Validate
 
 The operational story is four high-level phases. The backend records them as nine ordered stages so that every step is tied to an immutable topology version and a run.
+
+- **Detect:** See what's exposed before anyone else does.
+- **Protect:** Quantum-safe, before quantum arrives.
+- **Recover:** Reroute in seconds, not days.
+- **Validate:** Proof, not promises.
 
 | Phase | Backend stages | Endpoint | Current demo status |
 | --- | --- | --- | --- |
@@ -241,10 +257,10 @@ No API keys, credentials, or private keys are required. Do not commit `.env` fil
 
 | Variable | Used by | Default | Purpose |
 | --- | --- | --- | --- |
-| `ORBITALSHIELD_DB` | P1 backend | `.orbitalshield/backend.sqlite3` | SQLite database path. Compose uses `/var/lib/orbitalshield/backend.sqlite3`. |
-| `ORBITALSHIELD_LAB_MODE` | P1 backend | `p6` | `p6`, `qkd_emulated`, `pqc`, or `disabled`. `p6` runs the full workflow; the civilian modes stop at Retest; `disabled` makes lab steps return `503`. |
-| `ORBITALSHIELD_PORT` | Docker Compose | `8000` | Host port bound to loopback. |
-| `ORBITALSHIELD_BUILD_TARGET` | Docker Compose | `p1-lab` | `p1-lab` is the full workflow image; `p1-base` is the API-only image. |
+| `VELARIS_DB` | P1 backend | `.velaris/backend.sqlite3` | SQLite database path. Compose uses `/var/lib/velaris/backend.sqlite3`. |
+| `VELARIS_LAB_MODE` | P1 backend | `p6` | `p6`, `qkd_emulated`, `pqc`, or `disabled`. `p6` runs the full workflow; the civilian modes stop at Retest; `disabled` makes lab steps return `503`. |
+| `VELARIS_PORT` | Docker Compose | `8000` | Host port bound to loopback. |
+| `VELARIS_BUILD_TARGET` | Docker Compose | `p1-lab` | `p1-lab` is the full workflow image; `p1-base` is the API-only image. |
 | `VITE_API_TARGET` | P7 frontend | `http://127.0.0.1:8000` | Backend target for the Vite `/api` and `/health` proxy. |
 | `OQS_INSTALL_PATH` | P4 / P1 probe | `~/_oqs` | Native liboqs installation root. |
 
@@ -257,7 +273,7 @@ The backend binds to loopback by default. The demo has no authentication layer a
 `main:app` starts in `p6` mode by default. To run only the storage and API boundary, disable the lab explicitly:
 
 ```bash
-ORBITALSHIELD_LAB_MODE=disabled python -m uvicorn main:app --host 127.0.0.1 --port 8000
+VELARIS_LAB_MODE=disabled python -m uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
 Health, topology, run state, and QKD metadata are available, but lab steps return `503` until an integration is enabled.
@@ -270,21 +286,21 @@ With native liboqs available:
 python -m uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
-This is `ORBITALSHIELD_LAB_MODE=p6`. It binds P2 graph risks, P3 CP-SAT planning, P4 PQC, P5 QKD, P6 execution/observation, and P8 report conventions. `POST /api/lab/demo` runs the complete workflow in one request.
+This is `VELARIS_LAB_MODE=p6`. It binds P2 graph risks, P3 CP-SAT planning, P4 PQC, P5 QKD, P6 execution/observation, and P8 report conventions. `POST /api/lab/demo` runs the complete workflow in one request.
 
 ### Civilian PQC and QKD slices
 
 Windows PowerShell:
 
 ```powershell
-$env:ORBITALSHIELD_LAB_MODE = "pqc"        # or "qkd_emulated"
+$env:VELARIS_LAB_MODE = "pqc"        # or "qkd_emulated"
 python -m uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
 Linux/macOS:
 
 ```bash
-ORBITALSHIELD_LAB_MODE=pqc python -m uvicorn main:app --host 127.0.0.1 --port 8000
+VELARIS_LAB_MODE=pqc python -m uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
 These modes run the P2/P4/P5/P6 civilian slice through Retest. `pqc` uses P4's authenticated exchange; `qkd_emulated` uses the P6 emulated inventory. Neither mode performs recovery planning or report generation.
@@ -314,7 +330,7 @@ npm run preview
 
 ### Docker Compose
 
-The default Compose target is the full `p1-lab` image with `ORBITALSHIELD_LAB_MODE=p6`:
+The default Compose target is the full `p1-lab` image with `VELARIS_LAB_MODE=p6`:
 
 ```bash
 docker compose up --build
@@ -323,7 +339,7 @@ docker compose up --build
 The image builds native liboqs 0.16.0 and includes P2, P3, P5, P6, and the validation observer. For the API-only image:
 
 ```bash
-ORBITALSHIELD_BUILD_TARGET=p1-base ORBITALSHIELD_LAB_MODE=disabled \
+VELARIS_BUILD_TARGET=p1-base VELARIS_LAB_MODE=disabled \
   docker compose up --build
 ```
 
@@ -332,7 +348,7 @@ The API is exposed at `127.0.0.1:8000`; SQLite is stored in the `backend-state` 
 Validation scripts are provided for Linux/WSL/Git Bash:
 
 ```bash
-ORBITALSHIELD_BUILD_TARGET=p1-base ORBITALSHIELD_LAB_MODE=disabled bash scripts/p1-check-compose.sh
+VELARIS_BUILD_TARGET=p1-base VELARIS_LAB_MODE=disabled bash scripts/p1-check-compose.sh
 bash scripts/p1-check-integration.sh
 ```
 

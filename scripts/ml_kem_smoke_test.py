@@ -125,7 +125,7 @@ def _fail(message: str) -> int:
 
 def main() -> int:
     print("========================================")
-    print("OrbitalShield - C3-ORBIT")
+    print("Velaris")
     print("P4-02/P4-03 | ML-KEM-768 Smoke Test")
     print("========================================")
     print()

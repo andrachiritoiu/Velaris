@@ -1,4 +1,4 @@
-# OrbitalShield C3-ORBIT API v0.1
+# Velaris API v0.1
 
 Use [openapi.json](openapi.json) for client generation and request/response field definitions. A running backend exposes the same schema at `GET /openapi.json` and interactive docs at `GET /docs`. The demo uses fictional topology and runs on loopback.
 
@@ -97,4 +97,4 @@ make test
 .venv/bin/python -m uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
-For the integrated lab, configure native liboqs before starting Uvicorn. To use the full Compose image, run `ORBITALSHIELD_BUILD_TARGET=p1-lab ORBITALSHIELD_LAB_MODE=p6 docker compose up --build`. Compose binds the API to `127.0.0.1:8000` and puts SQLite on its named volume. A direct Uvicorn run stores data in `.orbitalshield/backend.sqlite3`. Use `ORBITALSHIELD_DB` to override the database path. The test suite checks that the committed OpenAPI artifact matches the generated schema. [Native library setup](../docs/PQC.md#6-native-prerequisites) · [Compose checks](WORKFLOW.md#civilian-slice-and-compose-checks)
+For the integrated lab, configure native liboqs before starting Uvicorn. To use the full Compose image, run `VELARIS_BUILD_TARGET=p1-lab VELARIS_LAB_MODE=p6 docker compose up --build`. Compose binds the API to `127.0.0.1:8000` and puts SQLite on its named volume. A direct Uvicorn run stores data in `.velaris/backend.sqlite3`. Use `VELARIS_DB` to override the database path. The test suite checks that the committed OpenAPI artifact matches the generated schema. [Native library setup](../docs/PQC.md#6-native-prerequisites) · [Compose checks](WORKFLOW.md#civilian-slice-and-compose-checks)

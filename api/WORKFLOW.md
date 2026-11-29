@@ -40,7 +40,7 @@ Inject asynchronous hooks with `create_app(database_path, integrations=Integrati
 
 ## Runtime modes
 
-Set `ORBITALSHIELD_LAB_MODE` when starting the backend. Each mode uses the same P1 workflow endpoints.
+Set `VELARIS_LAB_MODE` when starting the backend. Each mode uses the same P1 workflow endpoints.
 
 | Mode | Workflow and key state |
 | --- | --- |
@@ -62,7 +62,7 @@ In the civilian slice and core runtime, a P5 link ID such as `QKD-GW-FRA` can se
 The civilian slice selects an eligible Emergency Services route from the P2 fixture and its recorded Galileo assessment. Run it in-process with `python -m orchestration.demo --mode pqc` or use `--mode qkd_emulated` for the emulated-QKD path. To exercise a running backend configured in civilian mode, pass `--url http://127.0.0.1:8000`. The command drives Import → Detect → Protect → Retest over the P1 API and prints the two P6 observations, actual cipher and key source, receiver outcome, evidence reference, recorded Galileo status, and P5 link status.
 
 ```bash
-ORBITALSHIELD_BUILD_TARGET=p1-base ORBITALSHIELD_LAB_MODE=disabled bash scripts/p1-check-compose.sh
+VELARIS_BUILD_TARGET=p1-base VELARIS_LAB_MODE=disabled bash scripts/p1-check-compose.sh
 bash scripts/p1-check-integration.sh
 ```
 

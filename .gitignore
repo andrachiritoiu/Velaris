@@ -28,6 +28,7 @@ env/
 Thumbs.db
 
 # Generated P6 lab artifacts
+/.velaris/
 /.orbitalshield/
 /demo-run.json
 /artifacts/p6-lab-source.zip

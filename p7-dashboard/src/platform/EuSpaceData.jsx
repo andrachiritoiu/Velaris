@@ -227,7 +227,7 @@ function Pipeline({ copernicus, galileo }) {
         </div>
       </div>
       <p className="mt-2 text-[11px] leading-relaxed text-space-dim">
-        OrbitalShield contributions: the network simulator and digital twin, scan/retest evidence, PQC/QKD protection and recovery validation.
+        Velaris contributions: the network simulator and digital twin, scan/retest evidence, PQC/QKD protection and recovery validation.
         Copernicus and Galileo do not determine encryption; encryption findings come from the network/security assessment.
       </p>
     </div>

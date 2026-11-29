@@ -1,4 +1,4 @@
-# Demo Readiness — OrbitalShield C3-ORBIT
+# Demo Readiness — Velaris
 
 **Audit date:** 2026-11-28  
 **Audited commit:** `48d6cbd` (latest `origin/master` at audit time)  
@@ -78,7 +78,7 @@ npm ci
 From the repository root:
 
 ```powershell
-$env:ORBITALSHIELD_LAB_MODE = "p6"
+$env:VELARIS_LAB_MODE = "p6"
 .\.venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 

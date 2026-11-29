@@ -3,7 +3,7 @@ import { api, ApiError, NEXT_STEP } from './api.js'
 import { routePath } from './topologyLayout.js'
 import exampleTopology from '../../../fixtures/topology_p1_demo.json'
 
-const RUN_KEY = 'orbitalshield.run'
+const RUN_KEY = 'velaris.run'
 const emptyRecords = { incident: null, plan: null, report: null, findings: [], results: [], key_providers: [], risks: [] }
 
 const loadRisks = (version) => api.risks(version).then(({ findings }) => findings).catch(() => [])

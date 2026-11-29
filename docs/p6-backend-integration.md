@@ -1,4 +1,4 @@
-# C3-ORBIT P6 Backend Integration
+# Velaris P6 Backend Integration
 
 The team's FastAPI backend runs the P6 simulation through its persisted workflow. The lab sends fictional telemetry through synthetic satellite, gateway, terminal, and client roles. AES-256-GCM and the authenticated P4 handshake execute locally, and P5 supplies paired keys from its emulated QKD pools. The observer checks path and receiver evidence before reporting delivery.
 
@@ -22,7 +22,7 @@ From the repository root, install the pinned requirements. Follow the P4 native 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements.integration.txt
 $env:OQS_INSTALL_PATH = (Resolve-Path .\.venv\liboqs).Path
-$env:ORBITALSHIELD_LAB_MODE = 'p6'
+$env:VELARIS_LAB_MODE = 'p6'
 .\.venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
@@ -63,7 +63,7 @@ For a plaintext finding, review the suggested cipher and the available policy-ap
 
 After a scan, select **Generate SOC brief**. The same control is available after incident handling and recovery. The brief includes findings, evidence links, service status, measured restoration times against RTO where available, and response actions with owners and completion checks. The dashboard can download a text copy for review. The API is `POST /api/runs/{run_id}/response-brief`. Each brief identifies the run revision it used.
 
-The playbook brief works immediately. To enable optional AI prioritization on the native backend, run Ollama locally on `127.0.0.1:11434` with `OLLAMA_NO_CLOUD=1` in the Ollama server environment. Set `ORBITALSHIELD_SOC_MODEL` to an installed local model tag in the Uvicorn environment and restart the backend. The dashboard requests the model automatically when you generate a brief. API consumers can request it with `?use_model=true`. The local model receives only fixed finding categories, evidence availability flags, service priorities and statuses, and playbook actions. It can rank existing facts and actions within their phase. Receiver evidence and recovery decisions stay under application and operator control. A timeout or invalid response returns the playbook brief with the model marked unavailable. [Ollama structured outputs](https://docs.ollama.com/capabilities/structured-outputs) · [Ollama local-only mode](https://github.com/ollama/ollama/blob/main/docs/faq.mdx) · [SOC playbook](../reports/soc_playbook.md) · [NIST incident response guidance](https://csrc.nist.gov/pubs/sp/800/61/r3/final)
+The playbook brief works immediately. To enable optional AI prioritization on the native backend, run Ollama locally on `127.0.0.1:11434` with `OLLAMA_NO_CLOUD=1` in the Ollama server environment. Set `VELARIS_SOC_MODEL` to an installed local model tag in the Uvicorn environment and restart the backend. The dashboard requests the model automatically when you generate a brief. API consumers can request it with `?use_model=true`. The local model receives only fixed finding categories, evidence availability flags, service priorities and statuses, and playbook actions. It can rank existing facts and actions within their phase. Receiver evidence and recovery decisions stay under application and operator control. A timeout or invalid response returns the playbook brief with the model marked unavailable. [Ollama structured outputs](https://docs.ollama.com/capabilities/structured-outputs) · [Ollama local-only mode](https://github.com/ollama/ollama/blob/main/docs/faq.mdx) · [SOC playbook](../reports/soc_playbook.md) · [NIST incident response guidance](https://csrc.nist.gov/pubs/sp/800/61/r3/final)
 
 ### Frontend handoff
 
