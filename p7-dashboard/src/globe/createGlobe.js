@@ -5,6 +5,7 @@ import { LineMaterial } from 'three/addons/lines/LineMaterial.js'
 import { latLonToVector3 } from '../data/geoSites.js'
 import { segmentKey } from '../lib/topologyLayout.js'
 import { createEarth } from './earth.js'
+import { createEuSpaceOverlay } from './euSpace.js'
 import { createModels } from './models.js'
 import { disposeLinks, drawOrbits, layOutNetwork, makeLinks, styleLinks } from './network.js'
 import { createLabels, pickNetwork, projectVisible } from './overlay.js'
@@ -47,6 +48,7 @@ export function createGlobe(surface, labelLayer) {
   }
   const earth = createEarth(scene, renderer.capabilities.getMaxAnisotropy(), requestDraw)
   const models = createModels(scene)
+  const euSpace = createEuSpaceOverlay(scene)
   const labels = createLabels(labelLayer)
   const orbitMaterial = new THREE.LineBasicMaterial({ color: '#687e9d', transparent: true, opacity: 0.22, depthWrite: false })
   const outlineMaterial = new LineMaterial({ color: '#529dff', linewidth: 5.2, transparent: true, opacity: 0.76, depthWrite: false, alphaToCoverage: true })
@@ -203,6 +205,7 @@ export function createGlobe(surface, labelLayer) {
   function update(next) {
     const previous = options
     options = next
+    if (previous.overlays !== next.overlays) euSpace.update(next.overlays)
     const nodes = options.nodes || EMPTY
     const links = options.links || EMPTY
     path = options.path || EMPTY
@@ -232,6 +235,7 @@ export function createGlobe(surface, labelLayer) {
     }
     earth.grid.visible = toggles.grid
     orbits.visible = toggles.orbits
+    euSpace.setVisible(toggles.galileo !== false, toggles.copernicus !== false)
     labelsDirty = true
     requestDraw()
   }
@@ -466,6 +470,7 @@ export function createGlobe(surface, labelLayer) {
       labels.clear()
       earth.dispose()
       models.dispose()
+      euSpace.dispose()
       disposeLinks(edges)
       removeOrbits()
       orbitMaterial.dispose()

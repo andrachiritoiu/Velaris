@@ -8,6 +8,7 @@ import { brokenNode, breakImpact, clientName, missionState, routeStates } from '
 import { DiagramLegend, NetworkDiagram, topologyNode } from '../console/NetworkDiagram'
 import { Stepper } from '../console/Stepper'
 import { ConnectionPanel } from './ConnectionPanel'
+import { EuSpaceData, GalileoDeviceSummary } from './EuSpaceData'
 import {
   connectionStatus, deviceRoutes, deviceStatus, policyForClient, routeFindings, routeRetest, TONE_DOT,
 } from './status'
@@ -31,7 +32,7 @@ function deviceEntries(session) {
   ]
 }
 
-function DevicePanel({ session, platform, node, modelPosition, navigate, onClose }) {
+function DevicePanel({ session, platform, node, modelPosition, navigate, onClose, euSpace }) {
   const status = deviceStatus(session, node.kind, node.ref, platform.activeJob)
   const routes = deviceRoutes(session, node.kind, node.ref)
   const policy = node.kind === 'client' ? policyForClient(session.topology, node.ref) : null
@@ -65,6 +66,7 @@ function DevicePanel({ session, platform, node, modelPosition, navigate, onClose
             ['Connections', routes.length],
           ]} />
         </div>
+        <GalileoDeviceSummary galileo={euSpace?.galileo} deviceId={item.id} kind={node.kind} />
         {policy && (
           <div className="mt-3 rounded-lg border border-space-line bg-space-panel px-3 py-2.5 text-[12px] leading-relaxed text-space-muted">
             <p className="text-[11px] uppercase tracking-[0.1em] text-space-dim">Policy {policy.id}</p>
@@ -173,7 +175,7 @@ function ContextEmpty({ session }) {
   )
 }
 
-export function TopologyPage({ platform, navigate }) {
+export function TopologyPage({ platform, navigate, euSpace }) {
   const { session, activeJob, selection } = platform
   const [view, setView] = useState(() => {
     try { return window.localStorage.getItem('orbitalshield.view') === 'graph' ? 'graph' : 'globe' }
@@ -216,6 +218,22 @@ export function TopologyPage({ platform, navigate }) {
     [session, platform.pendingStep])
   const nodeDetails = useMemo(() => new Map([...evidence.devices].map(([id, node]) =>
     [id, { type: node.role, status: node.status, security: node.label }])), [evidence.devices])
+  const galileoSource = euSpace?.galileo
+  const copernicusSource = euSpace?.copernicus
+  const globeOverlays = useMemo(() => ({
+    copernicus: copernicusSource?.scene?.footprint
+      ? {
+        footprint: copernicusSource.scene.footprint,
+        bbox: copernicusSource.scene.bbox,
+        label: copernicusSource.scene.id,
+      }
+      : null,
+    galileo: galileoSource?.status === 'connected'
+      ? (galileoSource.sites || []).map((site) => ({
+        id: site.id, lat: site.latitude, lon: site.longitude, status: site.status, usableSvs: site.usable_svs,
+      }))
+      : null,
+  }), [galileoSource, copernicusSource])
 
   const devices = useMemo(() => deviceEntries(session).map((entry) => ({
     ...entry,
@@ -398,6 +416,7 @@ export function TopologyPage({ platform, navigate }) {
               <>
                 <div className="relative h-[clamp(340px,55vh,600px)] overflow-hidden rounded-xl">
                   <SpaceMap nodes={globe.nodes} links={globe.links} path={session.path} linkTones={linkTones}
+                    overlays={globeOverlays}
                     selectedId={deviceId} selectedLink={selectedLink || routeSegmentKeys?.[0]} nodeDetails={nodeDetails}
                     affectedId={broken ? `${broken.kind}:${broken.id}` : null}
                     onSelect={selectGlobeDevice} onSelectLink={selectGlobeLink} />
@@ -417,6 +436,8 @@ export function TopologyPage({ platform, navigate }) {
             </div>}
           </div>
 
+          <EuSpaceData euSpace={euSpace} compact />
+
           <div className="panel p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-[12px] text-space-muted">Selected: {route ? route.id : device ? device.item.name || device.ref : edge ? `${edge.from} → ${edge.to}` : 'none'}</p>
@@ -430,10 +451,10 @@ export function TopologyPage({ platform, navigate }) {
 
         <aside className="min-w-0 space-y-4 xl:sticky xl:top-4 xl:max-h-[calc(100vh-2rem)] xl:overflow-y-auto" aria-label="Contextual details">
           {route ? (
-            <ConnectionPanel platform={platform} route={route} navigate={navigate} onClose={() => platform.clearSelection()} />
+            <ConnectionPanel platform={platform} route={route} navigate={navigate} euSpace={euSpace} onClose={() => platform.clearSelection()} />
           ) : device ? (
             <DevicePanel session={session} platform={platform} node={device} modelPosition={modelPositions?.[device.id]}
-              navigate={navigate} onClose={() => platform.clearSelection()} />
+              euSpace={euSpace} navigate={navigate} onClose={() => platform.clearSelection()} />
           ) : edge ? (
             <EdgePanel session={session} platform={platform} edge={edge} evidence={evidence.segments.get(selectedLink)} />
           ) : (

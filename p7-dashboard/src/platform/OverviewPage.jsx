@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { EuSpaceData } from './EuSpaceData'
 import { connectionStatus, routeRisks } from './status'
 import { Badge, EmptyState, EventFeed, JobPanel, Section, StatusLegend, SummaryStrip } from './ui'
 
@@ -19,7 +20,7 @@ function lifecycleIndex(run) {
   }[run.stage] ?? 0
 }
 
-export function OverviewPage({ platform, navigate, selectRoute }) {
+export function OverviewPage({ platform, navigate, selectRoute, euSpace }) {
   const { session, activeJob, jobs, events, assessments, operationError } = platform
   const summary = useMemo(() => {
     if (!session) return null
@@ -90,6 +91,8 @@ export function OverviewPage({ platform, navigate, selectRoute }) {
             <button type="button" className="btn mt-4" onClick={() => navigate('benchmarks')}>See measured benchmarks</button>
           </Section>
         </div>
+
+        <EuSpaceData euSpace={euSpace} compact />
       </div>
     )
   }
@@ -138,7 +141,9 @@ export function OverviewPage({ platform, navigate, selectRoute }) {
         { label: 'Verified secure', value: summary.secured, tone: summary.secured ? 'text-space-teal' : 'text-space-text', detail: 'Only after a passing retest or recovery validation' },
       ]} />
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <EuSpaceData euSpace={euSpace} />
+
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-5">
           <Section title="Active state" hint="Availability, jobs and incidents are separate dimensions." actions={<StatusLegend />}>
             <SummaryStrip columns={3} items={[

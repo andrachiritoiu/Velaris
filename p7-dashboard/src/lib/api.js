@@ -54,6 +54,9 @@ export const api = {
   qkdAudit: (signal) => request('GET', '/api/keys/qkd/audit?limit=100', undefined, signal),
   keyStatus: (runId) => request('GET', `/api/keys/status${runId ? `?run_id=${encodeURIComponent(runId)}` : ''}`),
   securityReport: (runId) => request('GET', `/api/simulations/${encodeURIComponent(runId)}/security-report`),
+  spaceGalileo: (signal) => request('GET', '/api/space/galileo', undefined, signal),
+  spaceCopernicus: (refresh = false, signal) =>
+    request('GET', `/api/space/copernicus${refresh ? '?refresh=true' : ''}`, undefined, signal),
   cryptoBenchmarks: (limit = 20) => request('GET', `/api/security/benchmarks?limit=${encodeURIComponent(limit)}`),
   cryptoBenchmark: (benchmarkId) => request('GET', `/api/security/benchmarks/${encodeURIComponent(benchmarkId)}`),
   runCryptoBenchmark: (config) => request('POST', '/api/security/benchmarks', config),

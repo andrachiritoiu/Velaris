@@ -132,6 +132,42 @@ def export_pdf(report: SecurityReport) -> bytes:
         for item in report.limitations:
             body(f"- {item}", 8)
 
+        heading("EU space data provenance", 13)
+        body(
+            "Each external space-data source is classified by how it was used. "
+            "Only sources marked as used in the assessment can influence a finding.",
+            8,
+        )
+        provenance = report.simulation_context.get("data_provenance", [])
+        if isinstance(provenance, list) and provenance:
+            for item in provenance:
+                if not isinstance(item, dict):
+                    continue
+                source = item.get("source", "source")
+                classification = item.get("classification", "-")
+                used = "yes" if item.get("used_in_assessment") else "no"
+                row(str(source), f"{classification} | used in assessment: {used}")
+                body(f"Simulated: {'yes' if item.get('simulated') else 'no'}", 8)
+                body(f"Dataset: {item.get('dataset', '-')}", 8)
+                if item.get("source_url"):
+                    body(f"Source: {item['source_url']}", 8)
+                if item.get("sha256"):
+                    body(f"SHA-256: {item['sha256']}", 8)
+                if item.get("parameters"):
+                    body(f"Parameters: {item['parameters']}", 8)
+                if item.get("processing"):
+                    body(f"Processing: {item['processing']}", 8)
+                if item.get("derivation"):
+                    body(f"Derivation: {item['derivation']}", 8)
+                if item.get("modules"):
+                    body(f"Modules: {', '.join(str(module) for module in item['modules'])}", 8)
+                if item.get("impact"):
+                    body(f"Impact: {item['impact']}", 8)
+                if item.get("reason"):
+                    body(f"Reason: {item['reason']}", 8)
+        else:
+            body("No external space-data provenance was recorded for this report.", 8)
+
         if report.benchmark_evidence:
             heading("Cryptographic performance benchmark", 13)
             evidence = report.benchmark_evidence

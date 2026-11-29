@@ -14,8 +14,12 @@ export function SpaceMap(props) {
   const labelLayer = useRef(null)
   const engine = useRef(null)
   const [failed, setFailed] = useState(false)
-  const [layers, setLayers] = useState({ orbits: true, labels: true, grid: false, modelSlots: false })
+  const [layers, setLayers] = useState({ orbits: true, labels: true, grid: false, modelSlots: false, galileo: true, copernicus: true })
   const modelSlots = nodes.some((node) => node.modelPosition?.orbit === 'GEO')
+  const euLayers = [
+    ...(props.overlays?.galileo?.length ? [['galileo', 'Galileo', 'Show Galileo timing sites']] : []),
+    ...(props.overlays?.copernicus ? [['copernicus', 'Copernicus', 'Show Copernicus scene footprint']] : []),
+  ]
 
   useEffect(() => {
     let globe
@@ -59,6 +63,18 @@ export function SpaceMap(props) {
           </div>
           <div className="globe-control-group" role="group" aria-label="Globe layers">
             {layerOptions.map(([value, text, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={layers[value]}
+                aria-label={label}
+                title={label}
+                onClick={() => setLayers((current) => ({ ...current, [value]: !current[value] }))}
+              >
+                {text}
+              </button>
+            ))}
+            {euLayers.map(([value, text, label]) => (
               <button
                 key={value}
                 type="button"

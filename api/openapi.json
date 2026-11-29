@@ -711,6 +711,259 @@
         "title": "ComparableMetric",
         "type": "object"
       },
+      "CopernicusScene": {
+        "additionalProperties": false,
+        "properties": {
+          "acquired_at": {
+            "title": "Acquired At",
+            "type": "string"
+          },
+          "bbox": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Bbox",
+            "type": "array"
+          },
+          "cloud_cover": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cloud Cover"
+          },
+          "collection": {
+            "title": "Collection",
+            "type": "string"
+          },
+          "footprint": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Footprint"
+          },
+          "gsd_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gsd M"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "item_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Url"
+          },
+          "platform": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Platform"
+          },
+          "product": {
+            "title": "Product",
+            "type": "string"
+          },
+          "thumbnail_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumbnail Url"
+          }
+        },
+        "required": [
+          "id",
+          "collection",
+          "product",
+          "platform",
+          "acquired_at",
+          "cloud_cover",
+          "bbox",
+          "footprint",
+          "thumbnail_url",
+          "item_url",
+          "gsd_m"
+        ],
+        "title": "CopernicusScene",
+        "type": "object"
+      },
+      "CopernicusSearch": {
+        "additionalProperties": false,
+        "properties": {
+          "bbox": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Bbox",
+            "type": "array"
+          },
+          "cloud_cover_lt": {
+            "title": "Cloud Cover Lt",
+            "type": "number"
+          },
+          "collection": {
+            "title": "Collection",
+            "type": "string"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "order": {
+            "title": "Order",
+            "type": "string"
+          }
+        },
+        "required": [
+          "collection",
+          "bbox",
+          "cloud_cover_lt",
+          "order",
+          "limit"
+        ],
+        "title": "CopernicusSearch",
+        "type": "object"
+      },
+      "CopernicusStatusResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "cached": {
+            "title": "Cached",
+            "type": "boolean"
+          },
+          "classification": {
+            "const": "METADATA_ONLY",
+            "default": "METADATA_ONLY",
+            "title": "Classification",
+            "type": "string"
+          },
+          "collection": {
+            "title": "Collection",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "fetched_at": {
+            "title": "Fetched At",
+            "type": "string"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "official_source": {
+            "default": "https://dataspace.copernicus.eu/",
+            "title": "Official Source",
+            "type": "string"
+          },
+          "product": {
+            "title": "Product",
+            "type": "string"
+          },
+          "scene": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CopernicusScene"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "search": {
+            "$ref": "#/components/schemas/CopernicusSearch"
+          },
+          "service": {
+            "const": "Earth Observation",
+            "default": "Earth Observation",
+            "title": "Service",
+            "type": "string"
+          },
+          "source": {
+            "const": "Copernicus",
+            "default": "Copernicus",
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "connected",
+              "unavailable"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "usage": {
+            "title": "Usage",
+            "type": "string"
+          },
+          "used_in_assessment": {
+            "default": false,
+            "title": "Used In Assessment",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "status",
+          "collection",
+          "product",
+          "search",
+          "scene",
+          "fetched_at",
+          "cached",
+          "usage",
+          "limitations",
+          "error"
+        ],
+        "title": "CopernicusStatusResponse",
+        "type": "object"
+      },
       "CostEstimate": {
         "additionalProperties": false,
         "properties": {
@@ -1014,6 +1267,452 @@
           "findings"
         ],
         "title": "FindingsResponse",
+        "type": "object"
+      },
+      "GalileoConstellation": {
+        "additionalProperties": false,
+        "properties": {
+          "data_epoch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Epoch"
+          },
+          "min_usable_svs": {
+            "title": "Min Usable Svs",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "VERIFIED",
+              "DEGRADED",
+              "UNKNOWN"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "total_svs": {
+            "title": "Total Svs",
+            "type": "integer"
+          },
+          "unusable": {
+            "items": {
+              "$ref": "#/components/schemas/GalileoUnusableSV"
+            },
+            "title": "Unusable",
+            "type": "array"
+          },
+          "usable": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Usable",
+            "type": "array"
+          }
+        },
+        "required": [
+          "status",
+          "usable",
+          "unusable",
+          "total_svs",
+          "data_epoch",
+          "min_usable_svs"
+        ],
+        "title": "GalileoConstellation",
+        "type": "object"
+      },
+      "GalileoDataset": {
+        "additionalProperties": false,
+        "properties": {
+          "file_name": {
+            "title": "File Name",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "retrieved_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieved At"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha256"
+          },
+          "source_archive": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Archive"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          }
+        },
+        "required": [
+          "file_name",
+          "source_archive",
+          "source_url",
+          "retrieved_at",
+          "sha256",
+          "label"
+        ],
+        "title": "GalileoDataset",
+        "type": "object"
+      },
+      "GalileoGateway": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "node_status": {
+            "title": "Node Status",
+            "type": "string"
+          },
+          "timing_site_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timing Site Id"
+          },
+          "timing_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "VERIFIED",
+                  "DEGRADED",
+                  "UNKNOWN"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timing Status"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "timing_site_id",
+          "timing_status",
+          "node_status"
+        ],
+        "title": "GalileoGateway",
+        "type": "object"
+      },
+      "GalileoSite": {
+        "additionalProperties": false,
+        "properties": {
+          "coordinates_source": {
+            "title": "Coordinates Source",
+            "type": "string"
+          },
+          "data_epoch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Epoch"
+          },
+          "failure_domain": {
+            "title": "Failure Domain",
+            "type": "string"
+          },
+          "gateways": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Gateways",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "latitude": {
+            "title": "Latitude",
+            "type": "number"
+          },
+          "longitude": {
+            "title": "Longitude",
+            "type": "number"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "receiver": {
+            "title": "Receiver",
+            "type": "string"
+          },
+          "source_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Sha256"
+          },
+          "status": {
+            "enum": [
+              "VERIFIED",
+              "DEGRADED",
+              "UNKNOWN"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "usable_svs": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usable Svs"
+          }
+        },
+        "required": [
+          "id",
+          "receiver",
+          "latitude",
+          "longitude",
+          "coordinates_source",
+          "failure_domain",
+          "status",
+          "usable_svs",
+          "reason",
+          "data_epoch",
+          "source_sha256",
+          "gateways"
+        ],
+        "title": "GalileoSite",
+        "type": "object"
+      },
+      "GalileoStatusResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "classification": {
+            "enum": [
+              "REAL_RECORDED",
+              "UNAVAILABLE"
+            ],
+            "title": "Classification",
+            "type": "string"
+          },
+          "constellation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GalileoConstellation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dataset": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GalileoDataset"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "elevation_mask_deg": {
+            "title": "Elevation Mask Deg",
+            "type": "number"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "evaluation_epoch": {
+            "title": "Evaluation Epoch",
+            "type": "string"
+          },
+          "gateways": {
+            "items": {
+              "$ref": "#/components/schemas/GalileoGateway"
+            },
+            "title": "Gateways",
+            "type": "array"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "mapping_source": {
+            "title": "Mapping Source",
+            "type": "string"
+          },
+          "min_usable_svs": {
+            "title": "Min Usable Svs",
+            "type": "integer"
+          },
+          "official_source": {
+            "default": "https://www.gsc-europa.eu/",
+            "title": "Official Source",
+            "type": "string"
+          },
+          "service": {
+            "const": "Positioning, Navigation & Timing",
+            "default": "Positioning, Navigation & Timing",
+            "title": "Service",
+            "type": "string"
+          },
+          "sites": {
+            "items": {
+              "$ref": "#/components/schemas/GalileoSite"
+            },
+            "title": "Sites",
+            "type": "array"
+          },
+          "source": {
+            "const": "Galileo",
+            "default": "Galileo",
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "connected",
+              "unavailable"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "used_in_assessment": {
+            "default": true,
+            "title": "Used In Assessment",
+            "type": "boolean"
+          },
+          "visibility_basis": {
+            "enum": [
+              "in_view",
+              "constellation",
+              "none"
+            ],
+            "title": "Visibility Basis",
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "status",
+          "classification",
+          "dataset",
+          "evaluation_epoch",
+          "elevation_mask_deg",
+          "min_usable_svs",
+          "visibility_basis",
+          "constellation",
+          "sites",
+          "gateways",
+          "mapping_source",
+          "limitations",
+          "warnings",
+          "error"
+        ],
+        "title": "GalileoStatusResponse",
+        "type": "object"
+      },
+      "GalileoUnusableSV": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "sv": {
+            "title": "Sv",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sv",
+          "reason"
+        ],
+        "title": "GalileoUnusableSV",
         "type": "object"
       },
       "Gateway": {
@@ -5727,6 +6426,70 @@
         "summary": "Get Simulation Security Report",
         "tags": [
           "security-evidence"
+        ]
+      }
+    },
+    "/api/space/copernicus": {
+      "get": {
+        "operationId": "getCopernicusStatus",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "refresh",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Refresh",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CopernicusStatusResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Live Copernicus Sentinel-2 metadata used as UI context only",
+        "tags": [
+          "space"
+        ]
+      }
+    },
+    "/api/space/galileo": {
+      "get": {
+        "operationId": "getGalileoStatus",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GalileoStatusResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Real cached Galileo timing data used by the P2 assessment",
+        "tags": [
+          "space"
         ]
       }
     },

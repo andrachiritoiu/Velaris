@@ -80,6 +80,8 @@ def test_openapi_matches_running_app():
         "/api/security/reports/{report_id}/export/json": "get",
         "/api/security/reports/{report_id}/export/pdf": "get",
         "/api/simulations/{simulation_id}/security-report": "get",
+        "/api/space/galileo": "get",
+        "/api/space/copernicus": "get",
         "/api/security/benchmarks": ["post", "get"],
         "/api/security/benchmarks/{benchmark_id}": "get",
         "/api/security/benchmarks/{benchmark_id}/export/json": "get",

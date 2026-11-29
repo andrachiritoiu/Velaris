@@ -9,6 +9,7 @@ import { Badge, EndpointChain, EvidenceLink, JobPanel, KeyValue, Section } from 
 const CIPHER_LABEL = { aes_256_gcm: 'AES-256-GCM', plaintext: 'None (plaintext)', unknown: 'Unknown' }
 
 const fmtTime = (value) => (value ? new Date(value).toLocaleString() : '—')
+const fmtUtc = (value) => (value ? new Date(value).toLocaleString(undefined, { timeZone: 'UTC', dateStyle: 'medium', timeStyle: 'short' }) + ' UTC' : '—')
 const fmtCipher = (value) => CIPHER_LABEL[value] || value || 'Not observed'
 
 function FindingList({ session, route, runId }) {
@@ -62,6 +63,57 @@ function FindingList({ session, route, runId }) {
         </article>
       ))}
     </div>
+  )
+}
+
+function DataSources({ session, route, euSpace, summary }) {
+  const galileo = euSpace?.galileo
+  const copernicus = euSpace?.copernicus
+  const gateway = galileo?.gateways?.find((item) => item.id === route.gateway_id)
+  const site = galileo?.sites?.find((item) => item.id === gateway?.timing_site_id)
+  const scene = copernicus?.scene
+  const policy = policyForClient(session.topology, route.client_id)
+  return (
+    <Section title="Assessment inputs & data sources" hint="Expand to see which inputs exist, what they influence and what they cannot determine.">
+      <details>
+        <summary className="cursor-pointer text-[12px] text-space-muted">
+          Galileo {galileo?.status === 'connected' ? 'timing' : 'unavailable'} · Copernicus {scene ? 'metadata' : 'unavailable'} · network configuration · simulated traffic
+        </summary>
+        <div className="mt-3 space-y-3 text-[12px] leading-relaxed text-space-muted">
+          <div className="border-b border-space-line/60 pb-3">
+            <p className="font-medium text-space-text">Galileo timing input</p>
+            {gateway ? (
+              <p className="mt-1">
+                Gateway <span className="font-mono text-space-text">{route.gateway_id}</span> maps to timing site <span className="font-mono text-space-text">{gateway.timing_site_id}</span>:
+                {' '}{gateway.timing_status} · {site?.usable_svs ?? '—'} usable SVs in view · evaluation {fmtUtc(galileo.evaluation_epoch)}.
+              </p>
+            ) : galileo?.status === 'connected' ? (
+              <p className="mt-1">No Galileo timing site is mapped to this route's gateway; no timing claim is made.</p>
+            ) : (
+              <p className="mt-1 text-space-gold">Galileo data is unavailable ({galileo?.error || euSpace?.errors?.galileo || 'no verified cache'}); no timing claim is made.</p>
+            )}
+            <p className="mt-1 text-[11px] text-space-dim">Influences gateway availability and route eligibility. It does not determine whether this channel is encrypted.</p>
+          </div>
+          <div className="border-b border-space-line/60 pb-3">
+            <p className="font-medium text-space-text">Copernicus environmental context</p>
+            {scene ? (
+              <p className="mt-1">Scene <span className="font-mono text-space-text">{scene.id}</span> acquired {fmtUtc(scene.acquired_at)}; metadata-only context. It has no effect on this assessment.</p>
+            ) : (
+              <p className="mt-1">No Copernicus scene is loaded{copernicus?.error ? `: ${copernicus.error}` : ''}. No environmental value is used.</p>
+            )}
+          </div>
+          <div className="border-b border-space-line/60 pb-3">
+            <p className="font-medium text-space-text">Network and simulated traffic</p>
+            <p className="mt-1">Route configuration and capacities come from the imported topology. The plaintext canary and test messages are simulated P6 traffic; {summary?.findings ?? 0} finding(s) and {summary?.retests ?? 0} retest(s) are recorded for this connection.</p>
+          </div>
+          <div>
+            <p className="font-medium text-space-text">Cryptographic configuration and checks</p>
+            <p className="mt-1">Declared {fmtCipher(route.encryption)} · policy {policy ? policy.allowedLabels.join(', ') : 'none'}. Readable-traffic, protection and receiver-verification results come from the scan and retest evidence above, not from Copernicus or Galileo.</p>
+          </div>
+          <p className="text-[11px] text-space-dim">Copernicus and Galileo do not determine encryption. Cryptographic findings are produced by the network/security assessment.</p>
+        </div>
+      </details>
+    </Section>
   )
 }
 
@@ -337,7 +389,7 @@ function BeforeAfter({ session, route, verified }) {
   )
 }
 
-export function ConnectionPanel({ platform, route, onClose, navigate }) {
+export function ConnectionPanel({ platform, route, onClose, navigate, euSpace }) {
   const { session } = platform
   const job = platform.activeJob
   const status = connectionStatus(session, route, job)
@@ -382,6 +434,8 @@ export function ConnectionPanel({ platform, route, onClose, navigate }) {
           Declared configuration is what the imported topology claims. Verified status comes only from a scan or retest observation.
         </p>
       </div>
+
+      <DataSources session={session} route={route} euSpace={euSpace} summary={summary} />
 
       <AssessmentBlock platform={platform} session={session} route={route} disabled={disabled} onAssess={() => platform.assess(route)} />
 
