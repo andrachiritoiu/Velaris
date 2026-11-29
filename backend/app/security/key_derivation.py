@@ -1,4 +1,4 @@
-"""Reusable HKDF-SHA256 session key derivation for Velaris.
+"""Reusable HKDF-SHA256 session key derivation for VELARIS.
 
 Transforms the 32-byte ML-KEM-768 shared secret into 32-byte AES-256-GCM
 session keys bound to an agreed session context and communication

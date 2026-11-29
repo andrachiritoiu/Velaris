@@ -1,5 +1,5 @@
 ---
-name: Velaris
+name: VELARIS
 description: Satellite links that stay secure when the sky fails.
 colors:
   night: "#16115E"
@@ -101,7 +101,7 @@ components:
     height: "10px"
 ---
 
-# Design System: Velaris
+# Design System: VELARIS
 
 ## Overview
 
@@ -215,7 +215,7 @@ Rounded and soft, echoing the typeface. Actions are full pills (999px). The read
 - **Quiet link:** paper text with a 2px gold underline at 6px offset, turning gold on hover. Used once, for "See how it works".
 
 ### Navigation
-Fixed thin bar: shield mark in gold and "Velaris" (19px, 700) left, three section links (How it works, Security, Proof; 15px, paper soft, paper on hover) and the small console pill right. Transparent at the top; after 24px of scroll it fills with night at 0.92 and gains a rule border. Links scroll smoothly through Lenis.
+Fixed thin bar: shield mark in gold and "VELARIS" (19px, 700) left, three section links (How it works, Security, Proof; 15px, paper soft, paper on hover) and the small console pill right. Transparent at the top; after 24px of scroll it fills with night at 0.92 and gains a rule border. Links scroll smoothly through Lenis.
 
 ### Live Link Readout (signature)
 A small panel showing route, cipher, key source and state, labelled "Lab simulation" on every state. States change in lockstep with the scroll story:
@@ -230,7 +230,7 @@ By mode: on desktop it is fixed bottom-left at the gutter, 380px wide; from the 
 How it works: four steps (Detect, Protect, Recover, Validate) divided by rules, each with a ring marker. Steps light up as the recovery plays in 3D: the ring fills gold with a halo and the text moves from paper faint to paper soft, title to paper.
 
 ### Proof Bar Table
-A real `<table>`, not stat cards: strategy, restored bandwidth bar, clients, policy violations. Bars scale to the 110 Mbps demand (`width = mbps / 110`). The Velaris row leads in paper bold with a gold bar; the other rows use paper-faint bars. A non-zero violation count is ember bold. Tabular numerals throughout. Under 760px each row restacks into a grid.
+A real `<table>`, not stat cards: strategy, restored bandwidth bar, clients, policy violations. Bars scale to the 110 Mbps demand (`width = mbps / 110`). The VELARIS row leads in paper bold with a gold bar; the other rows use paper-faint bars. A non-zero violation count is ember bold. Tabular numerals throughout. Under 760px each row restacks into a grid.
 
 ### Fact List
 Problem section: a rule-divided list of sourced facts with gold `<strong>` figures, followed by a 14px paper-faint sources line.

@@ -68,7 +68,7 @@ Recover takes two clicks on purpose. Seeing the plan, including the client delib
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
-│ Velaris   Detect ● ─ Protect ● ─ Break ○ ─ …   [▶ Play] │  stepper + Play + Simple/Expert
+│ VELARIS   Detect ● ─ Protect ● ─ Break ○ ─ …   [▶ Play] │  stepper + Play + Simple/Expert
 ├──────────────────────────────────────┬───────────────────────┤
 │                                      │ Stage card            │
 │   ☐ SAT-A    ☐ SAT-B    ☐ SAT-C      │  what this step does  │

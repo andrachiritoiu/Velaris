@@ -1,4 +1,4 @@
-# End-to-End System Audit — Velaris
+# End-to-End System Audit — VELARIS
 
 **Audit date:** 2026-11-28  
 **Repository state:** `audit/end-to-end` based on `origin/master` at `48d6cbd` (latest fetched merge; includes README PR #50 and QKD/P7 follow-ups)  

@@ -337,7 +337,7 @@ class SecurityValidationRunner:
         sender_secret, receiver_secret = self._kem_round_trip()
         transcript = hashlib.sha256(b"security-evidence-transcript").digest()
         traffic = Traffic.from_secrets(sender_secret, receiver_secret, transcript)
-        payload = b"Velaris security evidence payload"
+        payload = b"VELARIS security evidence payload"
         seq_started = time.perf_counter_ns()
         sequence, body = traffic.sender.seal(
             payload, route_id="evidence-route", probe_id="evidence-probe", session_id="evidence-session"
@@ -354,7 +354,7 @@ class SecurityValidationRunner:
         except InvalidTag:
             wrong_key_rejected = True
 
-        expected = b"Velaris security evidence payload"
+        expected = b"VELARIS security evidence payload"
         passed = recovered == expected and wrong_key_rejected and body != expected
         return _check(
             "payload_confidentiality",

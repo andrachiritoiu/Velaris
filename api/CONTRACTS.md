@@ -1,4 +1,4 @@
-# Velaris API v0.1
+# VELARIS API v0.1
 
 Use [openapi.json](openapi.json) for client generation and request/response field definitions. A running backend exposes the same schema at `GET /openapi.json` and interactive docs at `GET /docs`. The demo uses fictional topology and runs on loopback.
 

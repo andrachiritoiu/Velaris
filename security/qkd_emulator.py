@@ -1,4 +1,4 @@
-"""BB84-lite QKD EMULATOR (Velaris, fictional isolated lab).
+"""BB84-lite QKD EMULATOR (VELARIS, fictional isolated lab).
 
 This is an EMULATION: a classical pseudo-random simulation of BB84 statistics.
 There is no physics and no real security. Simplifications: no photon loss or

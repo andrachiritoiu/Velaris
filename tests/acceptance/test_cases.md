@@ -1,4 +1,4 @@
-# Acceptance Test Cases: Velaris
+# Acceptance Test Cases: VELARIS
 
 Owner: P8. Status at `master` `a6c6a34` plus P8 changes, independent re-run: **746 passed, 1 expected failure** (`reports/evidence/run-a6c6a34/`).
 

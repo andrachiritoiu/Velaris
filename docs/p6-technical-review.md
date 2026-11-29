@@ -1,8 +1,8 @@
-# Velaris technical review
+# VELARIS technical review
 
 ## P6 Cybersecurity & Simulation Engineering
 
-**Review basis.** The supplied *Velaris Final Quantum Technical Plan* defines P6 on p. 8, the shared contracts on pp. 11–12, and the demo and acceptance criteria on pp. 13–15. The local `bogdii` branch was at `0a364db` and contained two Markdown files when reviewed. Implementation and runtime acceptance remain unverified. The findings below identify design gaps, integration decisions, and executable acceptance criteria for the planned isolated lab.
+**Review basis.** The supplied *VELARIS Final Quantum Technical Plan* defines P6 on p. 8, the shared contracts on pp. 11–12, and the demo and acceptance criteria on pp. 13–15. The local `bogdii` branch was at `0a364db` and contained two Markdown files when reviewed. Implementation and runtime acceptance remain unverified. The findings below identify design gaps, integration decisions, and executable acceptance criteria for the planned isolated lab.
 
 **Signoff criterion.** Starting with an observed plaintext message, P6 must show secure delivery after protection and again after incident recovery. For each recovery claim, the observer must correlate a frame on the selected lab path with authenticated acceptance of the expected fresh message at the intended receiver. The report must also show that clients whose policies prohibit fallback remain blocked. A newly planned route starts in `UNVERIFIED` as specified on p. 11.
 

@@ -1,4 +1,4 @@
-# P4 -- Post-Quantum Cryptography (Velaris
+# P4 -- Post-Quantum Cryptography (VELARIS
 # Target interpreter: CPython 3.12 on Windows x64 (tested with 3.12.8).
 # See docs/PQC.md for native liboqs build prerequisites.
 

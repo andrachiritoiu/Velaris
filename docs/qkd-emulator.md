@@ -4,7 +4,7 @@
 > The code is a pseudo-random simulation of BB84 statistics inside a
 > fictional, isolated lab. Do not present it as real quantum key distribution.
 
-## What P5 does in Velaris
+## What P5 does in VELARIS
 
 P5 supplies one-time 256-bit symmetric keys for the ground-segment links and
 decides, per client policy, whether a key comes from QKD (emulated) or from PQC

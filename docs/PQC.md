@@ -12,7 +12,7 @@
 
 ## 1. Purpose of the P4 module
 
-P4 owns the post-quantum cryptography layer of **Velaris**,
+P4 owns the post-quantum cryptography layer of **VELARIS**,
 a Quantum-Safe Satellite Security & Continuity Platform built for the
 CASSINI Hackathon.
 
@@ -288,7 +288,7 @@ controls to make an installation succeed.
   cryptographic module. FIPS 203/204 describe the algorithms, not a
   certification of this build.
 - liboqs 0.16.0 exposes many non-NIST algorithms (Classic McEliece, HQC,
-  FrodoKEM, Falcon, SLH-DSA, etc.). Velaris flows must use only the
+  FrodoKEM, Falcon, SLH-DSA, etc.). VELARIS flows must use only the
   NIST-standardized ML-KEM and ML-DSA mechanisms.
 - `cryptography` 50.0.2 does not expose ML-KEM/ML-DSA in this build; PQC
   operations therefore depend on liboqs.
@@ -342,13 +342,13 @@ key-establishment smoke test. It is not an authenticated protocol.
 ML-KEM (Module-Lattice-Based Key-Encapsulation Mechanism, FIPS 203) lets
 two parties agree on a 32-byte symmetric key over an insecure channel
 without transmitting that key. ML-KEM-768 is the NIST security category 3
-parameter set used by Velaris.
+parameter set used by VELARIS.
 
 ### 15.2 Key establishment is not payload encryption
 
 ML-KEM outputs a fixed-size shared secret plus a KEM ciphertext that
 carries the encapsulated key material. It does **not** encrypt application
-data, files, or messages. Velaris uses the ML-KEM shared secret as
+data, files, or messages. VELARIS uses the ML-KEM shared secret as
 input to HKDF-SHA256 and then AES-256-GCM (P6) for payload confidentiality
 and integrity. The 1088-byte KEM ciphertext must never be confused with
 AES-GCM ciphertext.
@@ -490,7 +490,7 @@ P4-03 — ML-KEM Provider: implemented; see section 16.
 
 ### 16.1 Purpose
 
-The provider isolates the rest of Velaris from liboqs. Application
+The provider isolates the rest of VELARIS from liboqs. Application
 code depends on a small, typed Python interface instead of ctypes
 details, algorithm names, or native context handling. It is the
 foundation for P4-04 (HKDF), P4-05/P4-06 (authentication), P4-07 (session
@@ -757,7 +757,7 @@ agreed values in tests.
 
 | Field | Source |
 | --- | --- |
-| `application_id` | fixed `Velaris` |
+| `application_id` | fixed `VELARIS` |
 | `protocol_version` | fixed `v1` |
 | `session_id` | caller-provided |
 | `initiator_id` | caller-provided, fixed role |

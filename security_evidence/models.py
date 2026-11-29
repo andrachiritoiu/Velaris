@@ -1,4 +1,4 @@
-"""Security assurance report schema for Velaris.
+"""Security assurance report schema for VELARIS.
 
 The schema is deliberately evidence-first: every validation status is produced
 by the runner from an actual operation, and no secret material is represented.

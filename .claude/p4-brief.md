@@ -1,4 +1,4 @@
-# P4 Brief — Velaris
+# P4 Brief — VELARIS
 
 ## Repo / environment
 - Branch: `feature/pqc-security`, clean and based on master `183dbe4`. P4 PR #45 and P3 optimizer PR #46 are merged; this docs update will be a new PR.

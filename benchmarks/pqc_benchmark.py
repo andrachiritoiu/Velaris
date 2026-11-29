@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reproducible benchmark for the Velaris P4 PQC subsystem.
+"""Reproducible benchmark for the VELARIS P4 PQC subsystem.
 
 Measures real ML-KEM-768, ML-DSA-65, HKDF-SHA256, authenticated handshake,
 session establishment/rotation, and QKD-to-PQC fallback through the actual
@@ -491,7 +491,7 @@ def run_benchmark(
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Benchmark the Velaris PQC subsystem."
+        description="Benchmark the VELARIS PQC subsystem."
     )
     parser.add_argument("--iterations", type=int, default=100)
     parser.add_argument("--warmup", type=int, default=5)

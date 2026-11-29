@@ -1,10 +1,10 @@
-# Velaris
+# VELARIS
 
 **Turning signals into decisions.**
 
 A quantum-safe satellite continuity and cyber-recovery laboratory for the ground segment.
 
-Velaris is a hackathon prototype built for the 12th CASSINI Hackathon. It models a fictional satellite service end to end: detect insecure traffic, protect it with post-quantum or emulated QKD key material, inject a ground-segment incident, restore service under capacity and policy constraints, verify delivery at the receiver, and preserve evidence for a continuity report.
+VELARIS is a hackathon prototype built for the 12th CASSINI Hackathon. It models a fictional satellite service end to end: detect insecure traffic, protect it with post-quantum or emulated QKD key material, inject a ground-segment incident, restore service under capacity and policy constraints, verify delivery at the receiver, and preserve evidence for a continuity report.
 
 The project is deliberately a **laboratory**, not an operational satellite system. It does not control satellites, radios, or live networks. QKD is emulated in software. The cryptographic algorithms are real, but the deployment, credentials, topology, and clients are synthetic.
 
@@ -44,7 +44,7 @@ The project is deliberately a **laboratory**, not an operational satellite syste
 
 ## CASSINI Hackathon alignment
 
-The 12th CASSINI Hackathon, **EU Space for Peace and Resilience**, takes place on 27-29 November 2026. This project targets challenge **#1, Cybersecurity for Space-Based Strategic Enablers**. The challenge calls for a space-based contingency drill and a cyber recovery and response plan. Velaris addresses that with an isolated, repeatable exercise: a synthetic space segment, a documented incident, a policy-constrained recovery, and receiver-observed evidence.
+The 12th CASSINI Hackathon, **EU Space for Peace and Resilience**, takes place on 27-29 November 2026. This project targets challenge **#1, Cybersecurity for Space-Based Strategic Enablers**. The challenge calls for a space-based contingency drill and a cyber recovery and response plan. VELARIS addresses that with an isolated, repeatable exercise: a synthetic space segment, a documented incident, a policy-constrained recovery, and receiver-observed evidence.
 
 Galileo is used as an input to a decision, not as decoration. The repository contains a cached, checksum-verified Galileo broadcast navigation file. P2 decodes satellite health and geometry, assesses two fictional timing sites, and uses the result to identify a false-redundancy risk: two routes that look independent share the same timing dependency.
 
@@ -65,7 +65,7 @@ Operators and responders need a safe way to rehearse the questions that matter d
 
 ## Proposed solution
 
-Velaris combines eight workstreams into a single exercise:
+VELARIS combines eight workstreams into a single exercise:
 
 | Capability | Implementation |
 | --- | --- |

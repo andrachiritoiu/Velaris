@@ -38,7 +38,7 @@ _TO_LAB = {KeySource.QKD_EMULATED: LabSource.QKD_EMULATED, KeySource.PQC: LabSou
 _FROM_LAB = {value: key for key, value in _TO_LAB.items()}
 _CONFIGURED_PROVIDER = {ResourceStatus.AVAILABLE, ResourceStatus.UNKNOWN}
 _EVENT_NAMES = {FrameObservation: "frame_observed", ReceiverVerdict: "receiver_verdict", IncidentEvent: "incident"}
-_RECOVERY_PAYLOAD = b"Velaris fictional recovery telemetry"
+_RECOVERY_PAYLOAD = b"VELARIS fictional recovery telemetry"
 _DEMO_TARGETS = {IncidentType.GATEWAY_QUARANTINED: "gw-primary", IncidentType.SATELLITE_LOSS: "sat-primary",
                  IncidentType.QKD_UNAVAILABLE: "qkd:gw-primary"}
 

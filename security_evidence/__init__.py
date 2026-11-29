@@ -1,4 +1,4 @@
-"""Evidence-backed security validation reports for Velaris."""
+"""Evidence-backed security validation reports for VELARIS."""
 
 from .models import (
     CheckStatus,

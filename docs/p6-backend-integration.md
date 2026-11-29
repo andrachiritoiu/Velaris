@@ -1,4 +1,4 @@
-# Velaris P6 Backend Integration
+# VELARIS P6 Backend Integration
 
 The team's FastAPI backend runs the P6 simulation through its persisted workflow. The lab sends fictional telemetry through synthetic satellite, gateway, terminal, and client roles. AES-256-GCM and the authenticated P4 handshake execute locally, and P5 supplies paired keys from its emulated QKD pools. The observer checks path and receiver evidence before reporting delivery.
 

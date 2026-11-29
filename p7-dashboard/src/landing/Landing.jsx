@@ -22,7 +22,7 @@ const STEPS = [
 ]
 
 const RESULTS = [
-  { name: 'Velaris optimizer', mbps: 75, clients: 3, violations: 0, lead: true },
+  { name: 'VELARIS optimizer', mbps: 75, clients: 3, violations: 0, lead: true },
   { name: 'Policy-blind failover', mbps: 50, clients: 2, violations: 1 },
   { name: 'Greedy, policy-aware', mbps: 30, clients: 1, violations: 0 },
 ]
@@ -68,7 +68,7 @@ export default function Landing() {
   const captureId = useMemo(() => (import.meta.env.DEV ? new URLSearchParams(window.location.search).get('capture') : null), [])
 
   useEffect(() => {
-    document.title = 'Velaris · Satellite links that stay secure when the sky fails'
+    document.title = 'VELARIS · Satellite links that stay secure when the sky fails'
     document.documentElement.classList.add('landing-root')
     return () => document.documentElement.classList.remove('landing-root')
   }, [])
@@ -170,7 +170,7 @@ export default function Landing() {
       {!staticMode && <canvas ref={canvasRef} className="ls-canvas" aria-hidden="true" />}
 
       <header className={`ls-nav ${scrolled ? 'is-scrolled' : ''}`}>
-        <a className="ls-brand" href="/" aria-label="Velaris home"><ShieldMark /><span>Velaris</span></a>
+        <a className="ls-brand" href="/" aria-label="VELARIS home"><ShieldMark /><span>VELARIS</span></a>
         <nav aria-label="Sections">
           <a href="#how" onClick={jump}>How it works</a>
           <a href="#security" onClick={jump}>Security</a>
@@ -185,7 +185,7 @@ export default function Landing() {
             <p className="ls-kicker">Turning signals into decisions</p>
             <h1 id="hero-title">Satellite links that stay secure when the sky fails.</h1>
             <p className="ls-lede">
-              Velaris finds unprotected and falsely redundant links, keys them with quantum and post-quantum
+              VELARIS finds unprotected and falsely redundant links, keys them with quantum and post-quantum
               cryptography, and recovers service on its own when a satellite, gateway or key source goes down.
             </p>
             <div className="ls-actions">
@@ -305,7 +305,7 @@ export default function Landing() {
       {!staticMode && readoutPanel}
 
       <footer className="ls-footer">
-        <p>Velaris · CASSINI hackathon project. QKD is emulated and the network is synthetic.</p>
+        <p>VELARIS · CASSINI hackathon project. QKD is emulated and the network is synthetic.</p>
         <a href={CONSOLE}>Console</a>
       </footer>
     </div>
