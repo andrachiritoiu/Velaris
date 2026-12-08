@@ -30,7 +30,6 @@
 <br/>
 
 <a href="https://www.youtube.com/watch?v=P7OxxDWqjO8">
-  <img src="docs/images/01_landing.png" alt="VELARIS landing page" width="900"/>
 </a>
 
 </div>
